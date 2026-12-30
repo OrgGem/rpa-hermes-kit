@@ -1,0 +1,5 @@
+name: utcp
+version: 1.0.0
+description: "Call HTTP APIs described in a JSON file (UTCP manual or OpenAPI) as agent tools, with no MCP server in between. Manage with `hermes utcp`."
+author: rpa-hermes-kit
+kind: backend

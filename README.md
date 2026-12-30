@@ -72,4 +72,89 @@ Máy không có trình duyệt: thêm `--no-browser`, mở URL ở máy khác r�
 
 Cần Kiro CLI chính thức: https://kiro.dev/docs/cli/installation/. Sau đó đăng nhập trong Settings → Providers → Kiro hoặc `cli auth add kiro`, rồi chọn model bằng `cli model`. Hermes gọi `kiro-cli acp` và để Kiro CLI giữ phiên đăng nhập. `KIRO_API_KEY` trong `~/.hermes/.env` cũng dùng được; `KIRO_CLI_PATH` chỉ tới tệp chạy nếu nó không nằm trong PATH.
 
+## Thêm API cho agent bằng JSON (UTCP)
+
+UTCP mô tả API bằng một tệp JSON; agent gọi thẳng HTTP tới API đó, không cần dựng MCP server. Mỗi API thành một nhóm tool `utcp__<tên>__<thao tác>`. Dùng được ba loại mô tả (JSON hoặc YAML, từ tệp hay URL):
+
+- **UTCP manual**: có mảng `tools`, xem mẫu dưới.
+- **OpenAPI 3.x / Swagger 2.0**: tự chuyển thành UTCP.
+- **UTCP client config**: có `manual_call_templates`.
+
+```bash
+./hermes-start.sh cli utcp add crm.json                # hoặc một URL
+./hermes-start.sh cli utcp add https://api.example.com/openapi.json --name crm --only 'orders*'
+./hermes-start.sh cli utcp set crm                     # hỏi các khóa còn thiếu
+./hermes-start.sh cli utcp show crm                    # tool, biến, tùy chọn
+./hermes-start.sh cli utcp call crm get_order '{"id": "42"}'   # tự gọi thử
+./hermes-start.sh cli utcp refresh crm                 # đọc lại mô tả từ nguồn
+./hermes-start.sh cli utcp remove crm
+```
+
+Thêm hoặc đổi API xong thì mở chat mới để agent thấy tool.
+
+Mẫu UTCP manual:
+
+```json
+{
+  "utcp_version": "1.0.1",
+  "manual_version": "1.0.0",
+  "tools": [
+    {
+      "name": "get_order",
+      "description": "Lấy một đơn hàng theo mã",
+      "inputs": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "expand": { "type": "string" } },
+        "required": ["id"]
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "http_method": "GET",
+        "url": "https://crm.example.com/api/orders/{id}",
+        "auth": {
+          "auth_type": "api_key",
+          "api_key": "Bearer ${API_KEY}",
+          "var_name": "Authorization",
+          "location": "header"
+        }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Tạo đơn hàng",
+      "inputs": {
+        "type": "object",
+        "properties": { "body": { "type": "object", "properties": { "customer": { "type": "string" } } } },
+        "required": ["body"]
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "http_method": "POST",
+        "url": "https://crm.example.com/api/orders",
+        "body_field": "body",
+        "auth": { "auth_type": "basic", "username": "${USERNAME}", "password": "${PASSWORD}" }
+      }
+    }
+  ]
+}
+```
+
+- Tham số trùng tên với `{...}` trong `url` vào đường dẫn, `body_field` vào thân yêu cầu, `header_fields` vào header, còn lại thành query.
+- `auth_type`: `api_key` (`location`: `header`, `query`, `cookie`), `basic`, `oauth2` (client credentials: `token_url`, `client_id`, `client_secret`, `scope`).
+- Đừng ghi khóa vào JSON, hãy viết `${TÊN_BIẾN}`. Giá trị nằm trong `~/.hermes/.env` dưới tên `UTCP_<TÊN API>_<TÊN BIẾN>`, nên một API không đọc được khóa của API khác.
+- Agent hỏi bạn trước khi gọi mọi thao tác không phải GET. Chọn "Always allow" trên thẻ duyệt, hoặc đổi cho cả API bằng `utcp set crm --ask never|writes|always`. Tác vụ chạy không người trực (routine, `chat -q`) cần `never` mới ghi được dữ liệu.
+- Chỉ chấp nhận https, trừ địa chỉ trên chính máy này. API nội bộ dùng http: thêm `--allow-http`.
+- Chưa hỗ trợ: tải tệp lên (multipart) và các kiểu gọi `cli`, `mcp`, `sse`, `streamable_http`; các tool đó bị bỏ qua và được liệt kê khi thêm.
+- Tệp nằm ở `~/.hermes/utcp/<tên>.json`, sửa tay được.
+
+## Phát triển
+
+Thư mục này là repo https://github.com/OrgGem/rpa-hermes-kit, và là submodule `desktop-kit` của `hermes-agent`:
+
+```bash
+git clone --recurse-submodules https://github.com/OrgGem/hermes-agent
+cd hermes-agent/desktop-kit && git switch main   # commit và push ở đây
+cd .. && git add desktop-kit                     # repo cha ghi nhận commit mới của kit
+```
+
 `app/` là source Hermes đã bỏ test, tài liệu và cấu hình CI. Tạo file zip để phát hành: `./make-zip.sh`.
