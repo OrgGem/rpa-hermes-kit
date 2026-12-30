@@ -1,0 +1,4 @@
+name: internal-llm
+kind: model-provider
+version: 1.0.0
+description: Your organization's own LLM gateway, signed in through its OIDC provider (public client, PKCE)

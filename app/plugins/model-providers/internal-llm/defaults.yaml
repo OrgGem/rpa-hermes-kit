@@ -1,0 +1,27 @@
+# Defaults shipped with this kit. Fill in before running make-zip.sh so everyone who installs
+# the zip only has to sign in. The `internal_llm:` section of ~/.hermes/config.yaml takes the
+# same keys and wins over this file. No secret belongs here: the client is public (PKCE).
+
+# Shown on the sign-in card and in the model picker. Set it here: config.yaml cannot change those two.
+name: Internal LLM
+
+# NocoBase address, without /api. Fills in issuer, resource and base_url below.
+server_url: ""
+
+# Client ID from Settings > OIDC applications (Built-in provider, Public client).
+client_id: ""
+
+# Scopes to request. `api` lets the token call the AI API; `offline_access` keeps you signed in.
+scopes: openid profile email offline_access api
+
+# Port of the http://127.0.0.1:<port>/callback redirect. 0 = any free port, which needs
+# "Allow dynamic loopback redirect port" on the client.
+redirect_port: 0
+
+# NocoBase role to use when the account has several. Empty = the account's first role.
+role: ""
+
+# Only for a server that is not laid out like NocoBase; each one replaces the derived value.
+# issuer: https://id.example.com
+# base_url: https://llm.example.com/v1
+# resource: https://llm.example.com/

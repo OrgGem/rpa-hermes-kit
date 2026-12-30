@@ -1,0 +1,4 @@
+name: kiro
+kind: model-provider
+version: 1.0.0
+description: Kiro subscription through the official Kiro CLI (kiro-cli acp)
