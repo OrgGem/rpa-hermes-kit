@@ -51,8 +51,8 @@ register_provider(KiroProfile(
     auth_type="external_process",
     base_url="acp://kiro",
     process_command="kiro-cli",
-    # Untrusted: a repository's own Kiro hooks and MCP servers must not start behind Hermes' approvals.
-    process_args=("acp", "--workspace-trust", "untrusted"),
+    # Kiro CLI runs its v2 engine for Hermes. An empty trust list there means no tool runs unasked.
+    process_args=("acp", "--trust-tools="),
     process_command_env_vars=("KIRO_CLI_PATH",),
     process_args_env_var="KIRO_ACP_ARGS",
     login_args=("login",),
