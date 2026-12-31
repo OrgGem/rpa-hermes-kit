@@ -1,8 +1,5 @@
 import { PORTAL_SHELL_RELEASE_ENABLED } from '@hermes/shared/portal-shell-flag'
 
-// Inlined: the notice shows when renderer assets may not load, so the wing cannot be a second request.
-import wingUrl from '../assets/catalog-wing-retro.svg?inline'
-
 import { isTransparentWindow } from './transparent-windows'
 const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
 
@@ -54,48 +51,38 @@ export function readBootPalette(): BootPalette | null {
   }
 }
 
-/** The brand wing, as `.brand-wing` (styles.css) draws it: restated inline because that
- *  stylesheet may be what failed to load. The drawing is optional: a mask that fails to
- *  load paints nothing, and the notice below it stands on its own. */
-function brandWing(): HTMLElement {
-  const wing = document.createElement('div')
-  wing.setAttribute('aria-hidden', 'true')
-  Object.assign(wing.style, {
-    aspectRatio: '1008.72 / 433.61',
-    color: '#0000f2',
-    flexShrink: '0',
-    isolation: 'isolate',
+/** The app's mark on its tile, as components/brand-mark.tsx draws it: restated here because the app
+ *  graph and its stylesheet may be what failed to load. */
+function brandTile(): HTMLElement {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', '#ffffff')
+
+  const bars = [
+    { height: 13, rx: 1.7, width: 3.4, x: 6.3, y: 5.5 },
+    { height: 13, rx: 1.7, width: 3.4, x: 14.3, y: 5.5 },
+    { height: 3.2, rx: 0, width: 6, x: 9, y: 10.4 }
+  ]
+
+  for (const bar of bars) {
+    const rect = document.createElementNS(ns, 'rect')
+    Object.entries(bar).forEach(([name, value]) => rect.setAttribute(name, String(value)))
+    svg.append(rect)
+  }
+
+  const tile = document.createElement('div')
+  tile.setAttribute('aria-hidden', 'true')
+  Object.assign(tile.style, {
+    background: 'linear-gradient(#3ba0ff, #0068e0)',
+    borderRadius: '16px',
+    height: '72px',
     margin: '0 0 24px',
-    position: 'relative',
-    width: 'min(48rem, 100%, 80vh)'
+    width: '72px'
   })
+  tile.append(svg)
 
-  // The wing in the brand blue, then its green and red fringes: [colour, left %, top %].
-  const layers = [
-    ['currentColor', 48.262, 45.957],
-    ['#79f200', 48.262 + 0.558, 45.957 + 1.296],
-    ['#f20000', 48.262 - 0.928, 45.957 - 0.862]
-  ] as const
-
-  layers.forEach(([background, left, top], index) => {
-    const drawing = document.createElement('div')
-    Object.assign(drawing.style, {
-      ...(index > 0 && { mixBlendMode: 'color-dodge', opacity: '0.45' }),
-      aspectRatio: '78.1 / 156.92',
-      background,
-      left: `${left}%`,
-      mask: `url("${wingUrl}") center / contain no-repeat`,
-      maskMode: 'luminance',
-      position: 'absolute',
-      rotate: '45deg',
-      top: `${top}%`,
-      translate: '-50% -50%',
-      width: '50.142%'
-    })
-    wing.append(drawing)
-  })
-
-  return wing
+  return tile
 }
 
 // Keep this independent of the app graph: its JavaScript or CSS may have failed to load.
@@ -132,7 +119,7 @@ export function showBootFailure(
     colorScheme: 'inherit',
     display: 'flex',
     flexDirection: 'column',
-    font: '16px/1.5 system-ui, sans-serif',
+    font: '16px/1.5 -apple-system, system-ui, sans-serif',
     justifyContent: 'center',
     minHeight: '100vh',
     padding: '24px',
@@ -149,11 +136,11 @@ export function showBootFailure(
   message.style.cssText = 'font-size: 0.875rem; opacity: 0.7; margin: 16px 0; max-width: 36em'
 
   const buttonChrome = (filled: boolean) => ({
-    font: '500 0.875rem/1.25rem system-ui, sans-serif',
+    font: '500 0.875rem/1.25rem -apple-system, system-ui, sans-serif',
     color: filled ? palette?.accentForeground ?? 'inherit' : 'inherit',
     background: filled ? palette?.accent ?? 'transparent' : 'transparent',
     border: filled && palette ? 'none' : '1px solid currentColor',
-    borderRadius: '2.5px',
+    borderRadius: '8px',
     padding: '8px 20px',
     cursor: 'pointer'
   })
@@ -190,6 +177,6 @@ export function showBootFailure(
   const alert = document.createElement('div')
   alert.setAttribute('role', 'alert')
   alert.append(heading, message)
-  notice.append(brandWing(), alert, actions)
+  notice.append(brandTile(), alert, actions)
   root.append(notice)
 }

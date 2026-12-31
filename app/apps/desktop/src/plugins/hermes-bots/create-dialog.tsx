@@ -284,7 +284,7 @@ function StagedCapabilities({
     <div className="px-2 py-3 text-center text-xs text-(--ui-text-tertiary)">{b.editor.newerGateway}</div>
   ) : !caps ? (
     <div className="flex justify-center py-4">
-      <GlyphSpinner className="text-(--ui-text-tertiary)" spinner="breathe" />
+      <GlyphSpinner className="text-(--ui-text-tertiary)" />
     </div>
   ) : kind === 'skills' ? (
     noSkills ? (

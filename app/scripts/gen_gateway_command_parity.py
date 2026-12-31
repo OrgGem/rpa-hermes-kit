@@ -30,7 +30,6 @@ TOGGLES = frozenset({"fast", "reasoning", "yolo", "footer", "personality", "busy
 NOT_A_LOCAL_READ = {
     "agents": "messaging chats: lists the caller's own session; `--all` (every chat of the receiving bot's profile, and the async jobs) needs a messaging admin",
     "platform": "messaging adapters; `pause`/`resume` mutate them",
-    "debug": "`/debug upload` uploads a summary to a public paste (bare `/debug` is the privacy notice)",
     "save": "the gateway handler writes its file on the gateway host; Desktop saves `session.export` text "
             "through its own dialog",
     "rollback": "restores filesystem checkpoints",

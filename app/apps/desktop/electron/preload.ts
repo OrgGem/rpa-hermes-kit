@@ -417,7 +417,6 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   api: request => ipcRenderer.invoke('hermes:api', request).then(unwrapCloudSignInIpc),
   notify: payload => ipcRenderer.invoke('hermes:notify', payload),
   notifySupported: () => ipcRenderer.invoke('hermes:notify:supported'),
-  claimStartupLatency: () => ipcRenderer.invoke('hermes:startup-latency:claim'),
   gatewayConnected: () => ipcRenderer.send('hermes:gateway:connected'),
   requestMicrophoneAccess: () => ipcRenderer.invoke('hermes:requestMicrophoneAccess'),
   readWindowBelow: () => ipcRenderer.invoke('hermes:window:readBelow'),
@@ -919,20 +918,7 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
       ipcRenderer.on('hermes:updates:progress', listener)
 
       return () => ipcRenderer.removeListener('hermes:updates:progress', listener)
-    },
-    takePendingRun: () => ipcRenderer.invoke('hermes:updates:metric:take'),
-    ackPendingRun: sent => ipcRenderer.invoke('hermes:updates:metric:ack', sent),
-    onPendingRun: callback => {
-      const listener = () => callback()
-      ipcRenderer.on('hermes:updates:metric:pending', listener)
-
-      return () => ipcRenderer.removeListener('hermes:updates:metric:pending', listener)
     }
-  },
-  desktopMetrics: {
-    setEnabled: (on, profile) => ipcRenderer.invoke('hermes:desktop-metrics:set-enabled', on, profile),
-    takeRendererCrashes: () => ipcRenderer.invoke('hermes:desktop-metrics:crash:take'),
-    ackRendererCrashes: sent => ipcRenderer.invoke('hermes:desktop-metrics:crash:ack', sent)
   },
   // Find-in-page (Ctrl/Cmd+F): delegates to Electron's
   // webContents.findInPage on the IPC sender's window so a Cmd+F pressed

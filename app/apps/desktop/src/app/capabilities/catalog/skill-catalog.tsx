@@ -122,7 +122,6 @@ function HubIdentityLoading({ hasHubSkills, hubPending, installedPending, notice
     <Loader
       className="mx-auto my-2 size-6 text-(--ui-text-tertiary)"
       label={t.skills.loading}
-      type="rose-curve"
     />
   ) : null
 }

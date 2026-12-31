@@ -32,7 +32,6 @@ import { esProjects } from './es_projects'
 import { esPromptCache } from './es_prompt_cache'
 import { esReportExport } from './es_report_export'
 import { esReviewContext } from './es_review_context'
-import { esSharedMetrics } from './es_shared_metrics'
 import { esThemePicker } from './es_theme_picker'
 import { esUpdateChannel } from './es_update_channel'
 import { esUpdateWait } from './es_update_wait'
@@ -79,7 +78,6 @@ export const esOverrides = {
     lookupFailed: "No se pudo encontrar este grupo en la pasarela. Inténtalo de nuevo.",
     missing: 'Este chat de grupo ya no existe.'
   },
-  sharedMetrics: esSharedMetrics,
   inbox: esInbox,
   firstRun: esFirstRun,
   intro: introEs,
@@ -613,29 +611,6 @@ export const esOverrides = {
     }
   },
   ...esNotices,
-  sendDiagnostics: {
-    title: 'Enviar diagnóstico a Nous',
-    privacyNotice:
-      'Esto sube un paquete de depuración a un almacenamiento interno de Nous (no a un sitio público). Incluye información del sistema (SO, versiones, proveedor y qué claves API están configuradas, nunca las claves en sí) y los registros completos del agente, del gateway y de la app de escritorio (hasta 512 KB cada uno), que probablemente contengan contenido de conversaciones, salidas de herramientas y rutas de archivos. Los secretos se ocultan antes de subirlo. Solo el personal de Nous y los moderadores autorizados de Discord pueden ver el paquete, que se elimina automáticamente a los 14 días.',
-    upload: 'Subir',
-    uploading: 'Subiendo…',
-    cancel: 'Cancelar',
-    close: 'Cerrar',
-    copyLink: 'Copiar enlace',
-    uploadIdFallback: id => `No se devolvió un enlace para verlo: indica el ID de subida ${id} al equipo de soporte`,
-    doneTitle: 'Diagnóstico enviado',
-    doneDescription:
-      'Tu paquete se subió de forma privada. Comparte el enlace de abajo en tu hilo de soporte para que el equipo pueda ver tus registros.',
-    failedTitle: 'Error al subir',
-    failedHint:
-      'También puedes ejecutar `hermes debug share --nous` desde una terminal, o `hermes debug share --local` para mostrar el informe sin subirlo.',
-    handoffLead: 'Continúa la conversación en:',
-    links: {
-      github: 'Issues de GitHub',
-      portal: 'Soporte de Nous Portal',
-      discord: 'Discord'
-    }
-  },
   titlebar: {
     hideSidebar: 'Ocultar barra lateral',
     showSidebar: 'Mostrar barra lateral',
@@ -1196,8 +1171,6 @@ export const esOverrides = {
         window: 'Toda la ventana',
         sidebar: 'Solo la barra lateral'
       },
-      backdropTitle: 'Fondo del chat',
-      backdropDesc: 'La tenue imagen de la estatua detrás de la conversación.',
       edgeHoverRevealTitle: 'Mostrar barras laterales ocultas al pasar el cursor por el borde',
       edgeHoverRevealDesc: 'Pasar el cursor por el borde de la ventana desliza la barra lateral o el panel de archivos oculto. Desactivado, permanecen cerrados hasta usar el botón o el atajo.',
       composerAutopredictTitle: 'Sugerencias del compositor',
@@ -3186,22 +3159,11 @@ export const esOverrides = {
       securityAuditDesc: 'Analizar la configuración y las skills en busca de ajustes riesgosos',
       backup: 'Crear copia de seguridad',
       backupDesc: 'Comprimir la configuración, memorias, skills y sesiones en un archivo ZIP',
-      debugShare: 'Compartir datos de depuración',
+      debugShare: 'Copiar informe de depuración',
       debugShareDesc:
-        'Envía un paquete de depuración con los registros completos de forma privada al equipo de Nous (no es un paste público; se elimina automáticamente a los 14 días)',
-      debugShareConfirm: '¿Enviar el informe de depuración de forma privada al equipo de Nous?',
-      debugShareConfirmDesc:
-        'Sube un paquete de depuración al almacenamiento interno de Nous, no a un paste público. Incluye información del sistema (sistema operativo, versiones de Python y Hermes, proveedor, qué claves de API están configuradas, nunca las claves) y los registros completos del agente, del servicio Hermes y de la app de escritorio (hasta 512 KB cada uno, más los registros de actualización si existen), que probablemente contienen contenido de conversaciones, salidas de herramientas y rutas de archivos. Los secretos se ocultan antes de subirlo. Solo el personal de Nous y los moderadores de Discord autorizados pueden verlo, y se elimina automáticamente a los 14 días.',
-      debugShareSend: 'Enviar a Nous',
-      debugShareRunning: 'Enviando a Nous…',
-      debugShareSent: 'Enviado de forma privada al equipo de Nous',
-      debugShareSentDesc:
-        'Solo el personal de Nous puede abrir este enlace. Compártelo, o el ID de referencia, en tu hilo de soporte. El paquete se elimina automáticamente a los 14 días.',
-      debugShareViewLink: 'Enlace para el equipo',
-      debugShareReference: 'ID de referencia',
-      debugShareFailed: 'No se pudieron compartir los datos de depuración',
-      debugShareBackendTooOld:
-        'No se envió: el Hermes al que está conectada esta app es demasiado antiguo para compartir datos de depuración en privado. Actualiza Hermes en esa máquina y vuelve a intentarlo.',
+        'Reúne versiones, ajustes y registros recientes, sin secretos, y los copia. No se envía nada.',
+      debugShareDone: 'Informe de depuración copiado',
+      debugShareFailed: 'No se pudo crear el informe de depuración',
       copyLink: 'Copiar enlace',
       linkCopied: 'Enlace copiado',
       copyId: 'Copiar ID',
@@ -3258,7 +3220,7 @@ export const esOverrides = {
       installedDetail: 'Introduce sus credenciales para conectarlo.',
       installFailed: (name: string) => `No se pudo instalar ${name}`,
       lazyOff: 'Las instalaciones automáticas de plugins están desactivadas (security.allow_lazy_installs), así que Hermes no lo instala desde aquí.',
-      runCommand: 'Instálalo desde una terminal:',
+      runCommand: 'Instálalo desde una terminal:'
     },
     search: 'Buscar mensajería...',
     statusFilter: {
@@ -4337,7 +4299,7 @@ export const esOverrides = {
         'Mostrar el uso de tokens y los límites de frecuencia; `reset` canjea un restablecimiento de límite de Codex acumulado',
       '/platform': 'Pausar, reanudar o listar una plataforma del gateway que falla',
       '/version': 'Mostrar la versión de Hermes Agent',
-      '/debug': 'Informe de depuración (versiones, claves de configuración, recuentos de errores; sin texto de registros): muestra primero el aviso de privacidad; /debug upload comparte enlaces',
+      '/debug': 'Mostrar en este equipo el informe de depuración sin secretos',
       '/model': 'Cambiar el modelo de esta sesión'
     },
     hotkeyDescs: {
@@ -5702,7 +5664,6 @@ export const esOverrides = {
       errorOpenLogs: 'Abrir registros',
       errorOpenLogsFailed: 'No se pudo abrir la carpeta de registros',
       errorOpenDesktopLogs: 'Abrir registros de Desktop',
-      errorSendDiagnostics: 'Enviar diagnóstico',
       filesChanged: count => (count === 1 ? '1 archivo cambiado' : `${count} archivos cambiados`),
       reviewChanges: 'Revisar',
       readAloudFailed: 'Falló la lectura en voz alta',
@@ -6271,7 +6232,6 @@ export const esOverrides = {
     boundaryTitle: 'Algo se rompió en la interfaz',
     boundaryDesc: 'La vista encontró un error inesperado. Tus chats y configuración están a salvo.',
     boundaryDetails: 'Detalles',
-    sendDiagnostics: 'Enviar diagnóstico',
     reloadWindow: 'Recargar ventana',
     openLogs: 'Abrir registros'
   },

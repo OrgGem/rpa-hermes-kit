@@ -101,7 +101,7 @@ function RecentActivity() {
 
   return (
     <section className="mt-3">
-      <div className="mb-1.5 text-[length:var(--portal-type-caption-size)] font-medium uppercase tracking-[var(--portal-tracking-caption)] text-(--portal-text-brand)">
+      <div className="mb-1.5 text-[length:var(--portal-type-caption-size)] font-medium text-(--portal-text-brand)">
         {copy.recentActivity}
       </div>
       {error ? (
@@ -210,7 +210,7 @@ function SystemStatusSection() {
 
           {platforms.length > 0 && (
             <section>
-              <div className="mb-1.5 text-[length:var(--portal-type-caption-size)] font-medium uppercase tracking-[var(--portal-tracking-caption)] text-(--portal-text-brand)">
+              <div className="mb-1.5 text-[length:var(--portal-type-caption-size)] font-medium text-(--portal-text-brand)">
                 {copy.messagingPlatforms}
               </div>
               <ul>

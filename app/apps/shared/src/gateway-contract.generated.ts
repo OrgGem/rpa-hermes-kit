@@ -208,163 +208,6 @@ export interface SetupRuntimeCheckResult {
   free_tier_route?: boolean | null
   profile?: string | null
 }
-export interface DiagnosticsShareNousParams {
-  error_context?: string | null
-  extra_files?: Record<string, string> | null
-  log_lines?: number | null
-}
-/** Structured envelope: ``ok=False`` + ``error`` renders inline instead of failing the RPC. */
-export interface DiagnosticsShareNousResult {
-  ok: boolean
-  view_url?: string | null
-  upload_id?: string | null
-  expires_at?: string | null
-  error?: string | null
-}
-/** The focused profile's ``telemetry.shared_metrics`` opt-ins. ``send`` is never true while ``enabled`` is false; ``decided`` = either key is written in config.yaml (the shipped defaults are not an answer) and it is not a ``reask``: an "off" from before the type-ahead fix, offered once more with the reason. */
-export interface SharedMetricsConsentResult {
-  enabled: boolean
-  send: boolean
-  decided: boolean
-  reask?: boolean
-}
-/** ``send`` is ignored unless ``enabled``; ``first_run`` marks the Desktop first-run answer. */
-export interface SharedMetricsSetParams {
-  profile?: string | null
-  enabled: boolean
-  send?: boolean
-  first_run?: boolean
-}
-/** ``command`` is the raw typed name (no leading ``/``, no args); the backend canonicalizes it against the published registry. ``session_id`` scopes the count to that session's profile. */
-export interface SharedMetricsSlashCommandParams {
-  profile?: string | null
-  command: string
-  session_id?: string | null
-}
-export interface SharedMetricsSlashCommandResult {
-  ok: boolean
-}
-/** ``elapsed_ms`` = the client's own launch (TUI process start / Desktop app start) to ready (TUI gateway ready / Desktop backend attached), measured once per launch by the client. The client names its surface because a Desktop may attach to a URL/cloud backend where ``HERMES_DESKTOP`` is unset; without it the backend falls back to its own client detection. ``launch_id`` is an opaque per-launch token the backend latches on (never recorded), so a reconnect re-sending the same launch counts once while a new launch counts again. */
-export interface SharedMetricsStartupLatencyParams {
-  profile?: string | null
-  elapsed_ms: number
-  surface?: 'desktop_attach' | 'tui' | null
-  launch_id?: string | null
-}
-export interface SharedMetricsStartupLatencyResult {
-  ok: boolean
-}
-/** One Desktop PACKAGED self-update (electron-updater / App Installer / Store). Source-checkout hand-offs run ``hermes update`` and are counted from its receipt, never here. Raw words; the backend buckets them: ``outcome`` success|failed|noop|refused, ``failed_stage`` download|prepare|verify|apply|restart (``prepare`` = checks before the installer ran), ``mechanism`` the updater strategy kind, ``duration_ms`` wall time, ``from_commit_date`` the updated-from build's commit time (epoch seconds) when known, ``failure_class`` a closed reason for a failed run (anything else reads ``unknown``). */
-export interface SharedMetricsUpdateRunParams {
-  profile?: string | null
-  outcome: string
-  failed_stage?: string | null
-  failure_class?: string | null
-  mechanism?: string | null
-  duration_ms?: number | null
-  from_commit_date?: number | null
-}
-export interface SharedMetricsUpdateRunResult {
-  ok: boolean
-}
-/** ``area`` is a Desktop surface id (``command_palette``, ``terminal_pane``, ``settings_<view>`` …); the backend collapses anything outside its closed set to ``other``. */
-export interface SharedMetricsDesktopFeatureUseParams {
-  profile?: string | null
-  area: string
-}
-export interface OkResult {
-  ok?: boolean
-}
-/** A Desktop friction kind and its code-defined detail (e.g. limit_card_shown / free_plan_limit). Both are checked against the shared metrics vocabulary; never send message text. */
-export interface SharedMetricsDesktopFrictionParams {
-  profile?: string | null
-  kind: string
-  detail: string
-}
-/** ``step`` a Desktop first-run step id; ``event`` reached|completed|abandoned. */
-export interface SharedMetricsDesktopOnboardingParams {
-  profile?: string | null
-  step: string
-  event: string
-}
-export interface SharedMetricsDesktopOnboardingResult {
-  ok?: boolean
-  recorded: boolean
-}
-/** ``signal`` quick_close|cancelled|setting_off_default|rage_click|undo|feature_disabled; ``target`` a closed code-defined id for that signal (area, flow, action, undo path, feature toggle); ``setting`` a config key for setting_off_default only (the value is never sent — the backend compares it to the default). */
-export interface SharedMetricsDesktopDislikeParams {
-  profile?: string | null
-  signal: string
-  target?: string
-  setting?: string | null
-}
-/** One finished UTC day of Desktop use, aggregated on the client. ``day`` (YYYY-MM-DD) only latches a resend and is never recorded; the raw counts are bucketed by the backend. */
-export interface SharedMetricsDesktopDailyParams {
-  profile?: string | null
-  day: string
-  bot_count?: number
-  modes?: SharedMetricsDesktopModeDay[]
-  actions?: SharedMetricsDesktopActionDay[]
-}
-export interface SharedMetricsDesktopModeDay {
-  mode: 'bots' | 'sessions'
-  active_ms?: number
-  messages_sent?: number
-}
-export interface SharedMetricsDesktopActionDay {
-  action: string
-  via: 'click' | 'menu' | 'palette' | 'shortcut' | 'state'
-  count: number
-}
-export interface SharedMetricsDesktopDailyResult {
-  recorded: boolean
-}
-/** One finished UTC day's long-frame histogram and visible window time, aggregated on the client. ``day`` (YYYY-MM-DD) only latches a resend and is never recorded. */
-export interface SharedMetricsDesktopLongFramesParams {
-  profile?: string | null
-  day: string
-  frames?: SharedMetricsDesktopLongFrameCount[]
-  visible_ms?: number
-  desktop_os?: 'linux' | 'macos' | 'windows' | null
-}
-/** Long animation frames counted in one duration bucket while the window was visible. */
-export interface SharedMetricsDesktopLongFrameCount {
-  bucket: '50ms_to_100ms' | '100ms_to_250ms' | '250ms_to_1s' | '1s_to_5s' | 'gte_5s'
-  count: number
-}
-/** One finished UTC day of machine connections, aggregated on the client. ``day`` (YYYY-MM-DD) only latches a resend and is never recorded; the backend buckets every count. */
-export interface SharedMetricsDesktopConnectionsParams {
-  profile?: string | null
-  day: string
-  inventory?: SharedMetricsDesktopConnectionInventory
-  used_kinds?: ('cloud' | 'local' | 'remote' | 'ssh')[]
-  used_count?: number
-  switches?: SharedMetricsDesktopConnectionSwitch[]
-}
-/** Saved connection counts and optional layout at report time; no label, host, URL or id. */
-export interface SharedMetricsDesktopConnectionInventory {
-  saved_ssh?: number
-  saved_remote?: number
-  saved_cloud?: number
-  distinct_backends?: number
-  primary_kind?: 'cloud' | 'local' | 'remote' | 'ssh' | 'unknown'
-  launch_mode?: 'last_used' | 'primary' | 'unknown'
-  token_auth?: number
-  oauth_auth?: number
-  cloud_synced?: number
-  cloud_manual?: number
-  access_headers?: number
-  sidebar_style?: 'cards' | 'slim' | 'rows' | null
-  portal_density?: 'comfortable' | 'compact' | null
-  session_list_density?: 'compact' | 'comfortable' | 'detailed' | null
-  shell?: 'redesign' | 'classic' | null
-}
-export interface SharedMetricsDesktopConnectionSwitch {
-  kind: 'cloud' | 'local' | 'remote' | 'ssh'
-  trigger: 'launch' | 'switch'
-  outcome: 'failed_activate' | 'failed_dial' | 'failed_sign_in' | 'ok' | 'timed_out'
-  count: number
-}
 export interface ModelOptionsParams {
   profile?: string | null
   picker_usage?: boolean
@@ -1773,6 +1616,9 @@ export interface BotRelayReplyParams {
   reply?: string | null
   error?: string | null
   reason?: string | null
+}
+export interface OkResult {
+  ok?: boolean
 }
 /** ``profile`` is the SENDER bot; it routes the call to that profile's connection. */
 export interface BotDeliveryListParams {
@@ -6840,8 +6686,6 @@ export interface RpcMethods {
   'delegation.pause': { params: DelegationPauseParams; result: DelegationPauseResult }
   /** Running subagent tree plus the spawn pause flag and limits. */
   'delegation.status': { params: ProfileParams; result: DelegationStatusResult }
-  /** Upload a force-redacted debug bundle to Nous-internal diagnostics storage. */
-  'diagnostics.share_nous': { params: DiagnosticsShareNousParams; result: DiagnosticsShareNousResult }
   /** Run the distro package install on the gateway host; progress streams as display.install.log/.done. */
   'display.install': { params: ProfileParams; result: DisplayInstallResult }
   /** Take over: the human named by a viewer id this connection minted controls the screen. */
@@ -7156,30 +7000,6 @@ export interface RpcMethods {
   'setup.runtime_check': { params: SetupRuntimeCheckParams; result: SetupRuntimeCheckResult }
   /** Loose provider check: is ANY provider auth state discoverable for the (launch or named) profile. */
   'setup.status': { params: ProfileParams; result: SetupStatusResult }
-  /** Record one finished Desktop day of saved connections and connect outcomes; recorded=false keeps it. */
-  'shared_metrics.desktop_connections': { params: SharedMetricsDesktopConnectionsParams; result: SharedMetricsDesktopDailyResult }
-  /** Record one finished Desktop day (mode use + button presses); recorded=false keeps it for a retry. */
-  'shared_metrics.desktop_daily': { params: SharedMetricsDesktopDailyParams; result: SharedMetricsDesktopDailyResult }
-  /** Count one Desktop dislike signal (fire-and-forget; capped per signal per day; a no-op unless on). */
-  'shared_metrics.desktop_dislike': { params: SharedMetricsDesktopDislikeParams; result: OkResult }
-  /** Count one Desktop area used today (fire-and-forget; once per area per UTC day; a no-op unless on). */
-  'shared_metrics.desktop_feature_use': { params: SharedMetricsDesktopFeatureUseParams; result: OkResult }
-  /** Count one Desktop friction event (fire-and-forget; capped per day; a no-op unless on). */
-  'shared_metrics.desktop_friction': { params: SharedMetricsDesktopFrictionParams; result: OkResult }
-  /** Record one finished Desktop day's long-frame histogram (uncapped); recorded=false keeps it for a retry. */
-  'shared_metrics.desktop_long_frames': { params: SharedMetricsDesktopLongFramesParams; result: SharedMetricsDesktopDailyResult }
-  /** Count one Desktop first-run step transition, once per step+event; recorded=false keeps it for a retry. */
-  'shared_metrics.desktop_onboarding': { params: SharedMetricsDesktopOnboardingParams; result: SharedMetricsDesktopOnboardingResult }
-  /** Write both shared-metrics opt-ins at once (send requires collection) and reconcile consent windows. */
-  'shared_metrics.set': { params: SharedMetricsSetParams; result: SharedMetricsConsentResult }
-  /** Count one user-typed slash command (fire-and-forget; a no-op unless shared metrics are on). */
-  'shared_metrics.slash_command': { params: SharedMetricsSlashCommandParams; result: SharedMetricsSlashCommandResult }
-  /** Record one client launch-to-ready latency (fire-and-forget; a no-op unless shared metrics are on). */
-  'shared_metrics.startup_latency': { params: SharedMetricsStartupLatencyParams; result: SharedMetricsStartupLatencyResult }
-  /** Pure read of the focused profile's shared-metrics opt-ins (collection, upload, answered). */
-  'shared_metrics.status': { params: ProfileParams; result: SharedMetricsConsentResult }
-  /** Count one Desktop packaged self-update outcome (fire-and-forget; a no-op unless shared metrics are on). */
-  'shared_metrics.update_run': { params: SharedMetricsUpdateRunParams; result: SharedMetricsUpdateRunResult }
   /** Run a safe (non-dangerous) shell command captured for ``!cmd`` / inline substitution. */
   'shell.exec': { params: ShellExecParams; result: ShellExecResult }
   /** Skills hub backend: list the profile's skills or search / browse / inspect / install from the hub. */
@@ -7296,7 +7116,6 @@ export const RPC_METHODS = [
   'cron.manage',
   'delegation.pause',
   'delegation.status',
-  'diagnostics.share_nous',
   'display.install',
   'display.lease.acquire',
   'display.lease.release',
@@ -7454,18 +7273,6 @@ export const RPC_METHODS = [
   'session.workspace.move',
   'setup.runtime_check',
   'setup.status',
-  'shared_metrics.desktop_connections',
-  'shared_metrics.desktop_daily',
-  'shared_metrics.desktop_dislike',
-  'shared_metrics.desktop_feature_use',
-  'shared_metrics.desktop_friction',
-  'shared_metrics.desktop_long_frames',
-  'shared_metrics.desktop_onboarding',
-  'shared_metrics.set',
-  'shared_metrics.slash_command',
-  'shared_metrics.startup_latency',
-  'shared_metrics.status',
-  'shared_metrics.update_run',
   'shell.exec',
   'skills.manage',
   'skills.reload',

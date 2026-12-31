@@ -17,7 +17,7 @@
   font-weight: var(--portal-weight-regular);
 }
 
-/* Keep monospace text at 400 (HADESK-332: Mona Sans bump excludes Oswald and mono). Base layer, so
+/* Keep monospace text at 400 (HADESK-332: the text face bump excludes the display face and mono). Base layer, so
    a `font-*` utility (an OTP code's Semibold) still wins over this rest weight. */
 @layer base {
   :root[data-shell='portal'] :is(code, pre, kbd, .font-mono) {

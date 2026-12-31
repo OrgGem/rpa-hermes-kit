@@ -97,7 +97,7 @@ it. New commands land often; `/help` in-session is always authoritative.
 /image <path>            Attach a local image file (CLI)
 /update                  Update Hermes to latest
 /version (/v)            Show version
-/debug [upload|nous upload|local]  Privacy notice; `upload` uploads debug report
+/debug                   Show the redacted debug report on this machine
 ```
 
 ### Exit

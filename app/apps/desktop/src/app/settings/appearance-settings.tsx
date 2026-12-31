@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { Badge } from '@/components/ui/badge'
@@ -14,11 +14,9 @@ import { Palette, Trash2 } from '@/lib/icons'
 import { selectableCardClass } from '@/lib/selectable-card'
 import { normalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
-import { $backdrop, setBackdrop } from '@/store/backdrop'
 import { $chatTextScale, CHAT_TEXT_SCALE_PRESETS, setChatTextScale } from '@/store/chat-text-scale'
 import { $composerAutopredict, setComposerAutopredict } from '@/store/composer-autopredict'
 import { $composerPopoutGesturesEnabled, setComposerPopoutGesturesEnabled } from '@/store/composer-popout'
-import { $desktopMetricsGate } from '@/store/desktop-metrics'
 import { $edgeHoverReveal, setEdgeHoverReveal } from '@/store/edge-hover-reveal'
 import { $embedAllowed, $embedMode, clearEmbedAllowed, type EmbedMode, setEmbedMode } from '@/store/embed-consent'
 import { $focusedWindowProfile } from '@/store/focused-agent'
@@ -87,7 +85,6 @@ import { ChatFontSetting } from './chat-font-setting'
 import { MODE_OPTIONS } from './constants'
 import { setNested } from './helpers'
 import {
-  InterfaceModeFeedbackContext,
   InterfaceModeSettings,
   RedesignedInterfaceToggle
 } from './interface-mode-settings'
@@ -102,7 +99,6 @@ import {
   useSettingsPageSearch
 } from './settings-page-search'
 import { forHost, useSettingsPagesCopy } from './settings-pages-copy'
-import { SimplifiedAgentFeedback } from './simplified-agent-feedback'
 import { TerminalFontSetting } from './terminal-font-setting'
 import { useSettingDeepLink } from './use-setting-deep-link'
 
@@ -295,20 +291,15 @@ interface AppearanceSettingsProps {
 export function AppearanceSettings({ subpage }: AppearanceSettingsProps = {}) {
   const redesign = usePortalShell()
   const { locale, t } = useI18n()
-  const [showFeedback, setShowFeedback] = useState(false)
   // One query spans every sub-page: a hit names the page it lives on, and
   // clearing it drops the reader back on the page they were already viewing.
   const entries = useMemo(() => appearanceSearchEntries(t, locale, redesign), [locale, redesign, t])
   const search = useSettingsPageSearch(entries)
 
-  return (
-    <InterfaceModeFeedbackContext value={{ showFeedback: showFeedback && !redesign, setShowFeedback }}>
-      {redesign && (subpage === undefined || subpage === 'general') ? (
-        <AppearanceOverview advanced={<AppearanceAdvancedSettings />} search={search} />
-      ) : (
-        <AppearanceSettingsDetail search={search} subpage={subpage} />
-      )}
-    </InterfaceModeFeedbackContext>
+  return redesign && (subpage === undefined || subpage === 'general') ? (
+    <AppearanceOverview advanced={<AppearanceAdvancedSettings />} search={search} />
+  ) : (
+    <AppearanceSettingsDetail search={search} subpage={subpage} />
   )
 }
 
@@ -1186,22 +1177,6 @@ function ComposerAutopredictRow() {
   )
 }
 
-function BackdropRow() {
-  const { t } = useI18n()
-  const a = t.settings.appearance
-  const backdrop = useStore($backdrop)
-
-  return (
-    <ToggleRow
-      checked={backdrop}
-      description={a.backdropDesc}
-      id={settingElementId(ids.backdrop)}
-      label={a.backdropTitle}
-      onChange={setBackdrop}
-    />
-  )
-}
-
 /** Classic labels the switch by what it hides; the redesign (829:2712) names the bars and shows them when on. */
 function ThreadTimelineRow({ copy }: RowProps) {
   const { t } = useI18n()
@@ -1296,7 +1271,6 @@ export function AppearanceAdvancedSettings() {
             <TerminalFontSetting />
           </div>
           <WindowDeviceRows />
-          <BackdropRow />
           <FileBrowserRow />
           <ComposerPopoutRow />
           <ResumeLastSessionSetting />
@@ -1313,8 +1287,6 @@ interface AppearanceSettingsDetailProps extends AppearanceSettingsProps {
 
 function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailProps) {
   const { t, isSavingLocale } = useI18n()
-  const { showFeedback } = useContext(InterfaceModeFeedbackContext)!
-  const metricsGate = useStore($desktopMetricsGate)
   const redesign = usePortalShell()
   const a = t.settings.appearance
 
@@ -1334,7 +1306,6 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
       {show('general') && (
         <>
           <RedesignedInterfaceToggle />
-          {showFeedback && metricsGate === 'on' && <SimplifiedAgentFeedback />}
         </>
       )}
 
@@ -1353,7 +1324,6 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
       {show('window-layout') && <AppearanceWindowLayoutSettings />}
       {show('chat-display') && <AppearanceChatPresentationSettings />}
 
-      {show('window-layout') && <BackdropRow />}
       {show('chat-display') && <ThreadTimelineRow />}
 
       <AppearanceBehaviorSettings subpage={subpage} />

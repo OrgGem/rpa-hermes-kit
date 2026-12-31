@@ -114,13 +114,13 @@ export function renderRosterContent({
           className="flex items-center gap-2 px-3 py-2 text-xs text-(--ui-text-tertiary)"
           role="status"
         >
-          <GlyphSpinner spinner="breathe" />
+          <GlyphSpinner />
           <span>{b.roster.loadingGatewayBots}</span>
         </div>
       ) : null}
       {(isLoading || rosterDiscoveryPending) && !listedCount ? (
         <div aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-2" role="status">
-          <GlyphSpinner className="text-(--ui-text-tertiary)" spinner="breathe" />
+          <GlyphSpinner className="text-(--ui-text-tertiary)" />
           <span className="text-xs text-(--ui-text-tertiary)">{loadingLabel}</span>
         </div>
       ) : error && !listedCount ? (

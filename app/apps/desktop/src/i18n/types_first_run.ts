@@ -18,7 +18,6 @@ export interface FirstRunCopy {
     back: string
     check: string
     checking: string
-    privacy: string
   }
   /** Receipt labels, one per beat. */
   beats: {

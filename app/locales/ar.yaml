@@ -182,16 +182,7 @@ gateway:
     codex_compacted: "🗜️ تم ضغط سلسلة Codex app-server (thread/compact). نسخة النص المرآتية لم تتغيّر عن قصد — يحمل الـ app-server الآن السياق المضغوط."
     codex_incomplete: "⚠️ لم يكتمل ضغط Codex app-server — السلسلة لم تتغيّر. راجع سجلات الـ app-server، أو أعد المحاولة بـ /compress، أو استخدم /reset لجلسة نظيفة."
   debug:
-    upload_failed: "✗ فشل رفع تقرير التصحيح: {error}"
-    header: "**تم رفع تقرير التصحيح:**"
-    auto_delete: "⏱ ستُحذف اللصقات تلقائيًا خلال 6 ساعات."
-    full_logs_hint: "لرفع السجلات الكاملة، استخدم `hermes debug share --nous` من واجهة الأوامر."
-    share_hint: "شارك هذه الروابط مع فريق Hermes للحصول على الدعم."
-    report_label: "تقرير"
-    local_refused: "يُبقي `/debug local` التقرير على الجهاز الذي يشغّل Hermes، لذا فهو غير متاح من المحادثة. أرسل `/debug upload` لرفع التقرير الموجز."
-    upload_hint: "لم يُرفع أي شيء. أرسل `/debug upload` لرفع التقرير الموجز."
-    upload_hint_local: "لم يُرفع أي شيء. أرسل `/debug upload` لرفع التقرير الموجز، أو `/debug local` لعرضه هنا."
-    nous_refused: "لم يُرفع أي شيء. الرفع الخاص إلى Nous غير متاح من هنا: شغّل `hermes debug share --nous` في الطرفية، أو استخدم Send diagnostics في تطبيق سطح المكتب. يرفع `/debug upload` الملخص إلى موقع لصق عام بدلًا من ذلك."
+    local_refused: "`/debug` shows logs from the machine Hermes runs on, so it is not available in a chat. Run `hermes debug share` there."
   deny:
     stale: "❌ رُفض الأمر (الموافقة كانت قديمة)."
     job_declined: "❌ تم الرفض: لم يُحفظ شيء."
@@ -1803,7 +1794,7 @@ slash:
   version:
     description: "عرض إصدار Hermes Agent"
   debug:
-    description: "تقرير تصحيح الأخطاء (الإصدارات وأسماء مفاتيح الإعداد وأعداد الأخطاء؛ دون نص السجلات): يعرض إشعار الخصوصية أولًا؛ /debug upload يشارك الروابط"
+    description: "Show the redacted debug report on this machine"
   quit:
     description: "الخروج من واجهة سطر الأوامر (استخدم --delete لحذف سجل الجلسة أيضًا)"
 cli:
@@ -4087,7 +4078,7 @@ tips:
   t343: "/voice tts يبدّل وضع TTS فقط — يرد الوكيل بصوت مسموع بينما تظل تكتب مطالباتك."
   t344: "/reload skills يُعيد فحص ~/.hermes/skills/ لتظهر المهارات المضافة دون إعادة تشغيل الجلسة."
   t345: "/statusbar indicator kaomoji|emoji|unicode|ascii يختار نمط مؤشر الانشغال في TUI الذي يظهر أثناء عمل الوكيل."
-  t346: "/debug upload يرفع ملخصًا (الإصدارات وأسماء مفاتيح الإعداد وأعداد الأخطاء؛ دون نص السجلات) ويعيد رابطًا قابلًا للمشاركة — يعمل في المحادثة أيضًا."
+  t346: "HERMES_CHECKPOINT_TIMEOUT (الافتراضي 30s) يحدّ مدة إنشاء نقطة حفظ لنظام الملفات — ارفعه في المستودعات الضخمة."
   t347: "hermes -z \"<prompt>\" هو أنقى تشغيل لمرة واحدة: الإجابة النهائية على stdout ولا شيء غيرها — مثالي للتمرير في السكربتات."
   t348: "hermes chat --pass-session-id يحقن معرّف الجلسة في موجّه النظام ليتمكن الوكيل من الإشارة إليه."
   t349: "hermes chat --image path/to/pic.png يرفق صورة محلية باستعلام -q واحد دون خطوة رفع منفصلة."
@@ -4112,7 +4103,6 @@ tips:
   t368: "HERMES_GATEWAY_BUSY_ACK_ENABLED=false يُسكت رسائل الإقرار ⚡/⏳/⏩ عندما يراسل مستخدم وكيلًا مشغولًا."
   t369: "HERMES_AGENT_NOTIFY_INTERVAL (الافتراضي 180s) يحدد كم مرة تُخطرك البوّابة بالتقدم في الأدوار الطويلة."
   t370: "HERMES_RESTART_DRAIN_TIMEOUT (الافتراضي 900s) يحدّ المدة التي ينتظرها /restart للتشغيلات الجارية قبل الإنهاء القسري."
-  t371: "HERMES_CHECKPOINT_TIMEOUT (الافتراضي 30s) يحدّ مدة إنشاء نقطة حفظ لنظام الملفات — ارفعه في المستودعات الضخمة."
   placeholder:
     p01: "اسأل أي شيء، أو اكتب / للأوامر…"
     p02: "لخّص محتوى هذا المجلد"

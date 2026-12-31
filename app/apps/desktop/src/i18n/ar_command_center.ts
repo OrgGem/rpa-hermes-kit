@@ -173,22 +173,11 @@ export const arCommandCenter = {
     noSkillActivity: 'لا يوجد نشاط مهارات',
     actions: count => `${count} إجراء`,
     maintenance: {
-      debugShare: 'مشاركة التصحيح',
+      debugShare: 'نسخ تقرير التصحيح',
       debugShareDesc:
-        'إرسال حزمة تصحيح تضم السجلات الكاملة إلى فريق Nous بشكل خاص (ليست خدمة لصق عامة؛ تُحذف تلقائيا بعد 14 يوما)',
-      debugShareConfirm: 'إرسال تقرير التصحيح إلى فريق Nous بشكل خاص؟',
-      debugShareConfirmDesc:
-        'يرفع حزمة تصحيح إلى التخزين الداخلي لدى Nous، لا إلى خدمة لصق عامة. تتضمن معلومات النظام (نظام التشغيل، وإصدارا Python وHermes، والمزوّد، ومفاتيح API المُعدّة دون المفاتيح نفسها)، والسجلات الكاملة للوكيل وخدمة Hermes وسطح المكتب (حتى 512 كيلوبايت لكل منها، إضافة إلى سجلات التحديث إن وُجدت)، والتي يُرجّح أن تحتوي على محتوى المحادثات ومخرجات الأدوات ومسارات الملفات. تُحجب الأسرار قبل الرفع. لا يمكن الاطلاع عليها إلا لموظفي Nous ومشرفي Discord المعتمدين، وتُحذف تلقائيا بعد 14 يوما.',
-      debugShareSend: 'إرسال إلى Nous',
-      debugShareRunning: 'جار الإرسال إلى Nous...',
-      debugShareSent: 'أُرسلت إلى فريق Nous بشكل خاص',
-      debugShareSentDesc:
-        'لا يمكن فتح هذا الرابط إلا لموظفي Nous. شارك الرابط أو المعرّف المرجعي في محادثة الدعم. تُحذف الحزمة تلقائيا بعد 14 يوما.',
-      debugShareViewLink: 'رابط الموظفين',
-      debugShareReference: 'المعرّف المرجعي',
-      debugShareFailed: 'فشلت مشاركة التصحيح',
-      debugShareBackendTooOld:
-        'لم يُرسل: إصدار Hermes المتصل به هذا التطبيق قديم ولا يدعم مشاركة التصحيح الخاصة. حدّث Hermes على ذلك الجهاز ثم أعد المحاولة.',
+        'جمع الإصدارات والإعدادات والسجلات الأخيرة بعد إزالة الأسرار ثم نسخها. لا يُرسل أي شيء.',
+      debugShareDone: 'تم نسخ تقرير التصحيح',
+      debugShareFailed: 'تعذر إنشاء تقرير التصحيح',
       copyLink: 'نسخ الرابط',
       linkCopied: 'تم نسخ الرابط',
       copyId: 'نسخ المعرّف',
@@ -220,7 +209,7 @@ export const arCommandCenter = {
       installedDetail: 'أدخل بيانات الاعتماد لربطها.',
       installFailed: (name: string) => `تعذّر تثبيت ${name}`,
       lazyOff: 'التثبيت التلقائي للإضافات متوقف (security.allow_lazy_installs)، لذا لا يثبّتها Hermes من هنا.',
-      runCommand: 'ثبّتها من الطرفية:',
+      runCommand: 'ثبّتها من الطرفية:'
     },
     search: 'بحث',
     statusFilter: {

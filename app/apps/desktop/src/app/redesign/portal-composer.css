@@ -1177,7 +1177,7 @@
   color: var(--portal-text-tertiary);
 }
 
-/* Model + effort pills: 32px tall inside the 36px row, Mona Sans 14/20 Medium,
+/* Model + effort pills: 32px tall inside the 36px row, the text face 14/20 Medium,
    90% ink on Model and 72% ink on Effort, 4% hover, 10% open, and open caret flip. */
 :root[data-shell='portal'] [data-portal-composer] .portal-composer-tools :is([data-testid='model-pill'], [data-testid='reasoning-pill']) {
   height: 2rem;

@@ -87,7 +87,6 @@
   font-weight: var(--portal-weight-medium);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -146,7 +145,6 @@
   font-size: var(--portal-type-meta-size);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1.5;
-  text-transform: uppercase;
 }
 
 /* Warning banner (877:4212, 878:7066): the danger tint and stroke, r4, orange warn glyph. */
@@ -442,7 +440,7 @@
   }
 }
 
-/* DEFAULT chip (877:4186): brand tint with a 0.5px brand ring, 9px uppercase. */
+/* DEFAULT chip (877:4186): brand tint with a 0.5px brand ring. */
 .agent-management-default {
   align-self: center;
   flex-shrink: 0;
@@ -454,7 +452,6 @@
   font-size: var(--portal-type-chip-size);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 :root:not(.dark) .agent-management-default {
@@ -1253,7 +1250,7 @@
 
 .agent-title-switch > span {
   min-width: 0;
-  /* The H1's 1.1 display line is shorter than Oswald's glyph box, so the descenders of g, j, p, q
+  /* The H1's 1.1 display line is shorter than the display face's glyph box, so the descenders of g, j, p, q
      and y reach past it. Clip the inline axis only, as the H1 itself does: `hidden` would slice
      their bottoms, while `clip` still draws the ellipsis for a long name. */
   overflow-x: clip;

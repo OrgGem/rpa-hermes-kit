@@ -32,7 +32,6 @@ import { zhProjects } from './zh_projects'
 import { zhPromptCache } from './zh_prompt_cache'
 import { zhReportExport } from './zh_report_export'
 import { zhReviewContext } from './zh_review_context'
-import { zhSharedMetrics } from './zh_shared_metrics'
 import { zhThemePicker } from './zh_theme_picker'
 import { zhUpdateChannel } from './zh_update_channel'
 import { zhUpdateWait } from './zh_update_wait'
@@ -75,7 +74,6 @@ export const zhOverrides = {
     copyUrl: '复制链接',
     close: '关闭'
   },
-  sharedMetrics: zhSharedMetrics,
   inbox: zhInbox,
   firstRun: zhFirstRun,
   intro: introZh,
@@ -402,29 +400,6 @@ export const zhOverrides = {
   },
 
   ...zhNotices,
-
-  sendDiagnostics: {
-    title: '向 Nous 发送诊断信息',
-    privacyNotice:
-      '这会将调试包上传到 Nous 内部存储（并非公开粘贴板）。内容包括系统信息（操作系统、版本、服务商、已配置的 API 密钥种类 — 绝不包含密钥本身）以及完整的 agent、gateway 和桌面端日志（每个最多 512 KB，很可能包含对话内容、工具输出与文件路径）。上传前会先脱敏。仅 Nous 员工与获准的 Discord 版主可查看，14 天后自动删除。',
-    upload: '上传',
-    uploading: '上传中…',
-    cancel: '取消',
-    close: '关闭',
-    copyLink: '复制链接',
-    uploadIdFallback: id => `未返回查看链接 — 请向支持人员提供上传 ID ${id}`,
-    doneTitle: '诊断信息已发送',
-    doneDescription: '调试包已私密上传。在您的支持会话中分享以下链接，团队即可查看您的日志。',
-    failedTitle: '上传失败',
-    failedHint:
-      '您也可以在终端运行 `hermes debug share --nous`，或运行 `hermes debug share --local` 在不上传的情况下查看报告。',
-    handoffLead: '在以下位置继续讨论:',
-    links: {
-      github: 'GitHub Issues',
-      portal: 'Nous Portal 支持',
-      discord: 'Discord'
-    }
-  },
 
   titlebar: {
     hideSidebar: '隐藏侧边栏',
@@ -932,8 +907,6 @@ export const zhOverrides = {
         window: '整个窗口',
         sidebar: '仅侧边栏'
       },
-      backdropTitle: '聊天背景',
-      backdropDesc: '对话后方那张淡淡的雕像图片。',
       edgeHoverRevealTitle: '悬停窗口边缘时展开隐藏侧边栏',
       edgeHoverRevealDesc: '将指针移到窗口边缘时会滑出隐藏的侧边栏或文件面板。关闭后，只有使用切换按钮或快捷键才会打开。',
       composerAutopredictTitle: '输入框自动预测',
@@ -2726,20 +2699,11 @@ export const zhOverrides = {
       securityAuditDesc: '扫描配置与技能中的风险设置',
       backup: '创建备份',
       backupDesc: '打包配置、记忆、技能与会话',
-      debugShare: '调试分享',
-      debugShareDesc: '将包含完整日志的调试包私密发送给 Nous 团队（不是公开粘贴；14 天后自动删除）',
-      debugShareConfirm: '将调试报告私密发送给 Nous 团队？',
-      debugShareConfirmDesc:
-        '将调试包上传到 Nous 内部存储，而不是公开粘贴服务。其中包含系统信息（操作系统、Python 与 Hermes 版本、提供商、已配置哪些 API 密钥，但绝不包含密钥本身），以及完整的智能体、Hermes 服务和桌面端日志（每个最多 512 KB，若存在还包括更新日志），这些日志可能包含对话内容、工具输出和文件路径。上传前会对机密信息进行脱敏。只有 Nous 员工和经过授权的 Discord 管理员可以查看，14 天后自动删除。',
-      debugShareSend: '发送给 Nous',
-      debugShareRunning: '正在发送给 Nous…',
-      debugShareSent: '已私密发送给 Nous 团队',
-      debugShareSentDesc: '只有 Nous 员工可以打开此链接。请在支持会话中分享该链接或参考 ID。调试包将在 14 天后自动删除。',
-      debugShareViewLink: '员工链接',
-      debugShareReference: '参考 ID',
-      debugShareFailed: '调试分享失败',
-      debugShareBackendTooOld:
-        '未发送：此应用连接的 Hermes 版本过旧，不支持私密调试分享。请在该机器上更新 Hermes 后重试。',
+      debugShare: '复制调试报告',
+      debugShareDesc:
+        '收集版本、设置和近期日志（已去除机密信息）并复制，不会发送任何内容。',
+      debugShareDone: '已复制调试报告',
+      debugShareFailed: '无法生成调试报告',
       copyLink: '复制链接',
       linkCopied: '链接已复制',
       copyId: '复制 ID',
@@ -2797,7 +2761,7 @@ export const zhOverrides = {
       installedDetail: '填写凭据以完成连接。',
       installFailed: (name: string) => `无法安装 ${name}`,
       lazyOff: '插件自动安装已关闭（security.allow_lazy_installs），因此 Hermes 不会在此安装。',
-      runCommand: '在终端中安装：',
+      runCommand: '在终端中安装：'
     },
     search: '搜索消息平台…',
     statusFilter: {
@@ -3793,7 +3757,7 @@ export const zhOverrides = {
       '/usage': '显示 Token 用量与速率限制；`reset` 可兑换保留的 Codex 限额重置',
       '/platform': '暂停、恢复或列出故障的网关平台',
       '/version': '显示 Hermes Agent 版本',
-      '/debug': '调试报告（版本、配置键名、错误计数；不含日志文本）：先显示隐私声明；/debug upload 分享链接',
+      '/debug': '在本机显示已去除机密信息的调试报告',
       '/model': '切换此会话的模型'
     },
     hotkeyDescs: {
@@ -5007,7 +4971,6 @@ export const zhOverrides = {
       errorOpenLogs: '打开日志',
       errorOpenLogsFailed: '无法打开日志文件夹',
       errorOpenDesktopLogs: '打开桌面端日志',
-      errorSendDiagnostics: '发送诊断信息',
       filesChanged: count => `${count} 个文件已更改`,
       reviewChanges: '查看',
       readAloudFailed: '朗读失败',

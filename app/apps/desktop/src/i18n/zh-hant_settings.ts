@@ -405,8 +405,6 @@ export const zhHantSettings = {
         window: '整個視窗',
         sidebar: '僅側邊欄'
       },
-      backdropTitle: '聊天背景',
-      backdropDesc: '對話後方那張淡淡的雕像圖片。',
       edgeHoverRevealTitle: '游標停在視窗邊緣時展開隱藏側邊欄',
       edgeHoverRevealDesc: '將指標移到視窗邊緣時會滑出隱藏的側邊欄或檔案面板。關閉後，只有使用切換按鈕或快速鍵才會開啟。',
       composerAutopredictTitle: '輸入框自動預測',

@@ -21,8 +21,8 @@ interface AgentMarkProps {
   tileAttributes?: Record<`data-${string}`, string>
 }
 
-/** An agent wherever it is shown: the redesign draws every agent as its circular cyanotype
- *  artwork orb (or custom uploaded photo), matching the sidebar, Overview, and Bot Mode chat. */
+/** An agent wherever it is shown: the redesign draws every agent as its round
+ *  avatar (or custom uploaded photo), matching the sidebar, Overview, and Bot Mode chat. */
 export function AgentMark({
   color,
   connectionId,

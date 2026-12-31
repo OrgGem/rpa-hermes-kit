@@ -138,7 +138,7 @@ const TOOL_HEADER_GLYPH_WRAP_CLASS = cn(SCAFFOLD_GLYPH_CLASS, 'self-center')
 // Lowercase tracking + tiny size so it reads as a quiet field label rather
 // than a chrome heading. Used for "stdout", "stderr", "Search results", etc.
 const TOOL_SECTION_LABEL_CLASS =
-  'mb-1 text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] font-medium uppercase tracking-[0.08em] text-(--ui-text-tertiary)'
+  'mb-1 text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] font-medium text-(--ui-text-tertiary)'
 
 // Inset scroll surface for any detail body. The expanded tool row owns the
 // border; the payload itself is just clipped raw text.
@@ -247,7 +247,6 @@ function statusGlyph(status: ToolStatus, copy: ToolStatusCopy, label?: string): 
       <GlyphSpinner
         ariaLabel={copy.statusRunning}
         className="size-3.5 shrink-0 text-[0.95rem] text-(--ui-text-tertiary)"
-        spinner="breathe"
       />
     )
   }

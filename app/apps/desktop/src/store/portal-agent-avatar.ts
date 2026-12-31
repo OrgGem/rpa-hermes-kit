@@ -4,16 +4,17 @@ import { Codecs, persistentAtom } from '@/lib/persisted'
 import { portalAgentSwatch, type PortalAgentSwatch } from '@/lib/portal-profile-color'
 import { resolveProfileColor } from '@/lib/profile-color'
 import { normalizeProfileKey } from '@/store/profile'
-/** Total avatars in the Figma Artwork sheet (DUK4TVmEOoIrej6IJVq6uc, node 17030:3: 16×16). */
-export const PORTAL_AVATAR_COUNT = 256
-export const PORTAL_AVATAR_GRID = 16
-/** Default agent wears Figma's Blue example (avatar-031 → 0-based index 30). */
-export const DEFAULT_AGENT_AVATAR_INDEX = 30
+/** Indexes a stored or synced look may carry: machines and earlier builds save 0..255. */
+const STORED_INDEX_COUNT = 256
+/** How many symbols there are to pick (components/ui/agent-avatar-glyphs.ts). */
+export const PORTAL_AVATAR_COUNT = 24
+/** The agent's initial, which is also what an index with no symbol reads as. */
+export const DEFAULT_AGENT_AVATAR_INDEX = 0
 
 export interface PortalAgentAvatarConfig {
-  /** 0..255 index into `agent-avatars-sheet.avif`. */
+  /** Which symbol it carries; 0 is the agent's initial. */
   index?: number
-  /** True applies Figma's 17032:1384 inverted duotone pass before the color mask. */
+  /** The tinted look: a pale fill with the symbol in the colour. */
   inverted?: boolean
   /** Optional connection-scoped mask color so remote same-named agents don't clobber local. */
   color?: null | string
@@ -32,11 +33,7 @@ export function isSafeAvatarDataUrl(value: null | string | undefined): value is 
   return typeof value === 'string' && RASTER_DATA_URL_RE.test(value.trim())
 }
 export function clampAvatarIndex(index: number): number {
-  if (!Number.isFinite(index)) {
-    return DEFAULT_AGENT_AVATAR_INDEX
-  }
-
-  return ((Math.trunc(index) % PORTAL_AVATAR_COUNT) + PORTAL_AVATAR_COUNT) % PORTAL_AVATAR_COUNT
+  return Number.isInteger(index) && index > 0 && index < PORTAL_AVATAR_COUNT ? index : DEFAULT_AGENT_AVATAR_INDEX
 }
 
 /** Parse a synced `BotMeta.shape` orb token (`orb:30` or `orb:30:inv`). */
@@ -53,7 +50,7 @@ export function parseOrbShape(shape: null | string | undefined): ParsedOrbShape 
 
   const index = Number.parseInt(match[1]!, 10)
 
-  if (index < 0 || index >= PORTAL_AVATAR_COUNT) {
+  if (index >= STORED_INDEX_COUNT) {
     return null
   }
 
@@ -67,22 +64,16 @@ export function formatOrbShape(index: number, inverted = false): string {
   return inverted ? `orb:${clamped}:inv` : `orb:${clamped}`
 }
 
-/** Deterministic avatar index in 0..255 for a profile name; default/hermes gets avatar-031 (index 30). */
-export function defaultAvatarIndexFor(profile: null | string | undefined): number {
+/** What an agent carries before anyone picks: its initial. */
+export function defaultAvatarIndexFor(_profile: null | string | undefined): number {
+  return DEFAULT_AGENT_AVATAR_INDEX
+}
+
+/** The letter an agent's avatar shows; null for the default agent, which wears the app's mark. */
+export function avatarInitial(profile: null | string | undefined): null | string {
   const key = normalizeProfileKey(profile)
 
-  if (key === 'default' || key === 'hermes') {
-    return DEFAULT_AGENT_AVATAR_INDEX
-  }
-
-  let hash = 2166136261
-
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-
-  return (hash >>> 0) % PORTAL_AVATAR_COUNT
+  return key === 'default' || key === 'hermes' ? null : ([...key][0]?.toUpperCase() ?? null)
 }
 
 function sanitizePersistedAvatarConfig(value: unknown): Omit<PortalAgentAvatarConfig, 'image'> | null {
@@ -97,7 +88,7 @@ function sanitizePersistedAvatarConfig(value: unknown): Omit<PortalAgentAvatarCo
     typeof raw.index === 'number' &&
     Number.isInteger(raw.index) &&
     raw.index >= 0 &&
-    raw.index < PORTAL_AVATAR_COUNT
+    raw.index < STORED_INDEX_COUNT
   ) {
     out.index = raw.index
   }

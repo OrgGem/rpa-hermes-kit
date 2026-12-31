@@ -266,14 +266,6 @@ class LearningNodeEdit(BaseModel):
     content: str
     profile: Optional[str] = None
 
-class DebugShareRequest(BaseModel):
-    # Set by the client only after the user confirmed the Nous-private notice (full logs go to
-    # Nous-internal storage); missing/false is refused so an empty POST uploads nothing (#94876).
-    # A legacy ``consent: true`` agreed to the old public-paste summary, not to sending full logs,
-    # so it is not accepted in its place, and an older backend refuses this body for lacking it.
-    nous_consent: bool = False
-    lines: int = 200  # log lines per file in the report section of the bundle
-
 class TTSSpeakRequest(BaseModel):
     text: str
 

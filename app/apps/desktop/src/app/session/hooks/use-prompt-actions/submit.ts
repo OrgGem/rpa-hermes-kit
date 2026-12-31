@@ -29,7 +29,6 @@ import { queuePausedOnLostTurn, serverOwnsComposerQueue } from '@/store/composer
 import { takeFreshSubmissionId } from '@/store/fresh-submission-ids'
 import { retainGatewayForAgent } from '@/store/gateway'
 import { $hudMode } from '@/store/hud'
-import { noteSentMessage } from '@/store/ia-first-result'
 import { noteDesktopChatSession } from '@/store/native-notifications'
 import { clearNotifications, diskFullNotificationKey, isDiskFullError, notify, notifyError } from '@/store/notifications'
 import { consumePendingCredentialWarning, requestDesktopOnboarding } from '@/store/onboarding'
@@ -53,7 +52,7 @@ import { isSessionNotFoundError } from '@/store/session-gone-latch'
 import { recordSessionSubmitScope } from '@/store/session-live-source'
 import { ambientGatewayOwnsEverySession, sessionOwnerIsKnown } from '@/store/session-owner-resolution'
 import { isSessionOwnerRoute, profileScopeForSessionOwner, type SessionOwnerScope } from '@/store/session-request-router'
-import { $sessionStates, $sessionTiles, knownOwnerForSession, noteSessionEvent } from '@/store/session-states'
+import { $sessionStates, knownOwnerForSession, noteSessionEvent } from '@/store/session-states'
 import { $failedSendRollsBack } from '@/store/shell-policy'
 import { requestScrollToBottom } from '@/store/thread-scroll'
 import type { SessionInfo } from '@/types/hermes'
@@ -675,8 +674,6 @@ function noteAcceptedPromptSubmit(
   legacy: boolean
 ) {
   noteDesktopChatSession(runtimeId)
-  const sentFrom = $sessionTiles.get().find(tile => tile.runtimeId === runtimeId)
-  noteSentMessage(sentFrom?.workspaceMode ?? 'sessions')
 
   if (queueOnly || legacy || !result.admission_id || (result.status !== 'queued' && result.status !== 'started')) {
     return

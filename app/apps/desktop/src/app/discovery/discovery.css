@@ -134,7 +134,6 @@
   font-weight: var(--portal-weight-display);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.6;
-  text-transform: uppercase;
 }
 
 :root[data-shell='portal'] .discovery-welcome-eyebrow-row > .discovery-welcome-eyebrow {
@@ -646,7 +645,7 @@
   font-size: var(--portal-type-body-size);
   font-weight: var(--portal-weight-medium);
 }
-:root[data-shell='portal'] :is(.discovery-theme-modes, .discovery-theme-colors, .discovery-artworks) {
+:root[data-shell='portal'] :is(.discovery-theme-modes, .discovery-theme-colors) {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -745,7 +744,7 @@
     0 0 0 2px var(--portal-text-tertiary);
 }
 
-:root[data-shell='portal'] :is(.discovery-theme-mode, .discovery-theme-color, .discovery-artwork):has(:focus-visible) {
+:root[data-shell='portal'] :is(.discovery-theme-mode, .discovery-theme-color):has(:focus-visible) {
   outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
   outline-offset: var(--portal-focus-ring-outset);
 }
@@ -783,185 +782,6 @@
 :root[data-shell='portal'] .discovery-theme-mode:has(:checked) {
   background-color: var(--portal-surface-brand);
   color: var(--portal-text-on-brand);
-}
-
-/* ── Make it beautiful: the artworks (18695:18095) ── */
-
-/* The picker's title, note and action sit outside the fieldset: a disabled fieldset disables its own
-   buttons, and the hint must stay crisp while only the cards dim. */
-:root[data-shell='portal'] .discovery-artworks-block {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  min-inline-size: 0;
-}
-
-:root[data-shell='portal'] .discovery-artworks-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  padding-inline: var(--discovery-welcome-inset);
-}
-
-:root[data-shell='portal'] .discovery-artworks {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  inline-size: 100%;
-  min-inline-size: 0;
-}
-
-/* Why the cards are unavailable, in the same calm ink as the heading, with its one-click way back. */
-:root[data-shell='portal'] .discovery-artworks-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.5rem;
-  margin: 0;
-  color: var(--portal-text-secondary);
-  font-size: var(--portal-type-meta-size);
-  line-height: 1.4;
-}
-
-:root[data-shell='portal'] .discovery-artworks-reset {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--portal-text-brand);
-  font: inherit;
-  font-weight: var(--portal-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-:root[data-shell='portal'] .discovery-artworks-reset:hover {
-  color: var(--portal-text-primary);
-}
-
-:root[data-shell='portal'] .discovery-artworks-reset:focus-visible {
-  outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
-  outline-offset: var(--portal-focus-ring-outset);
-}
-
-/* A custom skin paints its own background, so the artwork cards stay visible as a disabled preview;
-   only the strip dims, and the cards stop reading as pickable targets. */
-:root[data-shell='portal'] .discovery-artworks[data-disabled='true'] .discovery-artworks-track {
-  opacity: 0.45;
-}
-
-:root[data-shell='portal'] .discovery-artworks[data-disabled='true'] .discovery-artwork {
-  cursor: not-allowed;
-}
-
-/* The cards run the stage's whole width, the first 20px into the column, and fade off both of the
-   stage's sides (18695:18059, 18695:18219); the row scrolls sideways. */
-:root[data-shell='portal'] .discovery-artworks-shell {
-  position: relative;
-  inline-size: 100%;
-  min-inline-size: 0;
-}
-:root[data-shell='portal'] .discovery-artworks-nav {
-  position: absolute;
-  top: 50%;
-  display: inline-flex;
-  width: 2rem;
-  height: 2rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--portal-stroke-control);
-  border-radius: var(--portal-radius-round);
-  background: var(--portal-surface-elevated);
-  box-shadow: var(--portal-shadow-floating);
-  color: var(--portal-text-primary);
-  transform: translateY(-50%);
-  cursor: pointer;
-  transition: background-color var(--portal-motion-fast) var(--portal-ease);
-}
-
-:root[data-shell='portal'] .discovery-artworks-nav:hover {
-  background: var(--portal-surface-chrome-hover);
-}
-
-:root[data-shell='portal'] .discovery-artworks-nav[data-dir='prev'] {
-  inset-inline-start: 0.5rem;
-}
-
-:root[data-shell='portal'] .discovery-artworks-nav[data-dir='next'] {
-  inset-inline-end: 0.5rem;
-}
-
-:root[data-shell='portal'] .discovery-artworks-track {
-  display: flex;
-  gap: 1.25rem;
-  margin-inline: calc(-1 * var(--discovery-bleed));
-  padding-inline: calc(var(--discovery-bleed) + 1.25rem);
-  padding-bottom: 0.375rem;
-  overflow-x: auto;
-  scroll-padding-inline: calc(var(--discovery-bleed) + 1.25rem);
-  scroll-snap-type: x proximity;
-  scrollbar-color: var(--portal-stroke-control) transparent;
-  scrollbar-width: thin;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    var(--portal-raw-black) var(--discovery-bleed),
-    var(--portal-raw-black) calc(100% - var(--discovery-bleed)),
-    transparent
-  );
-}
-/* A 135 × 200 card, 12 radius, the art covering it on the card's fill. */
-:root[data-shell='portal'] .discovery-artwork {
-  position: relative;
-  flex: none;
-  inline-size: 8.4375rem;
-  block-size: 12.5rem;
-  border-radius: var(--portal-radius-tile);
-  background:
-    var(--discovery-artwork-image) center / cover no-repeat,
-    var(--portal-welcome-card);
-  background-blend-mode: var(--discovery-artwork-blend, normal);
-  cursor: pointer;
-  scroll-snap-align: start;
-}
-
-:root[data-shell='portal'] .discovery-artwork[data-artwork='none'] {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 1rem;
-  border: 1px solid var(--portal-stroke-control);
-  background: var(--portal-surface-canvas);
-}
-
-:root[data-shell='portal'] .discovery-artwork-none-label {
-  color: var(--portal-text-secondary);
-  font-family: var(--portal-font-body);
-  font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-medium);
-}
-
-/* The chosen card: a 2px brand ring around the rim and the SELECTED tag (18695:18096). */
-:root[data-shell='portal'] .discovery-artwork:has(:checked) {
-  box-shadow:
-    inset 0 0 0 2px var(--portal-surface-brand),
-    inset 0 0 0 4px var(--portal-choice-rim);
-}
-
-:root[data-shell='portal'] .discovery-artwork-tag {
-  position: absolute;
-  inset-block-start: 1rem;
-  inset-inline-start: 1rem;
-  padding: 0.25rem;
-  border-radius: var(--portal-radius-control);
-  background-color: var(--portal-surface-brand);
-  color: var(--portal-text-on-brand);
-  font-family: var(--portal-font-signal);
-  font-size: var(--portal-type-caption-size);
-  font-weight: var(--portal-weight-medium);
-  letter-spacing: var(--portal-tracking-caption);
-  line-height: 1;
-  text-transform: uppercase;
 }
 
 /* Touch: each swatch keeps its visual and reaches a 44px target past it; Light / Dark take the
@@ -1028,7 +848,7 @@
   gap: 0.5rem;
 }
 
-/* The heading's own display role (page H1: Oswald Light, 40 on a 44 line, -1px) at the composer's
+/* The heading's own display role (page H1: the display face, 40 on a 44 line, -1px) at the composer's
    column; its line breaks balance when the stage is narrow. */
 :root[data-shell='portal'] .discovery-landing-greeting[data-moment] .discovery-welcome-title {
   color: var(--portal-text-primary);
@@ -1036,7 +856,7 @@
   text-wrap: balance;
 }
 
-/* 14/21 Mona Sans in 70% ink: the supporting line the page hero carries, one step under the heading
+/* 14/21 the text face in 70% ink: the supporting line the page hero carries, one step under the heading
    (AA on the stage in both modes). */
 :root[data-shell='portal'] .discovery-landing-subtitle {
   margin: 0;
@@ -1522,67 +1342,6 @@
   max-block-size: calc(100dvh - 2rem);
 }
 
-/* Behind the content: the wing in the upper-right and its static grain. Neither takes a pointer. */
-:root[data-shell='portal'] :is(.discovery-tray-wing, .discovery-tray-grain) {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  inline-size: 13rem;
-  block-size: 12rem;
-  pointer-events: none;
-}
-
-/* The final state is 0.17; the entrance fades to it once, when the popover mounts. */
-:root[data-shell='portal'] .discovery-tray-wing {
-  opacity: 0.17;
-  mask-image: linear-gradient(to bottom, var(--portal-raw-black), transparent 174px);
-  mask-mode: alpha;
-  animation: discovery-tray-wing-in var(--portal-motion-tray-wing) ease-out both;
-}
-
-:root[data-shell='portal'] .discovery-tray-wing::before {
-  position: absolute;
-  inset: 0;
-  background-color: var(--portal-text-primary);
-  mask: url('../../assets/catalog-wing-retro.svg') top right / contain no-repeat;
-  mask-mode: luminance;
-  content: '';
-}
-
-:root[data-shell='portal'] .discovery-tray-grain {
-  background-image: url('../../assets/portal-noise-dark.svg');
-  mix-blend-mode: soft-light;
-  opacity: 0.065;
-  mask-image: linear-gradient(to bottom, var(--portal-raw-black), transparent 174px);
-}
-
-:root[data-shell='portal']:not(.dark) .discovery-tray-grain {
-  background-image: url('../../assets/portal-noise-light.svg');
-}
-
-@keyframes discovery-tray-wing-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 0.17;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-shell='portal'] .discovery-tray-wing {
-    opacity: 0.17;
-    animation: none;
-  }
-}
-
-:root[data-shell='portal'][data-renderer-animations-paused] .discovery-tray-wing {
-  opacity: 0.17;
-  animation: none;
-}
-
 :root[data-shell='portal'] .discovery-tray-header {
   position: relative;
   display: flex;
@@ -1599,7 +1358,7 @@
   min-inline-size: 0;
 }
 
-/* Oswald Regular 28/32, no decorative icon. */
+/* the display face 28/32, no decorative icon. */
 :root[data-shell='portal'] .discovery-tray-title {
   margin: 0;
   color: var(--portal-text-primary);
@@ -1679,7 +1438,7 @@
   margin-block-start: 2.5rem;
 }
 
-/* App updates / From Hermes: Mona Sans 12px. */
+/* App updates / From Hermes: the text face 12px. */
 :root[data-shell='portal'] .discovery-tray-section-title {
   margin: 0 0 0.75rem;
   color: var(--portal-text-tertiary);
@@ -1751,7 +1510,7 @@
   min-inline-size: 0;
 }
 
-/* Card title Mona Sans 16px: full ink and Medium 500 while unread, the description's muted ink and
+/* Card title the text face 16px: full ink and Medium 500 while unread, the description's muted ink and
    Regular 400 once read. No dot marks either state. */
 :root[data-shell='portal'] .discovery-tray-card-title {
   margin: 0;

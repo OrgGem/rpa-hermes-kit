@@ -25,7 +25,7 @@ import { $activeSessionId } from '@/store/session'
 import { $shellChoice } from '@/store/shell-variant'
 import { upsertSubagent } from '@/store/subagents'
 import { $toolDisclosureStates } from '@/store/tool-view'
-import { portalTheme } from '@/themes/portal'
+import { appleTheme } from '@/themes/apple'
 
 const params = new URLSearchParams(window.location.search)
 const themeMode = params.get('theme') === 'light' ? 'light' : 'dark'
@@ -42,7 +42,7 @@ if (shell === 'portal') {
 
 document.documentElement.classList.toggle('dark', themeMode === 'dark')
 
-const palette = (themeMode === 'dark' ? portalTheme.darkColors : portalTheme.colors) ?? portalTheme.colors
+const palette = (themeMode === 'dark' ? appleTheme.darkColors : appleTheme.colors) ?? appleTheme.colors
 const rootStyle = document.documentElement.style
 rootStyle.setProperty('--theme-foreground', palette.foreground)
 rootStyle.setProperty('--theme-primary', palette.primary)
@@ -67,7 +67,7 @@ rootStyle.setProperty('--ui-stroke-tertiary', palette.border)
 rootStyle.setProperty('--ui-stroke-secondary', palette.border)
 
 const customStyle = document.createElement('style')
-customStyle.textContent = portalTheme.customCSS ?? ''
+customStyle.textContent = appleTheme.customCSS ?? ''
 document.head.appendChild(customStyle)
 
 const SESSION = 'tool-group-grid-containment'

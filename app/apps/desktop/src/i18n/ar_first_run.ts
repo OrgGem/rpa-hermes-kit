@@ -18,8 +18,7 @@ export const arFirstRun: FirstRunCopy = {
     skip: 'تخطي الإعداد',
     back: 'رجوع',
     check: 'التحقق من الجاهزية',
-    checking: 'جارٍ التحقق…',
-    privacy: 'مشاركة مقاييس الاستخدام اختيارية.'
+    checking: 'جارٍ التحقق…'
   },
   beats: {
     name: 'الاسم',

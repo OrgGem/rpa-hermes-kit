@@ -635,7 +635,7 @@ export function ConnectionsRegistrySection({
 
   const connectionRows = loading ? (
     <div className="flex justify-center py-4">
-      <Loader className="size-6 text-(--ui-text-tertiary)" label={t.common.loading} type="rose-curve" />
+      <Loader className="size-6 text-(--ui-text-tertiary)" label={t.common.loading} />
     </div>
   ) : !registry || registry.connections.length === 0 ? (
     <ConnectionsEmpty title={s.empty} />

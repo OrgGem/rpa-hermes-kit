@@ -29,7 +29,7 @@ import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $connection } from '@/store/session'
 import { $shellChoice, installShellAttribute } from '@/store/shell-variant'
 import { ThemeProvider } from '@/themes/context'
-import { portalTheme } from '@/themes/portal'
+import { appleTheme } from '@/themes/apple'
 
 export interface FixtureOptions {
   mode?: InterfaceMode
@@ -68,7 +68,7 @@ Object.assign(window, { __controlClicks: controlClicks, __modalDismissals: modal
 function applyThemeSeeds(theme: 'dark' | 'light') {
   const root = document.documentElement
   const dark = theme === 'dark'
-  const palette = (dark ? portalTheme.darkColors : portalTheme.colors) ?? portalTheme.colors
+  const palette = (dark ? appleTheme.darkColors : appleTheme.colors) ?? appleTheme.colors
   const sidebarBg = palette.sidebarBackground ?? palette.background
 
   root.classList.toggle('dark', dark)

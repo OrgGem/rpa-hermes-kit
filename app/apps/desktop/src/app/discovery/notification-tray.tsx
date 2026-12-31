@@ -187,8 +187,6 @@ export function NotificationBell() {
           tabIndex={-1}
           variant="menu"
         >
-          <div aria-hidden className="discovery-tray-wing" data-slot="tray-wing" />
-          <div aria-hidden className="discovery-tray-grain" data-slot="tray-grain" />
           <header className="discovery-tray-header">
             <div className="discovery-tray-heading">
               <h2 className="discovery-tray-title">{copy.tray.title}</h2>

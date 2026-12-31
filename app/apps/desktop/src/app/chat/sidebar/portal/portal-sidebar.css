@@ -3,7 +3,7 @@
 .portal-sidebar {
   /* The list scrolls inside overflow:hidden panels, so focus rings sit inside each control. */
   --portal-focus-ring-offset: var(--portal-focus-ring-inset);
-  /* LB-08: no text under 12px, and readable metadata in Mona Sans (the mono face is for raw data
+  /* LB-08: no text under 12px, and readable metadata in the text face (the mono face is for raw data
      only). The sidebar's own caption roles keep their tracking but take the shared 12px meta step. */
   --portal-sidebar-caption: var(--portal-type-meta-size);
   --portal-sidebar-meta-font: var(--portal-font-body);
@@ -242,7 +242,6 @@
   font-family: var(--portal-sidebar-key-font);
   font-size: var(--portal-type-micro-size);
   font-weight: var(--portal-weight-display);
-  text-transform: uppercase;
 }
 
 @container (max-width: 15rem) {
@@ -276,7 +275,6 @@
   font-size: var(--portal-type-caption-size);
   font-weight: var(--portal-weight-medium);
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
 }
 
 :root[data-shell='portal'] .new-session-option {
@@ -1043,7 +1041,6 @@ button.portal-section-title:hover {
 /* Machine connection status ("CONNECTED") keeps tracked uppercase; row timestamps stay natural case. */
 .portal-machine-status {
   letter-spacing: var(--portal-sidebar-caption-tracking);
-  text-transform: uppercase;
 }
 
 /* A row's meta shows an age, or on Pinned rows an agent name + age where the agent name ellipsizes first. */
@@ -1319,7 +1316,6 @@ button.portal-section-title:hover {
   font-size: var(--portal-sidebar-caption);
   letter-spacing: var(--portal-sidebar-caption-tracking);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1624,13 +1620,6 @@ button.portal-section-title:hover {
   --portal-agent-card-fill: var(--portal-sidebar-agent-fill);
   --portal-agent-card-rule: var(--portal-sidebar-agent-rule);
   --portal-agent-card-hover: transparent;
-  /* The card's own layers, named so the CRT texture (below) can dodge into an identical ground
-     inside its own paint rather than into a compositor backdrop it does not own. The fill is now an
-     IMAGE layer (a gradient in Portal dark, HADESK-861), so it joins the ground unwrapped: wrapping
-     it in `linear-gradient(var(--portal-agent-card-fill), …)` would nest a gradient inside a
-     gradient and invalidate the whole declaration. The hover wash stays wrapped because it is a
-     plain colour, and the sidebar's opaque colour stays the dodge's floor: a dodge over a
-     see-through backdrop leaves the raw texture showing (grey metal in light). */
   --portal-agent-card-ground:
     linear-gradient(var(--portal-agent-card-hover), var(--portal-agent-card-hover)), var(--portal-agent-card-fill),
     var(--portal-sidebar-background);
@@ -1646,30 +1635,9 @@ button.portal-section-title:hover {
   border-radius: var(--portal-sidebar-agent-radius);
   background: var(--portal-agent-card-ground);
   box-shadow: var(--portal-sidebar-agent-shadow);
-  /* The card's 1px rule (HADESK-554) is an inset outline: outlines paint above the card's content,
-     where an inset box-shadow paints under the CRT texture's ::before and vanishes. */
+  /* An inset outline: outlines paint above the card's content. */
   outline: 1px solid var(--portal-agent-card-rule);
   outline-offset: -1px;
-}
-
-/* The CRT texture (Nous / Wallpaper / CRT / Dark, 16292:15600; HADESK-549) cover-fits the card so
-   widening the sidebar never leaves blank side bands. The dodge is this pseudo's own `background-blend-mode` over a copy of the
-   card's ground: a `mix-blend-mode` layer instead takes its backdrop from the compositor, and when
-   the card's collapse/expand animation promotes a layer inside the isolated heading (its `will-change`
-   caret, its WAAPI outline and height) the backdrop can drop for a frame — that frame paints the raw
-   texture, the dark brushed-metal flash seen on the agent card in light mode. Both sides of a
-   `background-blend-mode` live in one paint, so no frame can lose its ground. */
-.portal-sidebar [data-slot='agent-heading']::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    url('../../../../assets/sidebar-agent-crt.avif') center / cover no-repeat,
-    var(--portal-agent-card-ground);
-  background-blend-mode: color-dodge, normal, normal, normal;
-  opacity: var(--portal-sidebar-agent-texture-opacity);
-  pointer-events: none;
 }
 
 .portal-sidebar [data-slot='agent-heading'][data-active-agent] {

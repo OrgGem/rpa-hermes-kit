@@ -16,7 +16,6 @@ import type { PresenceSnapshot } from '../electron/presence'
 import type { PreviewSignInCredentials, PreviewSignInEvent } from '../electron/preview-guest-sign-in'
 import type { QuickEntryWindowCaptureResult, QuickEntryWindowList } from '../electron/quick-entry-window-picker'
 import type { UpdateHoldWire } from '../electron/update-hold-types'
-import type { UpdateRunReport } from '../electron/updater/update-metrics'
 import type { UserDeviceBridge } from '../electron/user-device/bridge-types'
 import type { DialedGateway } from '../electron/user-device/target'
 import type { WindowSizeMode } from '../electron/window-size-types'
@@ -354,8 +353,6 @@ declare global {
       /** Whether main can show an OS notification at all (`hermes:notify` answers false when not). Missing
        *  on an older preload and in a browser. */
       notifySupported?: () => Promise<boolean>
-      /** Launch -> ready ms for the first caller per app launch, null afterwards. Absent on older shells. */
-      claimStartupLatency?: () => Promise<null | number>
       gatewayConnected?: () => void
       requestMicrophoneAccess: () => Promise<boolean>
       /** read_window_below tool: metadata for the OS window directly underneath this one (never pixels). */
@@ -939,19 +936,6 @@ declare global {
         setPrestage?: (enabled: boolean) => Promise<DesktopUpdatePrestagePreference>
         onStatus?: (callback: (patch: DesktopUpdateStatusPatch) => void) => () => void
         onProgress: (callback: (payload: DesktopUpdateProgress) => void) => () => void
-        /** Claim the pending packaged self-update run (null when none or already claimed). */
-        takePendingRun?: () => Promise<UpdateRunReport | null>
-        /** `sent` deletes the claimed record; false keeps it for the next attach. */
-        ackPendingRun?: (sent: boolean) => Promise<void>
-        onPendingRun?: (callback: () => void) => () => void
-      }
-      desktopMetrics?: {
-        /** Mirror this window's focused profile and its opt-in; false deletes that profile's pending crashes. */
-        setEnabled?: (on: boolean, profile: string) => Promise<void>
-        /** Claim this window's profile's pending renderer-crash reasons (null when off, none, or claimed). */
-        takeRendererCrashes?: () => Promise<{ reasons: Array<'crash' | 'killed' | 'oom' | 'other'> } | null>
-        /** `sent` drops the claimed reasons; false keeps them for the next attach. */
-        ackRendererCrashes?: (sent: boolean) => Promise<void>
       }
       uninstall: {
         summary: () => Promise<DesktopUninstallSummary>

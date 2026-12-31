@@ -53,10 +53,6 @@ const DEFAULT_LOGIN_TIMEOUT_MS = 5 * 60 * 1000
 // The loopback redirect path (the redirect_uri is 127.0.0.1:<port>/callback).
 const CALLBACK_PATH = '/callback'
 
-// The loopback listener closes after one response, so fonts must be inline.
-declare const __HERMES_CALLBACK_FONTS__: string
-const callbackFonts = typeof __HERMES_CALLBACK_FONTS__ === 'undefined' ? '' : __HERMES_CALLBACK_FONTS__
-
 // The minimal page the browser lands on after the redirect. No tokens, no
 // secrets — just a close affordance.
 const closePage = (heading: string) =>
@@ -67,12 +63,12 @@ const closePage = (heading: string) =>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${heading} · Hermes</title>
   <style>
-    ${callbackFonts}
-    body { margin: 0; background: #f2f2f2; color: #0000f2; font: 16px/1.5 "Mona Sans", system-ui, sans-serif; }
+    :root { color-scheme: light dark; }
+    body { margin: 0; background: #f5f5f7; color: #1d1d1f; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; }
     main { display: grid; place-content: center; min-height: 100svh; box-sizing: border-box; padding: 24px; text-align: center; }
-    h1 { margin: 0; font: 300 36px/1.1 Oswald, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
-    p { margin: 16px 0 0; text-wrap: balance; }
-    @media (prefers-color-scheme: dark) { body { background: #0000f2; color: #f2f2f2; } }
+    h1 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
+    p { margin: 8px 0 0; color: #6e6e73; text-wrap: balance; }
+    @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #f5f5f7; } p { color: #a1a1a6; } }
   </style>
 </head>
 <body>

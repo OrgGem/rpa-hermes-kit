@@ -35,7 +35,7 @@ from hermes_cli.config_backend import supports_file_tooling
 from hermes_cli.isolated_scope import isolated_launch_profile, scope_to_launch_profile
 from hermes_cli.version_info import get_version_info, release_date_text
 from hermes_constants import get_process_hermes_home, profile_name_for_home
-from hermes_cli.web_models import UNSETTABLE_CONFIG_BLOCKS, CuratorPause, LearningNodeRef, LearningNodeEdit, DebugShareRequest
+from hermes_cli.web_models import UNSETTABLE_CONFIG_BLOCKS, CuratorPause, LearningNodeRef, LearningNodeEdit
 from hermes_cli.web_routers._common import config_scoped_to_thread, destructive_profile, scoped_to_thread
 from hermes_cli.web_routers.status_public import redact_status_for_unverified
 from pathlib import Path
@@ -985,35 +985,12 @@ async def run_config_migrate(profile: Optional[str] = None):
     return _spawn_action(["config", "migrate"], "config-migrate", "Failed", profile)
 
 
-@router.post("/api/ops/debug-share")
-async def run_debug_share_endpoint(body: DebugShareRequest | None = None,
-                                   profile: Optional[str] = None):
-    """``hermes debug share --nous`` for the System page: upload the redacted report + full logs
-    of the scoped profile to Nous-internal storage (never the public paste) and return the
-    staff-only view URL / reference id. Refused (400) unless the body carries
-    ``nous_consent: true`` from the user confirming the Nous-private notice. Redaction is not
-    client-controllable here. Synchronous: the point is the reference the user hands support."""
-    from hermes_cli.debug import share_debug_bundle_to_nous
-    from hermes_cli.debug_redaction import redact_debug_support_text
-    req = body or DebugShareRequest()
-    if not req.nous_consent:
-        raise HTTPException(status_code=400, detail=(
-            "Debug share sends full logs privately to the Nous team and requires explicit "
-            "consent (nous_consent: true); update the app if it still sends consent: true"))
-    try:
-        result = await config_scoped_to_thread(profile, lambda: share_debug_bundle_to_nous(
-            log_lines=max(10, min(int(req.lines), 2000)), redact=True))
-    except HTTPException:
-        raise  # an unknown ?profile= is the scope's 404, not a failed share
-    except (OSError, RuntimeError, ValueError) as exc:
-        # Unreachable / timed out (OSError), refused or answered without a reference
-        # (RuntimeError), or a malformed service URL (ValueError).
-        _log.warning("debug share to Nous failed: %s", redact_debug_support_text(exc))
-        raise HTTPException(status_code=502,
-                            detail=f"Upload failed: {redact_debug_support_text(exc)}")
-
-    return {"ok": True, "destination": "nous", "view_url": result.view_url,
-            "upload_id": result.upload_id, "expires_at": result.expires_at, "redacted": True}
+@router.post("/api/ops/debug-report")
+async def debug_report(profile: Optional[str] = None):
+    """The redacted report of ``hermes debug share`` for the scoped profile. It is answered, never sent."""
+    from hermes_cli.debug import collect_share_bundle
+    bundle = await config_scoped_to_thread(profile, lambda: collect_share_bundle(log_lines=200, redact=True))
+    return {"report": bundle["report"]}
 
 
 @logs_router.get("/api/logs")

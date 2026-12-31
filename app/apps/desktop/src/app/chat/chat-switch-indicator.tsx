@@ -110,7 +110,7 @@ export function ChatSwitchIndicator({ failure, syncing, target }: ChatSwitchIndi
           data-slot="chat-switch-pill"
           style={tintStyle(color)}
         >
-          <GlyphSpinner className="w-3 justify-start text-(--ui-accent)" spinner="braille" />
+          <GlyphSpinner className="w-3 justify-start text-(--ui-accent)" />
           {state === 'slow' ? t.composer.switchingProfile(profile) : t.desktop.hydrationSyncing(profile)}
         </div>
       )}
@@ -120,7 +120,7 @@ export function ChatSwitchIndicator({ failure, syncing, target }: ChatSwitchIndi
           className="flex items-center gap-2 border-b border-(--ui-stroke-tertiary) bg-(--ui-chat-surface-background) px-4 py-1.5 text-xs text-(--ui-text-secondary)"
           style={tintStyle(color)}
         >
-          <GlyphSpinner className="w-3 justify-start text-(--ui-accent)" spinner="braille" />
+          <GlyphSpinner className="w-3 justify-start text-(--ui-accent)" />
           <span className="font-medium text-(--ui-text-primary)">{t.composer.switchingProfile(profile)}</span>
           <span className="min-w-0 truncate">{t.composer.switchingProfileSlow}</span>
         </div>

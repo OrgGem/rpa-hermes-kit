@@ -22,7 +22,7 @@ import { notifyError } from '@/store/notifications'
 import { SessionBranchesChip } from './session-branches'
 
 // Tiny uppercase section header, matching the composer "+" menu's labels.
-const MENU_SECTION = 'text-[0.625rem] font-semibold uppercase tracking-wider text-(--ui-text-tertiary)'
+const MENU_SECTION = 'text-[0.625rem] font-semibold r text-(--ui-text-tertiary)'
 
 interface CodingStatusRowProps {
   /** Branch the current draft off into a fresh worktree + session, based on

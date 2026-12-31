@@ -7,19 +7,6 @@ export const frRedesign: RedesignOverlay = {
       "Cette boîte de réception affiche les résultats que les routines envoient ici. Consultez les paramètres de livraison et les exécutions récentes d'une routine dans Routines.",
     newResultsTitle: (count: number) => `${count} nouveaux résultats de routines`
   },
-  sharedMetrics: {
-    collectedReliability:
-      'Santé de l’app : plantages, vitesse de démarrage et de réponse, mises à jour, connexions de messagerie, combien de machines de chaque type vous connectez, comment elles se connectent et démarrent, et si la connexion réussit',
-    sending:
-      'Si vous partagez, Hermes envoie les statistiques à Nous une fois par jour avec un identifiant aléatoire propre à cet agent. Hormis une note unique indiquant que Hermes a été installé, les statistiques d’avant votre accord ne sont jamais envoyées. Modifiez ce choix à tout moment dans les Paramètres.',
-    sendDesc:
-      'Uniquement des comptages, envoyés une fois par jour avec un identifiant aléatoire pour cet agent. Jamais vos messages, fichiers, chemins ni textes d’erreur.',
-    consentBody:
-      'Hermes peut compter la façon dont vous l’utilisez : durée des discussions, modèles et outils utilisés, et moments où quelque chose échoue. Il n’enregistre jamais vos messages, fichiers, chemins ni textes d’erreur.',
-    collectedActivity: 'Discussions : durée, résultat, type d’erreur, temps actif par jour',
-    collectedMilestones:
-      'Configuration : étapes terminées, connexions aux fournisseurs, nombre de skills, plugins et routines'
-  },
   firstRun: {
     intro: {
       greeting: 'Bonjour, je suis votre agent.'
@@ -131,10 +118,6 @@ export const frRedesign: RedesignOverlay = {
   },
   keepAwakeOffer: {
     title: 'Votre ordinateur s’est mis en veille pendant que l’agent travaillait'
-  },
-  sendDiagnostics: {
-    privacyNotice:
-      "Cela téléverse un paquet de débogage vers un stockage interne de Nous, et non vers un service de partage public. Il contient des informations système (système d'exploitation, versions, fournisseur et clés API configurées — jamais les clés elles-mêmes) ainsi que les journaux complets de l'agent, du service Hermes et du Desktop (jusqu'à 512 Ko chacun), susceptibles de contenir des conversations, des résultats d'outils et des chemins de fichiers. Les secrets sont expurgés avant l'envoi. Seuls le personnel de Nous et les modérateurs Discord autorisés peuvent consulter le paquet, qui est automatiquement supprimé après 14 jours."
   },
   keybinds: {
     categories: {

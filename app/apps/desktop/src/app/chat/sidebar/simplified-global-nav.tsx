@@ -13,8 +13,7 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import catalogWingRetro from '@/assets/catalog-wing-retro.svg'
-import figmaRobot from '@/assets/figma-rail-robot.svg'
+import { BrandGlyph } from '@/components/brand-glyph'
 import { $activeTreeGroup } from '@/components/pane-shell/tree/store'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -83,7 +82,6 @@ import type { SidebarNavItem } from '../../types'
 
 import { type ChatReturn, focusedTile, noteTileFocus, refreshTileFocus, rememberChat, restoreChat } from './chat-return'
 import { INBOX_NAV_ITEM, inboxNavShown } from './inbox-nav-badge'
-import { useIaNavigationMetrics } from './use-ia-navigation-metrics'
 import { useSimplifiedPluginPages } from './use-simplified-plugin-pages'
 
 interface SimplifiedGlobalNavProps {
@@ -263,7 +261,7 @@ function RailButton({
   )
 }
 
-/** Blue Hermes wing badge (HADESK-265 §2: 16×28 vertical badge centred on the 16px icon column).
+/** The app's mark on its tile, centred on the icon column.
  *  It doubles as the rail's collapse/expand control — except in compact, where the rail is always
  *  the icon strip and the badge is decoration, not a control. */
 function GlobalNavWingBadge({
@@ -279,19 +277,12 @@ function GlobalNavWingBadge({
 }) {
   const { t } = useI18n()
   const logo = useStore($brandLogo)
-  // While the logo loads the badge stays empty rather than flash the stock wing.
+  // While the logo loads the badge stays empty rather than flash the stock mark.
   const customLogo = logo === null ? undefined : ''
   const glyph = logo ? (
     <img alt="" src={logo.url} />
   ) : logo === undefined ? null : (
-    <span
-      aria-hidden
-      className="portal-nav-wing-glyph"
-      style={{
-        WebkitMaskImage: `url(${catalogWingRetro})`,
-        maskImage: `url(${catalogWingRetro})`
-      }}
-    />
+    <BrandGlyph className="block size-full" />
   )
 
   if (compact) {
@@ -880,7 +871,6 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
   const inboxAvailable = useStore($inboxAvailable)
   const inboxUnreadCount = useStore($inboxUnreadCount)
   const routinesAlert = useRoutinesAlert()
-  useIaNavigationMetrics(view)
   // (the session list, the profile switcher), so a nav preference never moves or hides them, just as
   // Settings stays at the foot. The rest are classic's nav rows by the same ids, and plugin pages.
   const anchored = [
@@ -955,18 +945,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
 
   const coreItem = ({ icon, ...item }: (typeof anchored)[number] | (typeof movable)[number]) => ({
     ...item,
-    // Figma's rail robot (906:19430) fills the glyph box on the other glyphs' pixel grid; the agent
-    // tile's robot is the same drawing at three quarters, so the rail keeps its own asset.
-    icon: (props: { className?: string }) =>
-      icon === 'robot' ? (
-        <span
-          aria-hidden
-          className={cn('portal-rail-robot bg-current', props.className)}
-          style={{ mask: `url("${figmaRobot}") center / contain no-repeat` }}
-        />
-      ) : (
-        <Codicon name={icon} {...props} />
-      )
+    icon: (props: { className?: string }) => <Codicon name={icon} {...props} />
   })
 
   const items = [

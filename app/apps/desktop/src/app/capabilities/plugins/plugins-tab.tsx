@@ -704,7 +704,7 @@ export function PluginActions({
     }
 
     const sectionClass =
-      'px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-(--ui-text-tertiary)'
+      'px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold r text-(--ui-text-tertiary)'
 
     return (
       <>

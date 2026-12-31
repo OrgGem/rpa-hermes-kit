@@ -930,7 +930,6 @@ from hermes_cli.web_routers import (
     chat_workspaces as _chat_workspaces_routes,
     dashboard_ui as _dashboard_ui_routes,
     webapp as _webapp_routes,
-    shared_metrics as _shared_metrics_routes,
     delegation as _delegation_routes,
     ui_preferences as _ui_preferences_routes,
     gateway_connections as _gateway_connections_routes,
@@ -987,7 +986,6 @@ app.include_router(_webapp_routes.router)
 app.include_router(_webapp_relay_proxy_routes.router)
 app.include_router(_peer_routes.router)
 app.include_router(_room_link_routes.router)
-app.include_router(_shared_metrics_routes.router)
 app.include_router(_delegation_routes.router)
 app.include_router(_ui_preferences_routes.router, dependencies=[_Depends(_route_on("ui_preferences"))])
 app.include_router(_gateway_connections_routes.router, dependencies=[_Depends(_route_on("gateway_connections"))])

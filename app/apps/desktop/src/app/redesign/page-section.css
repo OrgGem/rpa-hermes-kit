@@ -182,6 +182,7 @@
 
 :root[data-shell='portal'] [data-catalog-card] {
   border-radius: var(--portal-radius-settings-card);
+  background: var(--ui-bg-card);
 }
 
 :root[data-shell='portal'] [data-catalog-card][data-catalog-variant='hero'] {

@@ -39,10 +39,7 @@ const formatOrbShape = typeof sdk !== 'undefined' && 'formatOrbShape' in sdk ? s
 const parseOrbShape = typeof sdk !== 'undefined' && 'parseOrbShape' in sdk ? sdk.parseOrbShape : undefined
 const usePortalShell = typeof sdk !== 'undefined' && 'usePortalShell' in sdk ? sdk.usePortalShell : undefined
 
-/** The 256-artwork grid is a sprite sheet, not a fluid wall: its 8 columns fill
- *  the picker's width, so the picker is capped at the narrow dialog's width
- *  (~32px cells). A wider dialog (Advanced open) adds space around it instead
- *  of blowing each orb up. */
+/** Eight columns of ~32px cells: a wider dialog adds space around the picker instead. */
 const ORB_PICKER_MAX_WIDTH = '19rem'
 
 export interface AvatarEditorPreviewProps {
@@ -53,7 +50,7 @@ export interface AvatarEditorPreviewProps {
   size: number
 }
 
-/** Live preview above AvatarPicker: circular artwork orb in Redesign, BotFace in Classic. */
+/** Live preview above AvatarPicker: the round avatar in Redesign, BotFace in Classic. */
 export function AvatarEditorPreview({ color, image, name, shape, size }: AvatarEditorPreviewProps) {
   const portal = usePortalShell?.() ?? false
 
@@ -87,7 +84,7 @@ function AvatarStyleTab({
 
   if (portal && AgentOrbPicker && formatOrbShape) {
     const parsedOrb = parseOrbShape?.(shape) ?? null
-    const orbIndex = parsedOrb?.index ?? defaultAvatarIndexFor?.(pickerName) ?? 30
+    const orbIndex = parsedOrb?.index ?? defaultAvatarIndexFor?.(pickerName) ?? 0
     const orbInverted = parsedOrb?.inverted ?? false
 
     return (
@@ -273,7 +270,7 @@ export function AvatarPicker({
               variant="secondary"
             >
               {genBusy ? (
-                <GlyphSpinner className="mr-1.5 text-sm" spinner="breathe" />
+                <GlyphSpinner className="mr-1.5 text-sm" />
               ) : (
                 <Codicon className="mr-1.5 text-sm" name="sparkle" />
               )}

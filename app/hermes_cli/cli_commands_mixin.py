@@ -1737,10 +1737,10 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
         _cp(_accent_line(_t("fast.set_to", feature=feature_name, value=saved_value.upper(), scope=outcome)))
 
     # ---- /debug, /update, /voice, /wake ---------------------------------------------------
-    def _handle_debug_command(self, cmd_original: str = ""):
-        """Handle /debug [upload|nous upload|local] (see ``hermes_cli.debug.run_debug_slash``)."""
+    def _handle_debug_command(self):
+        """Handle /debug (see ``hermes_cli.debug.run_debug_slash``)."""
         from hermes_cli.debug import run_debug_slash
-        run_debug_slash(cmd_original)
+        run_debug_slash()
 
     def _handle_update_command(self) -> bool:
         """Handle /update — exit the session and relaunch as ``hermes update``. Returns True when

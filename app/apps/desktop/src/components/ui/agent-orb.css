@@ -1,8 +1,5 @@
-/* Circular cyanotype artwork orb (Figma Artwork 17030:3 + 17032:1351 / 17032:1384).
-   Layer order inside `isolation: isolate`:
-     1. Grayscale cyanotype sprite cell (optional `filter: invert(1)` for 17032:1384)
-     2. Solid theme mask overlay with `mix-blend-mode: lighten`
-     3. Subtle 1px hairline rim (`::after`) so light/inverted orbs stay crisp on both light and dark cards */
+/* An agent's round avatar (agent-orb.tsx): its initial or a symbol in white on a soft top-to-bottom
+   gradient of the agent's colour; the tinted look swaps them. */
 
 .portal-agent-orb {
   position: relative;
@@ -14,37 +11,25 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--portal-radius-round, 9999px);
-  background-color: var(--portal-raw-pure-white, Canvas);
-  isolation: isolate;
+  background: linear-gradient(
+    color-mix(in oklab, var(--agent-orb-mask, var(--ui-accent)) 78%, #ffffff),
+    var(--agent-orb-mask, var(--ui-accent))
+  );
+  color: #ffffff;
 }
 
-.portal-agent-orb-art {
-  position: absolute;
-  inset: 0;
-  background-repeat: no-repeat;
-  background-size: 1600% 1600%;
-  /* Clips strictly inside the 2px per-cell anti-bleed margin & antialias rim of agent-avatars-sheet.avif. */
-  transform: scale(1.07);
-  pointer-events: none;
+.portal-agent-orb[data-inverted='true'] {
+  background: color-mix(in srgb, var(--agent-orb-mask, var(--ui-accent)) 20%, var(--ui-bg-elevated, Canvas));
+  color: var(--agent-orb-mask, var(--ui-accent));
 }
 
-.portal-agent-orb[data-inverted='true'] > .portal-agent-orb-art {
-  filter: invert(1);
-}
-.portal-agent-orb-tint {
-  position: absolute;
-  inset: 0;
-  background-color: var(--agent-orb-mask, var(--portal-orb-mask-blue, var(--ui-accent)));
-  mix-blend-mode: lighten;
-  pointer-events: none;
-}
-
-.portal-agent-orb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--portal-radius-round, 9999px);
-  box-shadow: inset 0 0 0 1px var(--portal-orb-ring, color-mix(in srgb, currentColor 12%, transparent));
+.portal-agent-orb-symbol {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--portal-font-body, var(--dt-font-sans));
+  font-size: 11.5px;
+  font-weight: 600;
   pointer-events: none;
 }
 
@@ -55,7 +40,7 @@
   object-fit: cover;
 }
 
-/* Orb artwork & mask picker shared by Agent Settings and Bot Mode dialogs. */
+/* Symbol and colour picker shared by Agent Settings and Bot Mode dialogs. */
 .portal-orb-picker {
   display: flex;
   width: 100%;
@@ -144,13 +129,7 @@
   border-radius: var(--portal-radius-round, 9999px);
   background: transparent;
   cursor: pointer;
-  transition:
-    transform 100ms ease,
-    border-color 100ms ease;
-}
-
-.portal-orb-grid-item:hover {
-  transform: scale(1.06);
+  transition: border-color 100ms ease;
 }
 
 .portal-orb-grid-item[aria-pressed='true'] {

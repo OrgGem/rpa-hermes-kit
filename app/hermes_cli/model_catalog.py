@@ -6,6 +6,8 @@ revalidated off-thread with ``If-None-Match`` (the ETag is bound to the cached b
 any fetch failure keeps the stale copy (or ``{}``), and the URL is not retried for
 ``FETCH_RETRY_DELAY_SECONDS``. ``get_curated_openrouter_models()`` / ``get_curated_nous_models()`` are thin accessors
 whose callers fall back to the in-repo lists on ``None``.
+
+Nothing is fetched unless ``model_catalog.url`` names an internal copy: the shipped default is empty.
 """
 
 from __future__ import annotations
@@ -26,19 +28,12 @@ from utils import atomic_json_write
 
 logger = logging.getLogger(__name__)
 
-# deploy-site.yml mirrors the docs feed here (CDN77 over R2) after every Pages deploy.
-DEFAULT_CATALOG_URL = "https://hermes-assets.nousresearch.com/api/model-catalog.json"
-# The docs URL is the same bytes; the docs site sits behind Vercel, which occasionally 403s
-# non-browser clients (bot challenge).
-DEFAULT_CATALOG_FALLBACK_URLS: tuple[str, ...] = (
-    "https://hermes-agent.nousresearch.com/docs/api/model-catalog.json",
-)
 DEFAULT_TTL_MINUTES = 20
 # Legacy key, honoured only when the user set it explicitly; ``ttl_minutes`` is the shipped default.
 DEFAULT_TTL_HOURS = DEFAULT_TTL_MINUTES / 60.0
 DEFAULT_FETCH_TIMEOUT = 8.0
 # After a failed fetch the same URL is not retried in this process for this long: an offline user
-# would otherwise wait out the timeout (primary + fallback URL, ~16 s) on every cold picker build,
+# would otherwise wait out the timeout on every cold picker build,
 # or start another background attempt on every stale open. Same window as the models.dev registry's
 # failure backoff.
 FETCH_RETRY_DELAY_SECONDS = 300.0
@@ -52,7 +47,7 @@ _catalog_cache_source_mtime: float = 0.0
 _catalog_cache_source_path: str = ""
 # ``monotonic()`` deadline before which a failed fetch is not retried (see FETCH_RETRY_DELAY_SECONDS),
 # keyed by (profile home key, "manifest" | "override", URL): one gateway process serves many profiles,
-# and a dead override must not skip the manifest's fallback chain when both share a URL. Pickers and
+# and a dead override must not skip the manifest when both share a URL. Pickers and
 # the background refresh thread touch it concurrently, hence the lock.
 _fetch_retry_after: dict[tuple[str, str, str], float] = {}
 _fetch_retry_lock = threading.Lock()
@@ -115,7 +110,7 @@ def _load_catalog_config() -> dict[str, Any]:
 
     return {
         "enabled": bool(raw.get("enabled", True)),
-        "url": str(raw.get("url") or DEFAULT_CATALOG_URL),
+        "url": str(raw.get("url") or "").strip(),
         "ttl_hours": ttl_minutes / 60.0,
         "providers": raw.get("providers") if isinstance(raw.get("providers"), dict) else {}}
 
@@ -230,25 +225,6 @@ def _fetch_manifest(url: str, timeout: float, etag: str = "") -> FetchOutcome:
     return Changed(body=data, etag=new_etag, url=url)
 
 
-def _fetch_manifest_with_fallback(
-    primary_url: str, timeout: float, fallback_urls: tuple[str, ...] = DEFAULT_CATALOG_FALLBACK_URLS,
-    validator: _Validator | None = None,
-) -> FetchOutcome:
-    """First answer from ``primary_url`` then ``fallback_urls`` (skipping any equal to the primary so a
-    raw-GitHub-configured operator doesn't double-fetch) that is not a failure. A 304 ends the chain like
-    a 200 does. ``validator``'s ETag is sent only to the URL that issued it: each host has its own."""
-    for url in (primary_url, *(u for u in fallback_urls if u and u != primary_url)):
-        etag = validator.etag if validator is not None and validator.url == url else ""
-        match _fetch_manifest(url, timeout, etag):
-            case Failed():
-                continue
-            case outcome:
-                if url != primary_url:
-                    logger.info("model catalog primary URL failed; using fallback %s", url)
-                return outcome
-    return FAILED
-
-
 def _validate_manifest(data: Any) -> bool:
     """Return True when ``data`` matches the minimum manifest shape."""
     if not isinstance(data, dict):
@@ -289,10 +265,11 @@ def _write_disk_cache(data: dict[str, Any]) -> None:
         logger.info("model catalog cache write failed: %s", exc)
 
 
-def _revalidate(url: str, timeout: float, copy: _DiskCopy | None,
-                fallback_urls: tuple[str, ...] = DEFAULT_CATALOG_FALLBACK_URLS) -> FetchOutcome:
+def _revalidate(url: str, timeout: float, copy: _DiskCopy | None) -> FetchOutcome:
     """A deploy can rotate the ETag without changing the list. Only a new body should wake pickers."""
-    outcome = _fetch_manifest_with_fallback(url, timeout, fallback_urls, copy.validator if copy else None)
+    validator = copy.validator if copy else None
+    # An ETag is sent only to the URL that issued it.
+    outcome = _fetch_manifest(url, timeout, validator.etag if validator and validator.url == url else "")
     match outcome:
         case Changed(body=body, etag=etag, url=source):
             if copy is None or body != copy.body:
@@ -305,10 +282,10 @@ def _revalidate(url: str, timeout: float, copy: _DiskCopy | None,
 
 
 def _is_fresh(url: str, ttl_seconds: float, copy: _DiskCopy) -> bool:
-    """Only a source in the active fallback chain can confirm this copy. Untagged seeds use mtime."""
+    """Only the configured URL can confirm this copy. Untagged seeds use mtime."""
     if copy.validator is None:
         return time.time() - copy.mtime < ttl_seconds
-    return (copy.validator.url in (url, *DEFAULT_CATALOG_FALLBACK_URLS)
+    return (copy.validator.url == url
             and time.time() - copy.validator.at < ttl_seconds)
 
 
@@ -365,7 +342,7 @@ def get_catalog(*, force_refresh: bool = False) -> dict[str, Any]:
     """Parsed model catalog manifest, or ``{}`` on failure — never raises, so the CLI works offline
     (callers treat a missing provider/model as "use the in-repo fallback")."""
     cfg = _load_catalog_config()
-    if not cfg["enabled"]:
+    if not cfg["enabled"] or not cfg["url"]:
         return {}
     ttl_seconds = max(0.0, cfg["ttl_hours"] * 3600.0)
     copy = _read_disk_cache()
@@ -398,7 +375,7 @@ def revalidate_if_stale(wait: float) -> None:
     conditional request up to ``wait`` seconds before the picker draws. A slower answer still lands on
     disk for the next open. A cold or fresh cache is left to :func:`get_catalog`."""
     cfg = _load_catalog_config()
-    if not cfg["enabled"]:
+    if not cfg["enabled"] or not cfg["url"]:
         return
     copy = _read_disk_cache()
     if copy is None or _is_fresh(cfg["url"], max(0.0, cfg["ttl_hours"] * 3600.0), copy):

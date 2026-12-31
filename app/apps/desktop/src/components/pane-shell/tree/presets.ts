@@ -10,7 +10,6 @@
 
 import { registry } from '@/contrib/registry'
 import { readJson, writeJson, writeKey } from '@/lib/storage'
-import { asPanelRestore } from '@/store/desktop-metrics-areas'
 import { asLayoutIntent, type Tiered } from '@/store/interface-mode'
 import { $paneStates, setPaneHeightOverride, setPaneWidthOverride } from '@/store/panes'
 
@@ -308,22 +307,20 @@ export function applyLayoutPreset(id: string, tree: LayoutNode) {
 
   const spec = specs.get(id)
 
-  asPanelRestore(() =>
-    asLayoutIntent(() => {
-      applyTree(geometry, id, spec?.resting)
+  asLayoutIntent(() => {
+    applyTree(geometry, id, spec?.resting)
 
-      // applyTree clears every drag override; a saved deck restores its own.
-      for (const [paneId, { height, width }] of Object.entries(spec?.sizes ?? {})) {
-        if (width !== undefined) {
-          setPaneWidthOverride(paneId, width)
-        }
-
-        if (height !== undefined) {
-          setPaneHeightOverride(paneId, height)
-        }
+    // applyTree clears every drag override; a saved deck restores its own.
+    for (const [paneId, { height, width }] of Object.entries(spec?.sizes ?? {})) {
+      if (width !== undefined) {
+        setPaneWidthOverride(paneId, width)
       }
-    })
-  )
+
+      if (height !== undefined) {
+        setPaneHeightOverride(paneId, height)
+      }
+    }
+  })
 }
 
 /** Keep a preview through `send` (true once the pick is applied), or restore the prior layout. */

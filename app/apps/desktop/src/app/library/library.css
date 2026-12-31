@@ -203,7 +203,6 @@
   font-weight: var(--portal-weight-regular);
   letter-spacing: var(--portal-tracking-caption);
   text-align: start;
-  text-transform: uppercase;
 }
 
 .library-table td {
@@ -222,7 +221,7 @@
 
 .library-col-tag {
   /* 64px: the 12px of cell padding leaves 52px for the pill, and a five-letter tag
-     like IMAGE (Mona Sans 12px + caption tracking, 4px inline padding) is 50.3px,
+     like IMAGE (the text face 12px + caption tracking, 4px inline padding) is 50.3px,
      so no tag spills into the name track. */
   width: 4rem;
 }
@@ -244,7 +243,6 @@
   font-family: var(--portal-font-body);
   font-size: var(--portal-type-chip-size);
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
 }
 
 .library-row-open {
@@ -504,7 +502,6 @@
   font-family: var(--portal-font-body);
   font-size: var(--portal-type-caption-size);
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
 }
 
 /* Every value is one line that truncates, so a long chat title or path can never

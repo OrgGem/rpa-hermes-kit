@@ -1,6 +1,5 @@
 import type { ReadableAtom } from 'nanostores'
 
-import { $backdrop, setBackdrop } from '@/store/backdrop'
 import { $chatTextScale, CHAT_TEXT_SCALE_PRESETS, type ChatTextScale, setChatTextScale } from '@/store/chat-text-scale'
 import { $composerPopoutGesturesEnabled, setComposerPopoutGesturesEnabled } from '@/store/composer-popout'
 import { $introSplash, setIntroSplash } from '@/store/intro-splash'
@@ -9,7 +8,6 @@ import { $sessionListDensity, type SessionListDensity, setSessionListDensity } f
 import { $tabStripDefault, setTabStripDefault, type TabStripDefault } from '@/store/tabstrip-prefs'
 
 export interface DesktopSettingValues {
-  'backdrop.v1': boolean
   chatTextScale: ChatTextScale
   'composerPopout.gesturesEnabled': boolean
   'intro-splash.v1': boolean
@@ -52,7 +50,6 @@ const isTabStripDefault = (value: unknown): value is TabStripDefault =>
   value === 'auto' || value === 'always' || value === 'never'
 
 const settingBindings = {
-  'backdrop.v1': bindSetting($backdrop, setBackdrop, isBoolean),
   chatTextScale: bindSetting($chatTextScale, setChatTextScale, isChatTextScale),
   'composerPopout.gesturesEnabled': bindSetting(
     $composerPopoutGesturesEnabled,

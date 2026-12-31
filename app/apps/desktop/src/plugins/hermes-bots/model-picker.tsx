@@ -148,7 +148,7 @@ export function ModelPicker({ bot = null, value, onChange, placeholderModel }: M
   if (isLoading) {
     return (
       <div className="flex justify-center py-2">
-        <GlyphSpinner className="text-(--ui-text-tertiary)" spinner="breathe" />
+        <GlyphSpinner className="text-(--ui-text-tertiary)" />
       </div>
     )
   }

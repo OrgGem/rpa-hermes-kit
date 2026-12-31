@@ -92,7 +92,7 @@ export function ReasoningPill({ disabled, model }: { disabled: boolean; model: C
             type="button"
             variant="ghost"
           >
-            {pending ? <GlyphSpinner className="opacity-50" spinner="braille" /> : <span>{label}</span>}
+            {pending ? <GlyphSpinner className="opacity-50" /> : <span>{label}</span>}
             <ChevronDown className="portal-composer-pill-caret size-2.5 shrink-0 opacity-50" />
           </Button>
         </DropdownMenuTrigger>

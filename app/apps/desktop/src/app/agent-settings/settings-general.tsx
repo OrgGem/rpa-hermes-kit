@@ -435,7 +435,7 @@ function normalizeAvatarPhoto(file: File, edge = 256): Promise<string> {
   return promise
 }
 
-/** Figma's eight cyanotype theme color masks (17032:1351) with HADESK-233 light-mode contrast. */
+/** The eight avatar colours. */
 function PortalColorSwatches({ owner, label }: PortalAppearanceProps) {
   const { connectionId, profile } = owner
   const storedAvatars = useStore($portalAgentAvatars)
@@ -457,7 +457,7 @@ function PortalColorSwatches({ owner, label }: PortalAppearanceProps) {
   )
 }
 
-/** Redesign artwork orb selector inside Agent Settings → General → Identity (HADESK-232). */
+/** Avatar picker inside Agent Settings → General → Identity (HADESK-232). */
 export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
   const { connectionId, profile } = owner
   const storedAvatars = useStore($portalAgentAvatars)
@@ -508,7 +508,7 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
               type="button"
               variant="secondary"
             >
-              {choosing ? 'Done' : 'Choose artwork'}
+              {choosing ? 'Done' : 'Choose symbol'}
             </Button>
             <Button
               disabled={uploading}
@@ -540,8 +540,8 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
             />
           </div>
         }
-        description="Pick one of 256 cyanotype artworks and mask mode for this agent."
-        title="Artwork"
+        description="The initial or a symbol on this agent’s color, or a photo of your own."
+        title="Avatar"
       />
       {choosing ? (
         <div className="agent-avatar-picker-panel">

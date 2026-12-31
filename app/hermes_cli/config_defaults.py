@@ -1928,12 +1928,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_size_mb": 5,      # max size per log file before rotation
         "backup_count": 3,     # rotated backups to keep
     },
-    # Remote model-catalog manifest: curated OpenRouter / Nous Portal model lists fetched from this
-    # URL (falls back to the in-repo snapshot on network failure), so picker lists update without a
-    # release. The default URL mirrors the docs-site deploy; the docs and raw GitHub copies follow it.
+    # Curated model lists for the picker. The lists shipped with the app are used; `url` names an
+    # internal manifest to update them without a release (kept on network failure).
     "model_catalog": {
         "enabled": True,
-        "url": "https://hermes-assets.nousresearch.com/api/model-catalog.json",
+        "url": "",  # empty = nothing is downloaded
         # Disk cache TTL in minutes. A /model open on an older cache sends one conditional request
         # (If-None-Match); nothing refreshes on a timer. Network failures silently use the stale
         # cache. Legacy `ttl_hours` is honoured if set.
@@ -1956,11 +1955,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # context_length are user settings at other layers and are consulted in the resolution chain order
     # documented in agent/model_metadata.py. 2. See #84482, #8731.
     "model_overrides": {},
-    # models.dev registry (context windows, capabilities, pricing, modalities): fetched on startup,
-    # served from cache, refreshed by a background daemon with ETag conditional GET. Override `url`
-    # to point at a mirror (e.g. behind a corporate proxy).
+    # models.dev registry (context windows, capabilities, pricing, modalities): a copy ships with the
+    # app. `url` names an internal mirror to refresh it from (a background daemon, ETag conditional GET).
     "models_dev": {
-        "url": "",  # empty = default https://models.dev/api.json
+        "url": "",  # empty = nothing is downloaded
     },
 
     "network": {
@@ -2220,21 +2218,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "run": None,
         "step": None,  # preferences | model after explicit guide start; None preserves remote eligibility
     },
-    # Privacy-safe aggregate metrics in this profile's local telemetry dir. Collection (`enabled`)
-    # and upload to Nous (`send`) are separate keys that every consent surface sets together; see
-    # apps/docs/content/en/developer-guide/relay-shared-metrics.md Appendix A for consent/retention.
-    "telemetry": {
-        "shared_metrics": {
-            "enabled": False,
-            # Requires `enabled` (`send` alone logs an error). A package is sent only if its whole
-            # period is inside a recorded consent window.
-            "send": False,
-            # Ingest endpoint (override for staging/local). Deliberately NOT env- overridable.
-            # Non-HTTPS refused unless the host is localhost.
-            "endpoint": "https://telemetry.nousresearch.com/v1/telemetry",
-        },
-    },
-
     "doctor": {
         # Per-probe timeout (seconds) for `hermes doctor --live` real-call probes.
         "live_probe_timeout": 10,

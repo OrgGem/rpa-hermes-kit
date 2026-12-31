@@ -30,6 +30,9 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Đã bỏ Hugging Face:** nhà cung cấp LLM Hugging Face, trang Local models, tải trace lên Hugging Face, tự tải model giọng nói (xem [Nhận dạng giọng nói tại máy](#nhận-dạng-giọng-nói-tại-máy)).
 - **Đã bỏ tài khoản và thanh toán Nous:** đăng nhập Nous Portal, gói miễn phí, trang Billing, Hermes Cloud, chuyển dữ liệu lên cloud, trang Web access, ứng dụng kết nối qua Nous (Gmail, Notion...), các dòng "Nous Subscription" trong `cli tools`, lệnh `cloud`, `connectors`, `login`, `gateway enroll`, `/billing`, `/login`. Hệ quả: tạo ảnh và giọng nói trên đám mây cần khóa API của chính nhà cung cấp; muốn nối ứng dụng ngoài thì dùng MCP hoặc [UTCP](#thêm-api-cho-agent-bằng-json-utcp).
 - **Đã bỏ khác:** tải theme từ VS Code Marketplace và thú ảo (pet). 14 bộ theme có sẵn và phần cá nhân hóa vẫn còn.
+- **Đã bỏ gửi dữ liệu về Nous:** chia sẻ số liệu sử dụng, tải gói chẩn đoán lên máy chủ Nous. Thay bằng nút **Copy debug report** trong Desktop (Settings → System) và lệnh `cli debug share`: báo cáo chỉ nằm trên máy, khóa bí mật được che.
+- **Đã bỏ tải danh mục model lúc khởi động:** app dùng bản chụp danh mục của models.dev (giấy phép MIT) đi kèm trong zip. Muốn dùng máy chủ riêng thì đặt `models_dev.url` hoặc `model_catalog.url` trong `~/.hermes/config.yaml`.
+- **Đã bỏ hình ảnh Hermes cũ:** tranh nền, cánh chim, ảnh nhân vật, bộ ảnh đại diện vẽ sẵn, icon pixel, logo và icon ứng dụng cũ.
 - **Có sẵn trong zip:** toàn bộ tool, 177 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)
@@ -119,6 +122,8 @@ Dòng lệnh dùng cùng registry này, không còn đọc các kho công cộng
 - Vẫn cài được một skill từ URL `https://.../SKILL.md` của máy chủ riêng; liên kết GitHub bị từ chối.
 
 ## Cá nhân hóa giao diện
+
+Giao diện mặc định theo phong cách Apple: nền trắng hoặc xám than, thẻ bo góc, màu nhấn xanh, icon nét mảnh. Chữ dùng San Francisco trên macOS; Windows và Linux dùng Inter đi kèm app, vì Apple không cho phép phân phối lại San Francisco.
 
 Desktop → Settings → Appearance:
 

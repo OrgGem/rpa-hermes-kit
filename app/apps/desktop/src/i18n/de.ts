@@ -31,7 +31,6 @@ import { deProjects } from './de_projects'
 import { dePromptCache } from './de_prompt_cache'
 import { deReportExport } from './de_report_export'
 import { deReviewContext } from './de_review_context'
-import { deSharedMetrics } from './de_shared_metrics'
 import { deThemePicker } from './de_theme_picker'
 import { deUpdateChannel } from './de_update_channel'
 import { deUpdateWait } from './de_update_wait'
@@ -79,7 +78,6 @@ export const deOverrides = {
     lookupFailed: "Diese Gruppe konnte auf dem Gateway nicht gefunden werden. Versuche es erneut.",
     missing: 'Dieser Gruppenchat existiert nicht mehr.'
   },
-  sharedMetrics: deSharedMetrics,
   inbox: deInbox,
   firstRun: deFirstRun,
   intro: introDe,
@@ -610,29 +608,6 @@ export const deOverrides = {
     }
   },
   ...deNotices,
-  sendDiagnostics: {
-    title: 'Diagnosedaten an Nous senden',
-    privacyNotice:
-      'Damit laden Sie ein Debug-Paket in den internen Nous-Speicher hoch (kein öffentliches Paste). Es enthält Systeminfos (Betriebssystem, Versionen, Provider, welche API-Keys konfiguriert sind – niemals die Keys selbst) sowie vollständige Agent-, Gateway- und Desktop-Logs (bis zu 512 KB je Datei), die sehr wahrscheinlich Gesprächsinhalte, Tool-Ausgaben und Dateipfade enthalten. Geheimnisse werden vor dem Upload geschwärzt. Das Paket ist nur für Nous-Mitarbeitende und freigeschaltete Discord-Moderatoren einsehbar und wird nach 14 Tagen automatisch gelöscht.',
-    upload: 'Hochladen',
-    uploading: 'Wird hochgeladen…',
-    cancel: 'Abbrechen',
-    close: 'Schließen',
-    copyLink: 'Link kopieren',
-    uploadIdFallback: id => `Kein Link zurückgegeben — zitiere die Upload-ID ${id} im Support`,
-    doneTitle: 'Diagnosedaten gesendet',
-    doneDescription:
-      'Ihr Paket wurde privat hochgeladen. Teilen Sie den Link unten in Ihrem Support-Thread, damit das Team Ihre Logs sehen kann.',
-    failedTitle: 'Hochladen fehlgeschlagen',
-    failedHint:
-      'Sie können auch `hermes debug share --nous` im Terminal ausführen oder `hermes debug share --local`, um den Bericht ohne Hochladen auszugeben.',
-    handoffLead: 'Diskussion hier fortsetzen:',
-    links: {
-      github: 'GitHub Issues',
-      portal: 'Nous-Portal-Support',
-      discord: 'Discord'
-    }
-  },
   titlebar: {
     hideSidebar: 'Sidebar ausblenden',
     showSidebar: 'Sidebar einblenden',
@@ -1193,8 +1168,6 @@ export const deOverrides = {
         window: 'Ganzes Fenster',
         sidebar: 'Nur Seitenleiste'
       },
-      backdropTitle: 'Chat-Hintergrund',
-      backdropDesc: 'Das zarte Statuenbild hinter der Konversation.',
       edgeHoverRevealTitle: 'Versteckte Seitenleisten beim Hover am Rand einblenden',
       edgeHoverRevealDesc: 'Beim Zeigen auf einen Fensterrand gleitet eine ausgeblendete Seitenleiste oder Dateien-Leiste ein. Ausgeschaltet bleiben sie zu, bis du die Schaltfläche oder Tastenkombination verwendest.',
       composerAutopredictTitle: 'Automatische Vorschläge im Eingabefeld',
@@ -3192,22 +3165,11 @@ export const deOverrides = {
       securityAuditDesc: 'Konfiguration und Skills auf riskante Einstellungen scannen',
       backup: 'Backup erstellen',
       backupDesc: 'Konfiguration, Memories, Skills und Sessions als ZIP packen',
-      debugShare: 'Debug-Freigabe',
+      debugShare: 'Debug-Bericht kopieren',
       debugShareDesc:
-        'Ein Debug-Paket mit vollständigen Logs privat an das Nous-Team senden (kein öffentliches Paste; wird nach 14 Tagen automatisch gelöscht)',
-      debugShareConfirm: 'Debug-Bericht privat an das Nous-Team senden?',
-      debugShareConfirmDesc:
-        'Lädt ein Debug-Paket in den internen Speicher von Nous hoch, nicht in ein öffentliches Paste. Es enthält Systeminformationen (Betriebssystem, Python- und Hermes-Version, Anbieter, welche API-Schlüssel konfiguriert sind, nie die Schlüssel selbst) sowie die vollständigen Logs des Agenten, des Hermes-Dienstes und der Desktop-App (je bis zu 512 KB, dazu Update-Logs, falls vorhanden), die wahrscheinlich Gesprächsinhalte, Tool-Ausgaben und Dateipfade enthalten. Geheimnisse werden vor dem Hochladen geschwärzt. Nur Nous-Mitarbeitende und freigeschaltete Discord-Moderatoren können es ansehen; es wird nach 14 Tagen automatisch gelöscht.',
-      debugShareSend: 'An Nous senden',
-      debugShareRunning: 'Wird an Nous gesendet...',
-      debugShareSent: 'Privat an das Nous-Team gesendet',
-      debugShareSentDesc:
-        'Nur Nous-Mitarbeitende können diesen Link öffnen. Teilen Sie ihn oder die Referenz-ID in Ihrem Support-Thread. Das Paket wird nach 14 Tagen automatisch gelöscht.',
-      debugShareViewLink: 'Link für Mitarbeitende',
-      debugShareReference: 'Referenz-ID',
-      debugShareFailed: 'Debug-Freigabe fehlgeschlagen',
-      debugShareBackendTooOld:
-        'Nicht gesendet: Das verbundene Hermes ist zu alt für die private Debug-Freigabe. Aktualisieren Sie Hermes auf diesem Rechner und versuchen Sie es erneut.',
+        'Versionen, Einstellungen und aktuelle Protokolle ohne Geheimnisse sammeln und kopieren. Nichts wird gesendet.',
+      debugShareDone: 'Debug-Bericht kopiert',
+      debugShareFailed: 'Debug-Bericht konnte nicht erstellt werden',
       copyLink: 'Link kopieren',
       linkCopied: 'Link kopiert',
       copyId: 'ID kopieren',
@@ -3264,7 +3226,7 @@ export const deOverrides = {
       installedDetail: 'Gib die Zugangsdaten ein, um es zu verbinden.',
       installFailed: (name: string) => `${name} konnte nicht installiert werden`,
       lazyOff: 'Automatische Plugin-Installationen sind aus (security.allow_lazy_installs), daher installiert Hermes es nicht von hier.',
-      runCommand: 'Im Terminal installieren:',
+      runCommand: 'Im Terminal installieren:'
     },
     search: 'Messaging durchsuchen...',
     statusFilter: {
@@ -4345,7 +4307,7 @@ export const deOverrides = {
       '/usage': 'Token-Nutzung und Ratenlimits anzeigen; `reset` löst ein angespartes Codex-Limit-Reset ein',
       '/platform': 'Eine fehlerhafte Gateway-Plattform pausieren, fortsetzen oder auflisten',
       '/version': 'Hermes-Agent-Version anzeigen',
-      '/debug': 'Debug-Bericht (Versionen, Konfigurationsschlüssel, Fehlerzähler; kein Logtext): zeigt zuerst den Datenschutzhinweis; /debug upload teilt Links',
+      '/debug': 'Den bereinigten Debug-Bericht auf diesem Rechner anzeigen',
       '/model': 'Modell für diese Session wechseln'
     },
     hotkeyDescs: {
@@ -5719,7 +5681,6 @@ export const deOverrides = {
       errorOpenLogs: 'Logs öffnen',
       errorOpenLogsFailed: 'Der Logs-Ordner konnte nicht geöffnet werden',
       errorOpenDesktopLogs: 'Desktop-Logs öffnen',
-      errorSendDiagnostics: 'Diagnose senden',
       filesChanged: count => (count === 1 ? '1 Datei geändert' : `${count} Dateien geändert`),
       reviewChanges: 'Prüfen',
       readAloudFailed: 'Vorlesen fehlgeschlagen',
@@ -6289,7 +6250,6 @@ export const deOverrides = {
     boundaryDesc:
       'In dieser Ansicht ist ein unerwarteter Fehler aufgetreten. Ihre Chats und Einstellungen sind sicher.',
     boundaryDetails: 'Details',
-    sendDiagnostics: 'Diagnosedaten senden',
     reloadWindow: 'Fenster neu laden',
     openLogs: 'Logs öffnen'
   },

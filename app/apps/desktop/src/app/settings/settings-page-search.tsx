@@ -93,7 +93,7 @@ export function SettingsPageSearchResults({ entries, onSelect, query }: Settings
     <div className="flex flex-col gap-5" data-slot="settings-page-search-results">
       {groups.map(([heading, hits]) => (
         <section aria-label={heading} key={heading}>
-          <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">{heading}</h3>
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{heading}</h3>
           <SettingsCard classicClassName="grid gap-1">
             {hits.map(entry => {
               const Icon = entry.icon

@@ -6,7 +6,7 @@
  * the pick. `custom:#rrggbb` names a colour that is not a swatch.
  */
 
-export const NOUS_ACCENT = '#0053fd'
+export const DEFAULT_ACCENT = '#0071e3'
 
 export const CUSTOM_ACCENT_PREFIX = 'custom:'
 
@@ -19,13 +19,13 @@ interface Swatch {
 
 const SWATCHES: readonly Swatch[] = [
   { id: 'mono', name: 'Mono', light: '#000000', dark: '#ffffff' },
-  { id: 'green', name: 'GitHub green', light: '#2ea043', dark: '#2ea043' },
-  { id: 'cyan', name: 'Cyber cyan', light: '#00d5ff', dark: '#00d5ff' },
-  { id: 'nous', name: 'Nous blue', light: NOUS_ACCENT, dark: NOUS_ACCENT },
-  { id: 'violet', name: 'Ultraviolet', light: '#8a2be2', dark: '#8a2be2' },
-  { id: 'pink', name: 'Barbie pink', light: '#e0218a', dark: '#e0218a' },
-  { id: 'red', name: 'Electric red', light: '#ff073a', dark: '#ff073a' },
-  { id: 'orange', name: 'Safety orange', light: '#ff6a00', dark: '#ff6a00' }
+  { id: 'green', name: 'Green', light: '#34c759', dark: '#34c759' },
+  { id: 'cyan', name: 'Cyan', light: '#32ade6', dark: '#32ade6' },
+  { id: 'nous', name: 'Blue', light: DEFAULT_ACCENT, dark: DEFAULT_ACCENT },
+  { id: 'violet', name: 'Violet', light: '#af52de', dark: '#af52de' },
+  { id: 'pink', name: 'Pink', light: '#ff2d55', dark: '#ff2d55' },
+  { id: 'red', name: 'Red', light: '#ff3b30', dark: '#ff3b30' },
+  { id: 'orange', name: 'Orange', light: '#ff9500', dark: '#ff9500' }
 ]
 
 export const ACCENT_SWATCH_IDS: readonly string[] = SWATCHES.map(swatch => swatch.id)
@@ -46,7 +46,7 @@ export interface ResolvedAccent {
 }
 
 /**
- * Resolve `theme`, a swatch id, `#rrggbb` or `custom:#rrggbb` to what gets painted. Nous blue is the default
+ * Resolve `theme`, a swatch id, `#rrggbb` or `custom:#rrggbb` to what gets painted. Blue is the default
  * skin's accent, so it resolves to the theme's own (`null`), the same as `theme`. Unknown input → `undefined`.
  */
 export function resolveAccentPick(value: string, dark: boolean): ResolvedAccent | undefined {
@@ -68,7 +68,7 @@ export function resolveAccentPick(value: string, dark: boolean): ResolvedAccent 
 
   const hex = raw.toLowerCase()
 
-  return hex === NOUS_ACCENT ? { hex: null, id: null } : { hex, id: `${CUSTOM_ACCENT_PREFIX}${hex}` }
+  return hex === DEFAULT_ACCENT ? { hex: null, id: null } : { hex, id: `${CUSTOM_ACCENT_PREFIX}${hex}` }
 }
 
 /** The name a settled card shows for a reported accent id. */

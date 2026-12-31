@@ -53,7 +53,7 @@ export function SessionBranchesChip({ folderBranch, folderPath, sessionId }: Ses
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-96 p-1" side="top">
-        <div className="px-2 pt-1 pb-1.5 text-[0.625rem] font-semibold tracking-wider text-(--ui-text-tertiary) uppercase">
+        <div className="px-2 pt-1 pb-1.5 text-[0.625rem] font-semibold r text-(--ui-text-tertiary)">
           {s.sessionBranchesTitle}
         </div>
         <ul className="max-h-[40vh] overflow-y-auto" data-slot="coding-status-branch-list">

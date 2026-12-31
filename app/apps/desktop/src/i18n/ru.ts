@@ -30,7 +30,6 @@ import { ruProjects } from './ru_projects'
 import { ruPromptCache } from './ru_prompt_cache'
 import { ruReportExport } from './ru_report_export'
 import { ruReviewContext } from './ru_review_context'
-import { ruSharedMetrics } from './ru_shared_metrics'
 import { ruThemePicker } from './ru_theme_picker'
 import { ruUpdateChannel } from './ru_update_channel'
 import { ruUpdateWait } from './ru_update_wait'
@@ -69,7 +68,6 @@ export const ruOverrides = {
   },
   catalog: ruCatalog,
   connectors: ruConnectors.connectors,
-  sharedMetrics: ruSharedMetrics,
   inbox: ruInbox,
   firstRun: ruFirstRun,
   sessionImport: ruConnectors.sessionImport,
@@ -676,8 +674,6 @@ export const ruOverrides = {
         window: 'Всё окно',
         sidebar: 'Только боковая панель'
       },
-      backdropTitle: 'Фон чата',
-      backdropDesc: 'Блёклый силуэт позади диалога.',
       edgeHoverRevealTitle: 'Показывать скрытые боковые панели при наведении на край',
       edgeHoverRevealDesc: 'Наведение на край окна выдвигает скрытую боковую панель или панель файлов. Если выключено, они остаются закрытыми до нажатия кнопки или сочетания клавиш.',
       composerAutopredictTitle: 'Автоподсказки в поле ввода',
@@ -2103,22 +2099,11 @@ export const ruOverrides = {
       securityAuditDesc: 'Сканирование конфигурации и навыков на предмет рискованных настроек',
       backup: 'Создать резервную копию',
       backupDesc: 'Сжатие конфигурации, памяти, навыков и сеансов в zip',
-      debugShare: 'Поделиться отладкой',
+      debugShare: 'Скопировать отладочный отчёт',
       debugShareDesc:
-        'Отправить отладочный пакет с полными журналами команде Nous в закрытом режиме (не публичный paste; автоудаление через 14 дней)',
-      debugShareConfirm: 'Отправить отладочный отчёт команде Nous в закрытом режиме?',
-      debugShareConfirmDesc:
-        'Загружает отладочный пакет во внутреннее хранилище Nous, а не в публичный paste-сервис. В него входят сведения о системе (ОС, версии Python и Hermes, провайдер, какие API-ключи настроены, но не сами ключи) и полные журналы агента, службы Hermes и настольного приложения (до 512 КБ каждый, а также журналы обновлений, если они есть), которые, скорее всего, содержат фрагменты разговоров, вывод инструментов и пути к файлам. Секреты скрываются перед загрузкой. Просматривать пакет могут только сотрудники Nous и допущенные модераторы Discord; он автоматически удаляется через 14 дней.',
-      debugShareSend: 'Отправить в Nous',
-      debugShareRunning: 'Отправка в Nous...',
-      debugShareSent: 'Отправлено команде Nous в закрытом режиме',
-      debugShareSentDesc:
-        'Открыть эту ссылку могут только сотрудники Nous. Поделитесь ею или идентификатором в своей ветке поддержки. Пакет автоматически удаляется через 14 дней.',
-      debugShareViewLink: 'Ссылка для сотрудников',
-      debugShareReference: 'Идентификатор',
-      debugShareFailed: 'Ошибка шаринга отладки',
-      debugShareBackendTooOld:
-        'Не отправлено: Hermes, к которому подключено приложение, слишком старый для закрытой отправки отладки. Обновите Hermes на той машине и повторите попытку.',
+        'Собрать версии, настройки и последние журналы без секретов и скопировать их. Ничего не отправляется.',
+      debugShareDone: 'Отладочный отчёт скопирован',
+      debugShareFailed: 'Не удалось собрать отладочный отчёт',
       copyLink: 'Скопировать ссылку',
       linkCopied: 'Ссылка скопирована',
       copyId: 'Скопировать ID',
@@ -2175,7 +2160,7 @@ export const ruOverrides = {
       installedDetail: 'Введите учётные данные, чтобы подключить его.',
       installFailed: (name: string) => `Не удалось установить ${name}`,
       lazyOff: 'Автоматическая установка плагинов отключена (security.allow_lazy_installs), поэтому Hermes не устанавливает его отсюда.',
-      runCommand: 'Установите из терминала:',
+      runCommand: 'Установите из терминала:'
     },
     search: 'Поиск в сообщениях...',
     statusFilter: {
@@ -3147,7 +3132,7 @@ export const ruOverrides = {
       '/usage': 'Показать расход токенов и лимиты; reset использует накопленный сброс лимита Codex',
       '/platform': 'Приостановить, возобновить или перечислить сбоящие платформы шлюза',
       '/version': 'Показать версию Hermes Agent',
-      '/debug': 'Отладочный отчёт (версии, ключи конфигурации, счётчики ошибок; без текста журналов): сначала уведомление о конфиденциальности; /debug upload делится ссылками',
+      '/debug': 'Показать отладочный отчёт без секретов на этом компьютере',
       '/model': 'Переключить модель для этого сеанса'
     },
     hotkeyDescs: {

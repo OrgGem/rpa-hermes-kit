@@ -11,13 +11,8 @@ import { triggerHaptic } from '@/lib/haptics'
 import { $chatTextScale, CHAT_TEXT_SCALE_PRESETS, setChatTextScale } from '@/store/chat-text-scale'
 import { $composerAutopredict, setComposerAutopredict } from '@/store/composer-autopredict'
 import { $edgeHoverReveal, setEdgeHoverReveal } from '@/store/edge-hover-reveal'
-import { recordIaAction } from '@/store/ia-metrics'
 import { $spentTipCount, $tipsEnabled, resetTips, setTipsEnabled } from '@/store/tips'
 import { $toursEnabled, setToursEnabled } from '@/store/tours'
-import { useTheme } from '@/themes/context'
-
-import { ArtworkPicker } from '../discovery/make-it-yours'
-import { $artworkChoice, CUSTOM_ARTWORK, NO_ARTWORK, setArtworkShown } from '../redesign/artwork'
 
 import { appearanceOverviewCopy } from './appearance-overview-copy'
 import { AccentRow, ColorModeRow, SidebarViewRow } from './appearance-theme-rows'
@@ -47,17 +42,12 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
   const { t, locale, isSavingLocale } = useI18n()
   const copy = appearanceOverviewCopy(locale)
   const pages = useSettingsPagesCopy()
-  const { defaultThemeName, setTheme, themeName } = useTheme()
-  const ownsArtwork = themeName === defaultThemeName
   const chatTextScale = useStore($chatTextScale)
   const composerAutopredict = useStore($composerAutopredict)
   const edgeHoverReveal = useStore($edgeHoverReveal)
   const tipsEnabled = useStore($tipsEnabled)
   const toursEnabled = useStore($toursEnabled)
   const spentTips = useStore($spentTipCount)
-  const artworkChoice = useStore($artworkChoice)
-  // The person's own picture shows on every theme; the drawn artworks on the default one only.
-  const showsArtwork = ownsArtwork || artworkChoice === CUSTOM_ARTWORK
   useSettingDeepLink('config:appearance')
 
   return (
@@ -94,12 +84,6 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
             <AccentRow />
             <SidebarViewRow />
           </SettingsCard>
-          <ArtworkPicker
-            disabled={!ownsArtwork}
-            disabledNote={copy.artworkDisabledNote}
-            onResetTheme={() => setTheme(defaultThemeName)}
-            resetThemeLabel={copy.switchToPortal}
-          />
         </section>
 
         <SettingsGroup meta={forHost(pages.savedHere)} title={brandingCopy(locale).title}>
@@ -173,28 +157,6 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
                 }}
               />
             </div>
-            <ToggleRow
-              below={
-                !showsArtwork && (
-                  <RowFootnoteAction onClick={() => setTheme(defaultThemeName)}>
-                    {copy.switchToPortal}
-                  </RowFootnoteAction>
-                )
-              }
-              checked={showsArtwork && artworkChoice !== NO_ARTWORK}
-              description={showsArtwork ? copy.artworkDescription : copy.artworkDisabledNote}
-              disabled={!showsArtwork}
-              id={settingElementId(ids.artwork)}
-              label={copy.artwork}
-              onChange={shown => {
-                if (!showsArtwork) {
-                  return
-                }
-
-                setArtworkShown(shown)
-                recordIaAction(shown ? 'ia.theme_pick.art_default' : 'ia.theme_pick.art_none')
-              }}
-            />
           </SettingsCard>
         </SettingsGroup>
 

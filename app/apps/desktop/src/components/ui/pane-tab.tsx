@@ -321,7 +321,7 @@ export const PaneTabLabel = React.forwardRef<HTMLElement, PaneTabLabelProps>(fun
       <OverflowTip hoverable={false} label={children} placement="toolbar">
         <span
           className={cn(
-            'block min-w-0 truncate font-medium tracking-wide uppercase group-data-[closeable]/tab:text-clip',
+            'block min-w-0 truncate font-medium group-data-[closeable]/tab:text-clip',
             className
           )}
           data-truncated={truncated ? 'true' : undefined}

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorBanner, ErrorState } from '@/components/ui/error-state'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
-import { Loader, LOADER_TYPES } from '@/components/ui/loader'
+import { Loader } from '@/components/ui/loader'
 import { PortalStatusGlyph } from '@/components/ui/portal-status-glyph'
 import { Progress } from '@/components/ui/progress'
 import { CountSkeleton, Skeleton } from '@/components/ui/skeleton'
@@ -155,17 +155,14 @@ export const FEEDBACK: readonly GalleryEntry[] = [
   {
     title: 'Loader',
     source: 'components/ui/loader.tsx',
-    use: 'A page or panel waiting on something long; each curve is a named type.',
+    use: 'A page or panel waiting on something long.',
     group: 'feedback',
-    examples: LOADER_TYPES.map(type => ({
-      label: type,
-      render: () => <Loader className="ds-loader" label={type} type={type} />
-    }))
+    examples: [{ label: 'default', render: () => <Loader className="ds-loader" /> }]
   },
   {
     title: 'GlyphSpinner',
     source: 'components/ui/glyph-spinner.tsx',
-    use: 'Work in progress inside a line of text, matching the terminal spinner.',
+    use: 'Work in progress inside a line of text.',
     group: 'feedback',
     examples: [{ label: 'default', render: () => <GlyphSpinner ariaLabel="Working" /> }]
   },

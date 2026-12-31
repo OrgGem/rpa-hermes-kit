@@ -18,8 +18,7 @@ export const esFirstRun: FirstRunCopy = {
     skip: 'Omitir la configuración',
     back: 'Atrás',
     check: 'Comprobar disponibilidad',
-    checking: 'Comprobando…',
-    privacy: 'Compartir métricas de uso es opcional.'
+    checking: 'Comprobando…'
   },
   beats: {
     name: 'Nombre',

@@ -1685,9 +1685,8 @@ export { FadeScroll } from '@/components/ui/fade-scroll'
 export { GlyphSpinner } from '@/components/ui/glyph-spinner'
 export { Input } from '@/components/ui/input'
 export { Kbd, KbdGroup } from '@/components/ui/kbd'
-/** The app's canonical loader (animated curves; `lemniscate-bloom` for long
- *  page loads) — the same one every core page uses. */
-export { Loader, type LoaderType } from '@/components/ui/loader'
+/** The app's activity wheel for a page or panel, the same one every core page uses. */
+export { Loader } from '@/components/ui/loader'
 export { LogView } from '@/components/ui/log-view'
 export { PixelIcon } from '@/components/ui/pixel-icon'
 export { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'

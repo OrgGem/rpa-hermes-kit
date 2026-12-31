@@ -96,7 +96,6 @@ import { SettingsPageSearchField, SettingsPageSearchResults, useSettingsPageSear
 import { useSettingsPagesCopy } from './settings-pages-copy'
 import type { SettingsSearchEntry } from './settings-search'
 import { SettingsSubviewTabs } from './settings-subview-tabs'
-import { SharedMetricsSettings } from './shared-metrics-settings'
 import { SttProviderField } from './stt-provider-field'
 import { settingsSubpages } from './subpages'
 import { useDeepLinkHighlight } from './use-deep-link-highlight'
@@ -173,10 +172,7 @@ function useConfigSectionVisibility({
     showModelSettings: activeSectionId === 'model' && includesSubpage('main', 'auxiliary', 'moa'),
     showDesktopSettings: !hasOwner && activeSectionId === 'advanced' && includesSubpage('desktop'),
     showAttachments: !hasOwner && activeSectionId === 'chat' && includesSubpage('attachments'),
-    portalSafety,
-    // Global Settings only. Classic's Privacy subpage carries the usage-stats switch; the redesign
-    // draws Safety as one page, which carries it whatever subpage a link names.
-    showSharedMetrics: !hasOwner && activeSectionId === 'safety' && (portalSafety || subpage === 'privacy')
+    portalSafety
   }
 }
 
@@ -822,7 +818,7 @@ function ConfigSettingsInner({
     return sectionFieldEntries(schema, config)
   }, [schema, config])
 
-  const { showModelSettings, showDesktopSettings, showAttachments, portalSafety, showSharedMetrics } =
+  const { showModelSettings, showDesktopSettings, showAttachments, portalSafety } =
     useConfigSectionVisibility({ activeSectionId, agentModel, subpage, hasOwner: Boolean(owner) })
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -972,7 +968,6 @@ function ConfigSettingsInner({
         config={config}
         fields={sectionFields.get('safety')}
         onChange={updateConfig}
-        usageStats={showSharedMetrics}
       />
     )
   }
@@ -981,7 +976,7 @@ function ConfigSettingsInner({
     visibleFields.length === 0 &&
     (subpage === undefined
       ? activeSectionId !== 'chat'
-      : !showModelSettings && !showDesktopSettings && !showAttachments && !showSharedMetrics)
+      : !showModelSettings && !showDesktopSettings && !showAttachments)
 
   // The agent whose backend answers what a row can do (host probes, removals).
   const hostScope = () => writeScope ?? requestScope
@@ -1155,9 +1150,6 @@ function ConfigSettingsInner({
           <AttachmentSizeSetting />
         </SettingsCard>
       ) : null}
-      {/* Shared metrics are two coupled opt-ins with a consent side effect, so they
-          go through their own RPC rather than the generic field autosave. */}
-      {showSharedMetrics ? <SharedMetricsSettings /> : null}
       {!(compactAgent && activeSectionId === 'memory') && memoryLayers}
       {renderFields(mainModelFields)}
       {/* Routing picks the strategy and owns its routes; the subagent model row below is the

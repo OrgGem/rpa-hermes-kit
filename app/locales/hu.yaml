@@ -185,16 +185,7 @@ gateway:
     codex_compacted: "🗜️ A Codex app-server szál tömörítve (thread/compact). Az átirat tükre szándékosan változatlan — a tömörített kontextust mostantól az app-server hordozza."
     codex_incomplete: "⚠️ A Codex app-server tömörítése nem fejeződött be — a szál változatlan. Nézd meg az app-server naplóit, próbáld újra a /compress parancsot, vagy /reset a tiszta munkamenethez."
   debug:
-    upload_failed: "✗ Nem sikerült feltölteni a hibakeresési jelentést: {error}"
-    header: "**Hibakeresési jelentés feltöltve:**"
-    auto_delete: "⏱ A beillesztések 6 óra múlva automatikusan törlődnek."
-    full_logs_hint: "Teljes naplók feltöltéséhez használd a `hermes debug share --nous` parancsot a CLI-ből."
-    share_hint: "Oszd meg ezeket a hivatkozásokat a Hermes csapattal támogatásért."
-    report_label: "Jelentés"
-    local_refused: "A `/debug local` azon a gépen tartja a jelentést, amelyen a Hermes fut, ezért csevegésből nem érhető el. Küldd el a `/debug upload` parancsot az összefoglaló jelentés feltöltéséhez."
-    upload_hint: "Semmi sem lett feltöltve. Küldd el a `/debug upload` parancsot az összefoglaló jelentés feltöltéséhez."
-    upload_hint_local: "Semmi sem lett feltöltve. Küldd el a `/debug upload` parancsot az összefoglaló jelentés feltöltéséhez, vagy a `/debug local` parancsot a megtekintéséhez itt."
-    nous_refused: "Semmi sem lett feltöltve. A privát Nous-feltöltés innen nem érhető el: futtasd a `hermes debug share --nous` parancsot egy terminálban, vagy használd a Send diagnostics funkciót az asztali alkalmazásban. A `/debug upload` ehelyett nyilvános paste-be tölti fel az összefoglalót."
+    local_refused: "`/debug` shows logs from the machine Hermes runs on, so it is not available in a chat. Run `hermes debug share` there."
   deny:
     stale: "❌ Parancs elutasítva (a jóváhagyás elavult)."
     job_declined: "❌ Elutasítva: semmi sem lett mentve."
@@ -1820,7 +1811,7 @@ slash:
   version:
     description: "A Hermes Agent verziójának megjelenítése"
   debug:
-    description: "Hibakeresési jelentés (verziók, konfigurációs kulcsok, hibaszámok; naplószöveg nélkül): előbb az adatvédelmi tájékoztató; a /debug upload linkeket oszt meg"
+    description: "Show the redacted debug report on this machine"
   quit:
     description: "Kilépés a CLI-ből (a --delete a munkamenet előzményeit is törli)"
 cli:
@@ -4104,7 +4095,7 @@ tips:
   t343: "A /voice tts a csak-TTS módot kapcsolja — az ügynök hangosan válaszol, de a promptjaidat továbbra is gépeled."
   t344: "A /reload skills újraolvassa a ~/.hermes/skills/ mappát, így a bemásolt skillek a munkamenet újraindítása nélkül megjelennek."
   t345: "A /statusbar indicator kaomoji|emoji|unicode|ascii kiválasztja a TUI elfoglaltságjelzőjének stílusát, amely az ügynök futása alatt látszik."
-  t346: "A /debug upload feltölt egy összefoglalót (verziók, konfigurációs kulcsok, hibaszámok; naplószöveg nélkül), és megosztható linket ad vissza — chatben is működik."
+  t346: "A HERMES_CHECKPOINT_TIMEOUT (alapértelmezés: 30s) korlátozza a fájlrendszer-ellenőrzőpont létrehozását — óriási monorepókon emeld meg."
   t347: "A hermes -z \"<prompt>\" a legtisztább egylövetű mód: csak a végső válasz a stdout-on, semmi más — ideális szkriptekben csövezéshez."
   t348: "A hermes chat --pass-session-id beszúrja a munkamenet-azonosítót a rendszerpromptba, hogy az ügynök hivatkozhasson rá."
   t349: "A hermes chat --image path/to/pic.png helyi képet csatol egyetlen -q lekérdezéshez külön feltöltési lépés nélkül."
@@ -4129,7 +4120,6 @@ tips:
   t368: "A HERMES_GATEWAY_BUSY_ACK_ENABLED=false elnémítja a ⚡/⏳/⏩ nyugtázó üzeneteket, amikor valaki egy elfoglalt ügynöknek ír."
   t369: "A HERMES_AGENT_NOTIFY_INTERVAL (alapértelmezés: 180s) megadja, milyen gyakran küld az átjáró állapotjelentést hosszú köröknél."
   t370: "A HERMES_RESTART_DRAIN_TIMEOUT (alapértelmezés: 900s) korlátozza, meddig vár a /restart a folyamatban lévő futásokra, mielőtt kényszerít."
-  t371: "A HERMES_CHECKPOINT_TIMEOUT (alapértelmezés: 30s) korlátozza a fájlrendszer-ellenőrzőpont létrehozását — óriási monorepókon emeld meg."
   placeholder:
     p01: "Kérdezz bármit, vagy írj / jelet a parancsokhoz…"
     p02: "Foglald össze, mi van ebben a mappában"

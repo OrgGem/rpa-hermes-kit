@@ -20,8 +20,7 @@ export const frFirstRun: FirstRunCopy = {
     skip: 'Ignorer la configuration',
     back: 'Retour',
     check: 'Vérifier la disponibilité',
-    checking: 'Vérification…',
-    privacy: 'Le partage des statistiques d’utilisation est facultatif.'
+    checking: 'Vérification…'
   },
   beats: {
     name: 'Nom',

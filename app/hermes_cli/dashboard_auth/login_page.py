@@ -2,9 +2,8 @@
 
 Providers come from the registry; an OAuth provider renders an anchor to
 ``/auth/login?provider=<name>``, a ``supports_password`` provider renders a
-credential form wired by :data:`_PASSWORD_FORM_SCRIPT`. Styling mirrors the
-``@nous-research/ui`` design system; Oswald and Mona Sans load from Google
-Fonts and fall back to the system sans when it is unreachable.
+credential form wired by :data:`_PASSWORD_FORM_SCRIPT`. Styling follows the
+Desktop's default look, on system fonts: the page loads nothing.
 
 The ``class="provider-btn"`` anchor is test-stable: the suite extracts its
 href to walk the OAuth flow.
@@ -24,17 +23,14 @@ _LOGIN_HTML_TEMPLATE = """\
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in — Hermes Agent</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@200..900&amp;family=Oswald:wght@200..700&amp;display=swap">
 <style>
   :root {{
-    --background-base: #170d02;
-    --background: #170d02;
-    --midground: #ffac02;
+    --background-base: #1c1c1e;
+    --background: #1c1c1e;
+    --midground: #0a84ff;
     --foreground: #ffffff;
-    --hairline: color-mix(in srgb, #ffac02 18%, transparent);
-    --hairline-strong: color-mix(in srgb, #ffac02 35%, transparent);
+    --hairline: rgba(255, 255, 255, 0.1);
+    --hairline-strong: rgba(255, 255, 255, 0.18);
   }}
 
   *, *::before, *::after {{ box-sizing: border-box; }}
@@ -45,27 +41,11 @@ _LOGIN_HTML_TEMPLATE = """\
     min-height: 100%;
     background: var(--background-base);
     color: var(--foreground);
-    font-family: 'Mona Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
     font-size: 16px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }}
-
-  /* Subtle dot-grid backdrop — DS idiom (see `.dither` in globals.css). */
-  body {{
-    background-image:
-      radial-gradient(
-        ellipse at top,
-        color-mix(in srgb, var(--midground) 6%, transparent) 0%,
-        transparent 55%
-      ),
-      repeating-conic-gradient(
-        color-mix(in srgb, var(--midground) 4%, transparent) 0% 25%,
-        transparent 0% 50%
-      );
-    background-size: auto, 3px 3px;
-    background-attachment: fixed;
   }}
 
   /* Layout: vertically center on tall screens, top-anchor on short. */
@@ -91,48 +71,30 @@ _LOGIN_HTML_TEMPLATE = """\
     main {{ animation: none; }}
   }}
 
-  /* Brand wordmark above the card — same uppercase + wide-tracking
-     idiom DS Buttons use. */
+  /* App name above the card. */
   .brand {{
     text-align: center;
     margin-bottom: 1.75rem;
-    font-family: 'Oswald', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
     font-weight: 600;
     font-size: 1.05rem;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--midground);
-  }}
-  .brand .dot {{
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    background: var(--midground);
-    margin: 0 0.55em 0.18em;
-    vertical-align: middle;
-    border-radius: 1px;
+    color: var(--foreground);
   }}
 
   .card {{
     position: relative;
     padding: 2.25rem 2rem 2rem;
-    background: color-mix(in srgb, #ffffff 2%, var(--background-base));
+    background: #2c2c2e;
     border: 1px solid var(--hairline);
-    /* Hairline highlight + bevel shadow — matches DS Button SHADOW_DEFAULT
-       (`inset -1px -1px 0 #00000080, inset 1px 1px 0 #ffffff80`) at panel scale. */
-    box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, #ffffff 5%, transparent),
-      inset -1px -1px 0 0 rgba(0, 0, 0, 0.4),
-      0 24px 60px -20px rgba(0, 0, 0, 0.6);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
   }}
 
   h1 {{
     margin: 0 0 0.4rem;
-    font-family: 'Oswald', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
     font-weight: 600;
     font-size: 1.85rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--foreground);
   }}
 
@@ -147,55 +109,43 @@ _LOGIN_HTML_TEMPLATE = """\
     gap: 0.75rem;
   }}
 
-  /* Provider button — mirrors DS Button (default variant):
-     amber surface, dark text, uppercase + wide tracking, inset bevel. */
   .provider-btn {{
     display: block;
     width: 100%;
     box-sizing: border-box;
     padding: 0.95rem 1rem;
     text-align: center;
-    background: var(--midground);
-    color: var(--background-base);
-    font-family: 'Mona Sans', system-ui, sans-serif;
-    font-weight: 700;
-    font-size: 0.78rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+    background: #0071e3;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
     text-decoration: none;
     border: 0;
-    border-radius: 0;  /* DS Button is squared — no rounded corners. */
+    border-radius: 10px;
     cursor: pointer;
-    box-shadow:
-      inset 1px 1px 0 0 rgba(255, 255, 255, 0.5),
-      inset -1px -1px 0 0 rgba(0, 0, 0, 0.5);
     transition: filter 0.12s ease-out;
   }}
   .provider-btn:hover {{
     filter: brightness(1.08);
   }}
   .provider-btn:active {{
-    /* DS Button uses `active:invert` on the default surface. */
-    filter: invert(1);
+    filter: brightness(0.92);
   }}
   .provider-btn:focus-visible {{
     outline: 2px solid var(--midground);
     outline-offset: 3px;
   }}
 
-  /* Password provider form — same visual language as the OAuth buttons:
-     squared inputs, hairline borders, amber focus ring. */
   .provider-form {{
     display: grid;
     gap: 0.75rem;
     text-align: left;
   }}
   .form-title {{
-    font-family: 'Oswald', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
     font-weight: 600;
-    font-size: 0.72rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    font-size: 0.82rem;
     color: color-mix(in srgb, var(--foreground) 70%, transparent);
   }}
   .field {{
@@ -203,9 +153,7 @@ _LOGIN_HTML_TEMPLATE = """\
     gap: 0.3rem;
   }}
   .field-label {{
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.82rem;
     color: color-mix(in srgb, var(--foreground) 55%, transparent);
   }}
   .field-input {{
@@ -215,8 +163,8 @@ _LOGIN_HTML_TEMPLATE = """\
     background: color-mix(in srgb, #000000 25%, var(--background-base));
     color: var(--foreground);
     border: 1px solid var(--hairline-strong);
-    border-radius: 0;
-    font-family: 'Mona Sans', system-ui, sans-serif;
+    border-radius: 10px;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
     font-size: 0.95rem;
   }}
   .field-input:focus-visible {{
@@ -225,9 +173,8 @@ _LOGIN_HTML_TEMPLATE = """\
     box-shadow: 0 0 0 1px var(--midground);
   }}
   .form-error {{
-    color: #ff6b6b;
+    color: #ff6961;
     font-size: 0.82rem;
-    letter-spacing: 0.02em;
   }}
   .provider-form .provider-btn {{
     margin-top: 0.25rem;
@@ -238,8 +185,6 @@ _LOGIN_HTML_TEMPLATE = """\
     text-align: center;
     color: color-mix(in srgb, var(--foreground) 45%, transparent);
     font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     line-height: 1.7;
   }}
   footer .sep {{
@@ -251,7 +196,6 @@ _LOGIN_HTML_TEMPLATE = """\
     margin: 0 0.6em 0.2em;
   }}
 
-  /* Selection — DS uses midground bg + background text. */
   ::selection {{
     background: var(--midground);
     color: var(--background-base);
@@ -260,7 +204,7 @@ _LOGIN_HTML_TEMPLATE = """\
 </head>
 <body>
 <main>
-  <div class="brand">Nous<span class="dot"></span>Research</div>
+  <div class="brand">Hermes Agent</div>
   <div class="card">
     <h1>Sign in</h1>
     <p class="subtitle">Choose a sign-in method to continue to the Hermes Agent dashboard.</p>
@@ -284,22 +228,19 @@ _NOTICE_HTML_TEMPLATE = """\
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@200..900&amp;family=Oswald:wght@200..700&amp;display=swap">
 <style>
   :root {
-    --background-base: #170d02;
-    --midground: #ffac02;
+    --background-base: #1c1c1e;
+    --midground: #0a84ff;
     --foreground: #ffffff;
-    --hairline: color-mix(in srgb, #ffac02 18%, transparent);
+    --hairline: rgba(255, 255, 255, 0.1);
   }
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; min-height: 100%;
     background: var(--background-base);
     color: var(--foreground);
-    font-family: 'Mona Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
     font-size: 16px; line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
@@ -310,26 +251,23 @@ _NOTICE_HTML_TEMPLATE = """\
   main {
     width: 100%; max-width: 32rem;
     padding: 2.25rem 2rem;
-    background: color-mix(in srgb, #ffffff 2%, var(--background-base));
+    background: #2c2c2e;
     border: 1px solid var(--hairline);
-    box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, #ffffff 5%, transparent),
-      inset -1px -1px 0 0 rgba(0, 0, 0, 0.4),
-      0 24px 60px -20px rgba(0, 0, 0, 0.6);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
   }
   h1 {
     margin: 0 0 1rem;
-    font-family: 'Oswald', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
     font-weight: 600; font-size: 1.5rem;
-    letter-spacing: 0.05em; text-transform: uppercase;
-    color: var(--midground);
+    color: var(--foreground);
   }
   p { margin: 0 0 1rem; }
   code {
-    background: var(--midground);
-    color: var(--background-base);
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
     padding: 0.1em 0.35em;
-    font-family: 'Courier New', monospace;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 0.9em;
   }
   a { color: var(--midground); }
@@ -361,9 +299,7 @@ _EMPTY_HTML = _render_notice_html(
     body=(
         "<p>This dashboard is bound to a non-loopback host but no authentication\n"
         "providers are available.</p>\n"
-        "<p>Configure the bundled username/password provider or an OAuth provider.\n"
-        'See the <a href="https://hermes-agent.nousresearch.com/docs/user-guide/features/web-dashboard#authentication-gated-mode">dashboard\n'
-        "authentication documentation</a> for setup instructions.</p>\n"
+        "<p>Configure the bundled username/password provider or an OAuth provider.</p>\n"
         "<p>For auth-free local use, bind to <code>127.0.0.1</code> and connect through\n"
         "an SSH tunnel or Tailscale.</p>"
     ),

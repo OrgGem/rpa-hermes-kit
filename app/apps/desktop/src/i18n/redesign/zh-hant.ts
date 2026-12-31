@@ -6,18 +6,6 @@ export const zhHantRedesign: RedesignOverlay = {
     emptyDesc: '此收件匣顯示例行任務傳送到這裡的結果。可在「例行任務」中查看例行任務的傳送設定與最近執行。',
     newResultsTitle: (count: number) => `${count} 則新的例行任務結果`
   },
-  sharedMetrics: {
-    collectedReliability:
-      '應用程式健康狀態：當機、啟動與回覆速度、更新、訊息平台連線、各類型連線的機器數量、它們的登入與啟動方式以及連線是否成功',
-    collectedMilestones: '設定：完成了哪些步驟、提供方連線、技能、外掛和例行任務的數量',
-    collectedUsage: '智慧體品質：未成功的編輯、損壞的工具呼叫、卡住的迴圈、每個任務的成本',
-    sending:
-      '如果你選擇分享，Hermes 每天傳送一次統計資料給 Nous，並附帶此智慧體的隨機 ID。除了一則 Hermes 已安裝的一次性記錄之外，你同意之前的統計資料永遠不會被傳送。你可以隨時在設定中變更。',
-    sendDesc: '僅限計數，每天傳送一次，並附帶此智慧體的隨機 ID。絕不包含你的訊息、檔案、路徑或錯誤文字。',
-    consentBody:
-      'Hermes 可以統計你的使用方式：對話長度、執行了哪些模型和工具，以及何時發生失敗。它絕不記錄你的訊息、檔案、路徑或錯誤文字。',
-    collectedActivity: '對話：長度、結果、錯誤類型、每日活躍時間'
-  },
   common: {
     bots: '智慧體'
   },
@@ -85,10 +73,6 @@ export const zhHantRedesign: RedesignOverlay = {
       titleCleared: '已清除對話標題。'
     }
   },
-  sendDiagnostics: {
-    privacyNotice:
-      '這會將偵錯套件上傳到 Nous 內部儲存空間（並非公開貼上板）。內容包括系統資訊（作業系統、版本、服務商、已設定的 API 金鑰種類 — 絕不包含金鑰本身）以及完整的智慧體、Hermes 服務與桌面端日誌（每個最多 512 KB，很可能包含對話內容、工具輸出與檔案路徑）。上傳前會先遮罩機密資訊。僅 Nous 員工與獲准的 Discord 版主可檢視，14 天後自動刪除。'
-  },
   settings: {
     subpages: {
       modelMoa: '多智慧體協作',
@@ -151,7 +135,6 @@ export const zhHantRedesign: RedesignOverlay = {
       tabStripDesc: '在分區上方顯示分頁。自動模式會在分區只有一個面板時隱藏分頁，除非還開著其他對話或磚塊分區。',
       chatFontTitle: '對話字型',
       chatFontDesc: '為對話與應用程式介面選擇已安裝的字型，適合 OpenDyslexic 等易讀字型；留空則使用主題字型。',
-      backdropTitle: '對話背景',
       textDirectionDesc:
         '設定對話訊息和輸入框的文字方向。「自動」依每段的第一個字母判斷；混合文字排列不對時，可手動選擇方向。程式碼一律從左到右顯示。',
       reactionsDesc: 'iMessage 風格的表情回應 — 你可以對訊息做出回應，智慧體也能回應你的訊息。',

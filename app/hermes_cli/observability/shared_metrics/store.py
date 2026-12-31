@@ -938,13 +938,11 @@ class SharedMetricsStore:
         """Record ``expired`` for each package retention removes while it was still owed to the
         service: never sent, never refused, and inside a send-consent window (a package the user
         never agreed to send is not a delivery failure)."""
-        from ..shared_metrics_sender import CONSENT_GATE_SQL
-
         placeholders = ",".join("?" for _ in package_ids)
         rows = connection.execute(
             f"SELECT payload_json FROM package_outbox WHERE package_id IN ({placeholders})"
             " AND exported_at IS NOT NULL AND exported_at < ?"
-            " AND (send_state IS NULL OR send_state = 'pending') AND " + CONSENT_GATE_SQL,
+            " AND (send_state IS NULL OR send_state = 'pending') AND 0",  # this kit never sends
             (*package_ids, cutoff_timestamp),
         ).fetchall()
         resource = self._overflow_resource

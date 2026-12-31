@@ -3,21 +3,17 @@
 Every browser-based sign-in callback (provider PKCE/DPoP, Codex/OpenRouter
 loopback, MCP OAuth, and remote gateway connections) lands the user on a
 short-lived tab. This module renders one self-contained, script-free page
-matching the Hermes Agent / Nous Research Portal visual language (light + dark
-via ``prefers-color-scheme``) and attaches strict no-referrer / no-store / CSP
+in the Desktop's default look (light + dark via ``prefers-color-scheme``; system fonts, so the
+page loads nothing) and attaches strict no-referrer / no-store / CSP
 headers so callback query parameters (``code`` / ``state``) never leak.
 """
 
 from __future__ import annotations
 
 import base64
-from functools import lru_cache
 import hashlib
 import html
 from http.server import BaseHTTPRequestHandler
-from pathlib import Path
-
-_ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 _VALID_STATUSES = frozenset({"success", "canceled", "error"})
 
@@ -27,9 +23,7 @@ CALLBACK_SECURITY_HEADERS: dict[str, str] = {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": (
         "default-src 'none'; "
-        "style-src 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; "
-        "img-src data:; "
+        "style-src 'unsafe-inline'; "
         "base-uri 'none'; "
         "form-action 'none'; "
         "frame-ancestors 'none'"
@@ -41,113 +35,77 @@ _CLOSE_SCRIPT = "window.close()"
 _CLOSE_CSP = "; script-src 'sha256-{}'".format(
     base64.b64encode(hashlib.sha256(_CLOSE_SCRIPT.encode()).digest()).decode("ascii"))
 
-_FONTS_LINK = (
-    '<link rel="stylesheet" referrerpolicy="no-referrer" '
-    'href="https://fonts.googleapis.com/css2?'
-    'family=Mona+Sans:wght@400;500&amp;family=Oswald:wght@400&amp;display=swap">'
+# The app's mark on its tile (apps/desktop/src/components/brand-glyph.tsx).
+_BRAND_MARK = (
+    '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">'
+    '<defs><linearGradient id="tile" x2="0" y2="1"><stop stop-color="#3ba0ff"/>'
+    '<stop offset="1" stop-color="#0068e0"/></linearGradient></defs>'
+    '<rect width="24" height="24" rx="5.4" fill="url(#tile)"/>'
+    '<g fill="#fff"><rect x="6.3" y="5.5" width="3.4" height="13" rx="1.7"/>'
+    '<rect x="14.3" y="5.5" width="3.4" height="13" rx="1.7"/>'
+    '<rect x="9" y="10.4" width="6" height="3.2"/></g></svg>'
 )
 
 _STYLESHEET = """\
 :root {
   color-scheme: light dark;
-  --bg: #fafafa;
+  --bg: #f5f5f7;
   --card: #ffffff;
-  --fg: #0b0b24;
-  --muted: #565883;
-  --accent: #0000f2;
-  --border: rgba(11, 11, 36, 0.10);
-  --hairline: rgba(11, 11, 36, 0.20);
-  --pill-bg: rgba(0, 0, 242, 0.04);
-  --top-line: rgba(0, 0, 242, 0.42);
-  --shadow: 0 20px 56px rgba(11, 11, 36, 0.08);
-  --dot-success: #0f6d4a;
-  --dot-canceled: #b45309;
-  --dot-error: #c81e1e;
+  --fg: #1d1d1f;
+  --muted: #6e6e73;
+  --pill: #f0f0f3;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 40px rgba(0, 0, 0, 0.08);
+  --dot-success: #34c759;
+  --dot-canceled: #ff9500;
+  --dot-error: #ff3b30;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f0f23;
-    --card: #161632;
-    --fg: #ffffff;
-    --muted: #9ea0c7;
-    --accent: #8585ff;
-    --border: rgba(133, 133, 255, 0.16);
-    --hairline: rgba(133, 133, 255, 0.34);
-    --pill-bg: rgba(133, 133, 255, 0.08);
-    --top-line: rgba(133, 133, 255, 0.48);
-    --shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
-    --dot-success: #00f279;
-    --dot-canceled: #f59e0b;
-    --dot-error: #ff5b6e;
+    --bg: #1c1c1e;
+    --card: #2c2c2e;
+    --fg: #f5f5f7;
+    --muted: #a1a1a6;
+    --pill: #3a3a3c;
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
   }
 }
 *, *::before, *::after { box-sizing: border-box; }
-html, body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: "Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
 body {
+  margin: 0;
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 24px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 .card {
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
+  padding: 40px 32px 32px;
+  border-radius: 20px;
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 28px 30px 22px;
   box-shadow: var(--shadow);
-  position: relative;
-  overflow: hidden;
   text-align: center;
 }
-.card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--top-line), transparent);
-}
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.hero img {
-  width: 84px;
-  height: 84px;
-  object-fit: contain;
+.mark {
   display: block;
-  user-select: none;
-}
-.hero-line {
-  width: 120px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--hairline), transparent);
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
 }
 h1 {
   margin: 0;
-  font-family: "Oswald", "DIN Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 400;
-  font-size: clamp(28px, 4vw, 32px);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: var(--accent);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 p.subtitle {
-  margin: 10px auto 0;
-  max-width: 340px;
-  font-weight: 500;
+  margin: 8px auto 0;
+  max-width: 320px;
   font-size: 14px;
   line-height: 1.5;
   color: var(--muted);
@@ -157,79 +115,21 @@ p.subtitle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 16px;
-  padding: 5px 12px;
+  margin-top: 20px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: var(--pill-bg);
-  border: 1px solid var(--border);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--fg);
+  background: var(--pill);
+  font-size: 13px;
 }
 .dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   flex: none;
 }
 .status-success .dot { background: var(--dot-success); }
 .status-canceled .dot { background: var(--dot-canceled); }
-.status-error .dot { background: var(--dot-error); }
-.foot {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--muted);
-}
-.foot .brand {
-  font-family: "Oswald", "DIN Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
-  font-size: 13.5px;
-  letter-spacing: 0.02em;
-  color: var(--fg);
-}
-@media (max-width: 420px) {
-  .card { padding: 24px 20px 18px; }
-}"""
-
-
-@lru_cache(maxsize=1)
-def _load_brand_data_uris() -> tuple[str | None, str | None]:
-    """Return ``(light_png_data_uri, dark_png_data_uri)`` from packaged assets."""
-    uris: list[str | None] = []
-    for filename in ("nous-girl-black.png", "nous-girl-white.png"):
-        asset_path = _ASSETS_DIR / filename
-        try:
-            raw = asset_path.read_bytes()
-        except OSError:
-            uris.append(None)
-        else:
-            encoded = base64.b64encode(raw).decode("ascii")
-            uris.append(f"data:image/png;base64,{encoded}")
-    return uris[0], uris[1]
-
-
-def _render_brand_mark() -> str:
-    light_uri, dark_uri = _load_brand_data_uris()
-    if not light_uri and not dark_uri:
-        return ""
-    fallback = light_uri or dark_uri or ""
-    dark_source = (
-        f'<source media="(prefers-color-scheme: dark)" srcset="{dark_uri}">'
-        if dark_uri
-        else ""
-    )
-    return (
-        '<div class="hero">'
-        f'<picture>{dark_source}'
-        f'<img src="{fallback}" alt="Nous Research" width="84" height="84" draggable="false">'
-        "</picture>"
-        '<span class="hero-line" aria-hidden="true"></span>'
-        "</div>"
-    )
+.status-error .dot { background: var(--dot-error); }"""
 
 
 def _normalize_status(status: str) -> str:
@@ -244,7 +144,7 @@ def render_oauth_callback_page(
     pill: str | None = None,
     title: str | None = None,
 ) -> str:
-    """Render the shared Nous Girl Portal Card HTML for an OAuth callback."""
+    """Render the shared card HTML for an OAuth callback."""
     safe_status = _normalize_status(status)
     safe_heading = html.escape(heading, quote=True)
     safe_subtitle = html.escape(subtitle, quote=True)
@@ -258,7 +158,6 @@ def render_oauth_callback_page(
             f"<span>{safe_pill}</span>"
             "</div>"
         )
-    mark_html = _render_brand_mark()
     return (
         "<!doctype html>\n"
         '<html lang="en">\n'
@@ -268,19 +167,14 @@ def render_oauth_callback_page(
         '<meta name="color-scheme" content="light dark">\n'
         '<meta name="referrer" content="no-referrer">\n'
         f"<title>{safe_title}</title>\n"
-        f"{_FONTS_LINK}\n"
         f"<style>{_STYLESHEET}</style>\n"
         "</head>\n"
         "<body>\n"
         f'<main class="card status-{safe_status}" role="status" aria-live="polite">\n'
-        f"{mark_html}\n"
+        f"{_BRAND_MARK}\n"
         f"<h1>{safe_heading}</h1>\n"
         f'<p class="subtitle">{safe_subtitle}</p>\n'
         f"{pill_html}\n"
-        '<footer class="foot">'
-        '<span class="brand">Hermes Agent</span>'
-        "<span>Nous Research</span>"
-        "</footer>\n"
         "</main>\n"
         "</body>\n"
         "</html>\n"

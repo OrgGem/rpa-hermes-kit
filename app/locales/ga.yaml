@@ -182,16 +182,7 @@ gateway:
     codex_compacted: "🗜️ Dlúthaíodh snáithe app-server Codex (thread/compact). Tá scáthán na traschríbhinne gan athrú d'aon ghnó — is ag an app-server atá an comhthéacs dlúthaithe anois."
     codex_incomplete: "⚠️ Níor críochnaíodh dlúthú app-server Codex — tá an snáithe gan athrú. Seiceáil logaí an app-server, bain triail eile as /compress, nó /reset le haghaidh seisiún glan."
   debug:
-    upload_failed: "✗ Theip ar uaslódáil tuairisce dífhabhtaithe: {error}"
-    header: "**Tuairisc dhífhabhtaithe uaslódáilte:**"
-    auto_delete: "⏱ Scriosfar na pastes go huathoibríoch i 6 huaire."
-    full_logs_hint: "Le haghaidh uaslódálacha logála iomlána, úsáid `hermes debug share --nous` ón CLI."
-    share_hint: "Roinn na naisc seo le foireann Hermes le haghaidh tacaíochta."
-    report_label: "Tuairisc"
-    local_refused: "Coinníonn `/debug local` an tuarascáil ar an meaisín a ritheann Hermes, mar sin níl sé ar fáil ó chomhrá. Seol `/debug upload` chun an achoimre a uaslódáil."
-    upload_hint: "Níor uaslódáladh aon rud. Seol `/debug upload` chun an achoimre a uaslódáil."
-    upload_hint_local: "Níor uaslódáladh aon rud. Seol `/debug upload` chun an achoimre a uaslódáil, nó `/debug local` chun í a fheiceáil anseo."
-    nous_refused: "Níor uaslódáladh aon rud. Níl uaslódálacha príobháideacha Nous ar fáil as seo: rith `hermes debug share --nous` i dteirminéal, nó úsáid Send diagnostics san aip deisce. Uaslódálann `/debug upload` an achoimre chuig greamán poiblí ina ionad sin."
+    local_refused: "`/debug` shows logs from the machine Hermes runs on, so it is not available in a chat. Run `hermes debug share` there."
   deny:
     stale: "❌ Ordú diúltaithe (bhí an cead imithe i léig)."
     job_declined: "❌ Diúltaithe: níor sábháladh aon rud."
@@ -1803,7 +1794,7 @@ slash:
   version:
     description: "Taispeáin leagan Hermes Agent"
   debug:
-    description: "Tuarascáil dhífhabhtaithe (leaganacha, eochracha cumraíochta, comhaireamh earráidí; gan téacs loga): taispeántar an fógra príobháideachta ar dtús; roinneann /debug upload naisc"
+    description: "Show the redacted debug report on this machine"
   quit:
     description: "Scoir den CLI (úsáid --delete chun stair an tseisiúin a bhaint freisin)"
 cli:
@@ -4087,7 +4078,7 @@ tips:
   t343: "Scoránaíonn /voice tts mód TTS amháin — freagraíonn an gníomhaire os ard ach clóscríobhann tú do leideanna fós."
   t344: "Athscanann /reload skills ~/.hermes/skills/ ionas go dtagann scileanna drop-in chun cinn gan an seisiún a atosú."
   t345: "Roghnaíonn /statusbar indicator kaomoji|emoji|unicode|ascii stíl an táscaire gnóthach TUI a thaispeántar le linn rití gníomhaire."
-  t346: "Uaslódálann /debug upload achoimre (leaganacha, eochracha cumraíochta, comhaireamh earráidí; gan téacs loga) agus filleann nasc inroinnte — oibríonn sé sa chomhrá freisin."
+  t346: "Cuireann HERMES_CHECKPOINT_TIMEOUT (réamhshocrú 30s) uasteorainn ar chruthú seicphointí an chórais comhad — ardaigh é ar mhonastórtha ollmhóra."
   t347: "Is é hermes -z \"<prompt>\" an aon-uaire is glaine: an freagra deiridh ar stdout, gan aon rud eile — foirfe le haghaidh píopála i scripteanna."
   t348: "Instealann hermes chat --pass-session-id ID an tseisiúin i leid an chórais ionas gur féidir leis an ngníomhaire tagairt dó féin."
   t349: "Ceanglaíonn hermes chat --image path/to/pic.png íomhá áitiúil le hiarratas -q amháin gan céim uaslódála ar leith."
@@ -4112,7 +4103,6 @@ tips:
   t368: "Ciúnaíonn HERMES_GATEWAY_BUSY_ACK_ENABLED=false na teachtaireachtaí admhála ⚡/⏳/⏩ nuair a sheolann úsáideoir teachtaireacht chuig gníomhaire gnóthach."
   t369: "Socraíonn HERMES_AGENT_NOTIFY_INTERVAL (réamhshocrú 180s) cé chomh minic a chuireann an gateway scairt ort le dul chun cinn ar shealanna fada."
   t370: "Cuireann HERMES_RESTART_DRAIN_TIMEOUT (réamhshocrú 900s) uasteorainn ar an bhfad a fhanann /restart le rití ar siúl roimh fhorchur."
-  t371: "Cuireann HERMES_CHECKPOINT_TIMEOUT (réamhshocrú 30s) uasteorainn ar chruthú seicphointí an chórais comhad — ardaigh é ar mhonastórtha ollmhóra."
   placeholder:
     p01: "Fiafraigh rud ar bith, nó clóscríobh / le haghaidh orduithe…"
     p02: "Déan achoimre ar a bhfuil sa bhfillteán seo"

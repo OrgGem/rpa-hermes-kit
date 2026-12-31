@@ -199,7 +199,7 @@ export function AdvancedProfileConfig({ bot, state, setState }: AdvancedProfileC
   if (!state.loaded) {
     return (
       <div className="flex justify-center py-4">
-        <GlyphSpinner className="text-(--ui-text-tertiary)" spinner="breathe" />
+        <GlyphSpinner className="text-(--ui-text-tertiary)" />
       </div>
     )
   }

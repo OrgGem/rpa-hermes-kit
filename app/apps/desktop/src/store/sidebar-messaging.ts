@@ -14,7 +14,6 @@ import type { SessionInfo } from '@/types/hermes'
 
 import {
   type DesktopActionVia,
-  type DesktopFeatureArea,
   recordAction,
   recordFeatureUse
 } from './desktop-metrics'
@@ -177,33 +176,6 @@ export const $sidebarEffectiveHideMessaging = computed(
   [$sidebarMessagingEligible, $sidebarHideMessaging],
   (eligible, hide) => eligible && hide
 )
-
-/** Daily-unique messaging-sidebar state areas for the active sidebar snapshot. */
-export function sidebarMessagingStateAreas(state: {
-  eligible: boolean
-  hideMessaging: boolean
-  sidebarOpen: boolean
-}): DesktopFeatureArea[] {
-  if (!state.sidebarOpen || !state.eligible) {
-    return []
-  }
-
-  return state.hideMessaging
-    ? ['sidebar_messaging_eligible', 'sidebar_messaging_hidden']
-    : ['sidebar_messaging_eligible']
-}
-
-/** Record daily-unique eligible sidebar view and effective hidden state (consent-gated).
- *  Ineligible sidebars emit nothing so they never enter the adoption denominator. */
-export function recordSidebarMessagingView(
-  eligible: boolean,
-  hideMessaging: boolean,
-  now: number = Date.now()
-): void {
-  for (const area of sidebarMessagingStateAreas({ eligible, hideMessaging, sidebarOpen: true })) {
-    recordFeatureUse(area, now)
-  }
-}
 
 /** Apply an explicit user toggle (or Reset) of "Hide messaging chats".
  *  Emits consent-gated telemetry ONLY when eligible and the value actually changes — never on

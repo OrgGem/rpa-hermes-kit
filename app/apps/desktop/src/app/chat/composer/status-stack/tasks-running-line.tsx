@@ -133,7 +133,7 @@ export function TasksRunningLine({ count, expanded, onToggle }: TasksRunningLine
         <DisclosureCaret className="shrink-0" open={expanded} size="1em" />
         {/* The count is the button's whole name; a "Running" status inside would read twice. */}
         <span aria-hidden="true" className="inline-flex">
-          <GlyphSpinner className="text-[0.8rem] leading-none text-muted-foreground/80" spinner="braille" />
+          <GlyphSpinner className="text-[0.8rem] leading-none text-muted-foreground/80" />
         </span>
         <span className="min-w-0 truncate">{t.statusStack.tasksRunning(count)}</span>
       </button>

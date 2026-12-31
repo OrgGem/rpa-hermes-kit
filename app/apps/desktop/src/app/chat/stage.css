@@ -146,7 +146,6 @@
   font-weight: var(--portal-weight-display);
   letter-spacing: var(--portal-tracking-caption);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

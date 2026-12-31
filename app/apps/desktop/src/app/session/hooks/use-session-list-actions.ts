@@ -13,7 +13,6 @@ import {
 import { nextDeltaFenceTick } from '@/store/delta-refresh-watermarks'
 import { gatewayActivationEpoch } from '@/store/gateway'
 import { currentGatewaySwitchToken, isCurrentGatewaySwitch } from '@/store/gateway-switch'
-import { captureIaPinCounts } from '@/store/ia-pin-metrics'
 import {
   $pinnedSessionIds,
   $sessionsLimit,
@@ -611,7 +610,6 @@ export function useSessionListActions({ profileScope }: UseSessionListActionsArg
       // `project_id`, and must not put the chat back in its old project. Re-taken per request
       // (`fetchPage`), so a re-read page owns every move that landed before it was asked for.
       let membershipEpoch = captureMembershipWriteEpoch()
-      const recordPinCounts = captureIaPinCounts(sessionProfile)
 
       try {
         const limit = $sessionsLimit.get()
@@ -667,7 +665,6 @@ export function useSessionListActions({ profileScope }: UseSessionListActionsArg
         }
 
         if (owns()) {
-          recordPinCounts(result)
           const recents = result.recents
           const recentsErrors = recents.errors ?? result.errors
           const primaryRecentsErrors = ownerScopedProfileErrors(recentsErrors, fetchConn)

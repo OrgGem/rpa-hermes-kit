@@ -18,8 +18,7 @@ export const zhFirstRun: FirstRunCopy = {
     skip: '跳过设置',
     back: '返回',
     check: '检查就绪状态',
-    checking: '正在检查…',
-    privacy: '是否分享使用指标由你决定。'
+    checking: '正在检查…'
   },
   beats: {
     name: '名字',

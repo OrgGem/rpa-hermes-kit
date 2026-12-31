@@ -157,7 +157,7 @@
    The H1 is the route frame's PageHeader; a settings page renders its own description line under it,
    so the header gives up its rhythm to the description's 6px and the line carries the rhythm on. */
 
-/* Every page title uses Oswald Regular (400) with -1px tracking for legibility (HADESK-332). */
+/* Every page title uses the display face with -1px tracking for legibility (HADESK-332). */
 :root[data-shell='portal'] [data-page-surface] :is(.portal-page-header-title, .portal-page-header-name) > h1 {
   font-weight: var(--portal-weight-display);
   letter-spacing: var(--portal-tracking-title);
@@ -179,7 +179,7 @@
   line-height: var(--portal-settings-section-line);
 }
 
-/* Page header description: 14 / 20px Mona Sans Medium (500), 72% ink on every page header
+/* Page header description: 14 / 20px the text face Medium (500), 72% ink on every page header
    (HADESK-387). */
 :root[data-shell='portal'] [data-page-surface] .portal-page-header-description {
   color: var(--portal-page-description-ink);
@@ -223,7 +223,7 @@
   align-items: flex-start;
 }
 
-/* "// 799 ITEMS · UPDATED 2:24 PM": the caption voice in Mona Sans (metadata is read as words). */
+/* "// 799 ITEMS · UPDATED 2:24 PM": the caption voice in the text face (metadata is read as words). */
 :where(:root[data-shell='portal']) .page-sidebar-summary {
   margin: 0;
   color: var(--portal-text-quaternary);
@@ -231,7 +231,6 @@
   font-size: var(--portal-type-caption-size);
   line-height: 1.6;
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
 }
 
 :where(:root[data-shell='portal']) .page-sidebar-summary::before {
@@ -343,7 +342,6 @@
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-keycap-size);
   font-weight: var(--portal-weight-display);
-  text-transform: uppercase;
 }
 
 :where(:root[data-shell='portal']) .page-sidebar-scroll {
@@ -352,14 +350,13 @@
   overflow-y: auto;
 }
 
-/* Group caption (895:9473): 10px uppercase, +0.6px tracking. */
+/* Group caption (895:9473): 10px. */
 :where(:root[data-shell='portal']) .page-sidebar-caption {
   margin: 0 0.625rem 0.5rem;
   color: var(--ui-text-tertiary);
   font-size: var(--portal-type-caption-size);
   line-height: 1.4;
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
 }
 
 :where(:root[data-shell='portal']) .page-sidebar-list + .page-sidebar-list {

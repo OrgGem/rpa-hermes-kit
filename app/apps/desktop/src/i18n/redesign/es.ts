@@ -7,26 +7,13 @@ export const esRedesign: RedesignOverlay = {
       'Esta bandeja de entrada muestra los resultados que las rutinas envían aquí. Consulta la configuración de entrega y las ejecuciones recientes de una rutina en Rutinas.',
     newResultsTitle: (count: number) => `${count} resultados nuevos de rutinas`
   },
-  sharedMetrics: {
-    collectedReliability:
-      'Estado de la app: fallos, velocidad de inicio y de respuesta, actualizaciones, conexiones de mensajería, cuántas máquinas de cada tipo conectas, cómo inician sesión y arrancan, y si la conexión funciona',
-    sending:
-      'Si compartes, Hermes envía las estadísticas a Nous una vez al día con un ID aleatorio para este agente. Salvo un aviso único de que Hermes se instaló, las estadísticas de antes de aceptar nunca se envían. Puedes cambiarlo cuando quieras en Configuración.',
-    sendDesc:
-      'Solo recuentos, enviados una vez al día con un ID aleatorio para este agente. Nunca tus mensajes, archivos, rutas ni textos de error.',
-    consentBody:
-      'Hermes puede contar cómo lo usas: duración de los chats, qué modelos y herramientas se ejecutan y cuándo algo falla. Nunca registra tus mensajes, archivos, rutas ni textos de error.',
-    collectedActivity: 'Chats: duración, resultado, tipo de error, tiempo activo por día',
-    collectedMilestones:
-      'Configuración: qué pasos se completaron, conexiones con proveedores, cuántos skills, plugins y rutinas'
-  },
   connectorsPage: {
     dialog: {
       disconnectBody:
         'Esto desconecta la cuenta para todos los agentes que usan la misma cuenta de Nous, no solo para este agente. Puedes volver a conectarla cuando quieras.',
       nousLine: 'Las apps de Nous siguen a tu cuenta, no al agente.',
       rulesSignIn: 'Inicia sesión para cambiar lo que el agente puede hacer aquí.',
-      appSwitch: (name: string) => `El agente puede usar ${name}`,
+      appSwitch: (name: string) => `El agente puede usar ${name}`
     },
     accounts: {
       removeBody:
@@ -109,10 +96,6 @@ export const esRedesign: RedesignOverlay = {
         `Título del chat establecido: ${title}${queued ? ' (en cola mientras se inicia el chat)' : ''}`,
       titleCleared: 'Título del chat borrado.'
     }
-  },
-  sendDiagnostics: {
-    privacyNotice:
-      'Esto sube un paquete de depuración a un almacenamiento interno de Nous (no a un sitio público). Incluye información del sistema (SO, versiones, proveedor y qué claves API están configuradas, nunca las claves en sí) y los registros completos del agente, del servicio Hermes y de la app de escritorio (hasta 512 KB cada uno), que probablemente contengan contenido de conversaciones, salidas de herramientas y rutas de archivos. Los secretos se ocultan antes de subirlo. Solo el personal de Nous y los moderadores autorizados de Discord pueden ver el paquete, que se elimina automáticamente a los 14 días.'
   },
   keybinds: {
     categories: {

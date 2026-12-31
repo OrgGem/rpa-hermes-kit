@@ -53,7 +53,7 @@ const ROW_CLASS = [
 ].join(' ')
 
 const GROUP_HEADER_CLASS =
-  'select-none px-2 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-(--ui-text-tertiary)'
+  'select-none px-2 pb-0.5 text-[0.625rem] font-semibold r text-(--ui-text-tertiary)'
 
 // The drawer portals to the body for the same reason Radix menus do: a window-top
 // tree group clips its zone (`overflow: clip`), and on the centered landing screen
@@ -342,7 +342,7 @@ export function ComposerTriggerPopover({
       {items.length === 0 ? (
         loading ? (
           <div className="flex items-center gap-2 px-2 py-1.5 text-(--ui-text-tertiary)">
-            <GlyphSpinner ariaLabel={copy.lookupLoading} className="text-foreground/70" spinner="braille" />
+            <GlyphSpinner ariaLabel={copy.lookupLoading} className="text-foreground/70" />
             <span>{copy.lookupLoading}</span>
           </div>
         ) : (

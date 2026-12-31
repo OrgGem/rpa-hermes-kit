@@ -33,9 +33,6 @@ function open(reason: 'reopened' | 'shown'): void {
   rowsNoted.clear()
   $renameSplash.set(reason)
 
-  // A reopen is a tray click, long after the consent answer. The boot showing is counted from the
-  // splash actually on screen (observeSplashesShown, app/discovery/splash-layer.tsx), which also
-  // catches an answer that arrives while it is up.
   if (reason === 'reopened') {
     recordIaAction('ia.splash.rename_reopened', 'state')
   }

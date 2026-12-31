@@ -4,7 +4,6 @@ import type { BundledLocale } from '@/i18n/types'
 import type { FirstTimeSplashPlace } from '@/store/first-time-splash'
 import type { PortalAccent } from '@/store/portal-accent'
 
-import type { Artwork } from '../redesign/artwork'
 
 /** The redesign's first-run surfaces for someone new to Hermes (Figma "Prod - Desktop" › Onboarding,
  *  01 Discover & sign in): the first-time splash and its "Make it yours" step, its tray entries, the
@@ -32,7 +31,6 @@ export interface FirstTimeCopy {
       back: string
       color: string
       colors: Record<PortalAccent, string>
-      artwork: { title: string; selected: string; names: Record<Artwork, string> }
     }
     ready: string
     footnote: string
@@ -159,7 +157,7 @@ const en: FirstTimeCopy = {
     },
     style: {
       title: 'Select your style',
-      line: 'Theme and choose your Hermes artwork.',
+      line: 'Pick a colour, light or dark, and spacing.',
       action: 'Make it yours'
     },
     theme: {
@@ -177,22 +175,6 @@ const en: FirstTimeCopy = {
         yellow: 'Yellow',
         green: 'Green',
         cyan: 'Cyan'
-      },
-      artwork: {
-        title: 'Make it beautiful',
-        selected: 'Selected',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: 'Ready to get started?',
@@ -322,7 +304,7 @@ const fr: FirstTimeCopy = {
     },
     style: {
       title: 'Choisissez votre style',
-      line: 'Thème et illustration de votre Hermes.',
+      line: 'Couleur, mode clair ou sombre, espacement.',
       action: 'À votre image'
     },
     theme: {
@@ -340,22 +322,6 @@ const fr: FirstTimeCopy = {
         yellow: 'Jaune',
         green: 'Vert',
         cyan: 'Cyan'
-      },
-      artwork: {
-        title: 'Rendez-le beau',
-        selected: 'Choisi',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: 'Prêt à commencer ?',
@@ -485,7 +451,7 @@ const de: FirstTimeCopy = {
     },
     style: {
       title: 'Wähle deinen Stil',
-      line: 'Design und Hermes-Artwork auswählen.',
+      line: 'Farbe, hell oder dunkel und Abstände wählen.',
       action: 'Mach es zu deinem'
     },
     theme: {
@@ -503,22 +469,6 @@ const de: FirstTimeCopy = {
         yellow: 'Gelb',
         green: 'Grün',
         cyan: 'Cyan'
-      },
-      artwork: {
-        title: 'Mach es schön',
-        selected: 'Ausgewählt',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: 'Bereit loszulegen?',
@@ -649,7 +599,7 @@ const es: FirstTimeCopy = {
     },
     style: {
       title: 'Elige tu estilo',
-      line: 'Tema e ilustración de tu Hermes.',
+      line: 'Color, modo claro u oscuro y espaciado.',
       action: 'Hazlo tuyo'
     },
     theme: {
@@ -667,22 +617,6 @@ const es: FirstTimeCopy = {
         yellow: 'Amarillo',
         green: 'Verde',
         cyan: 'Cian'
-      },
-      artwork: {
-        title: 'Hazlo bonito',
-        selected: 'Elegida',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: '¿Listo para empezar?',
@@ -812,7 +746,7 @@ const ja: FirstTimeCopy = {
     },
     style: {
       title: 'スタイルを選ぶ',
-      line: 'テーマと Hermes のアートワークを選びます。',
+      line: '色、ライト/ダーク、間隔を選びます。',
       action: '自分好みに'
     },
     theme: {
@@ -830,22 +764,6 @@ const ja: FirstTimeCopy = {
         yellow: 'イエロー',
         green: 'グリーン',
         cyan: 'シアン'
-      },
-      artwork: {
-        title: '美しく彩る',
-        selected: '選択中',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: 'さっそく始めますか？',
@@ -975,7 +893,7 @@ const zh: FirstTimeCopy = {
     },
     style: {
       title: '选择你的风格',
-      line: '选择主题和你的 Hermes 插画。',
+      line: '选择颜色、浅色或深色以及间距。',
       action: '打造你的风格'
     },
     theme: {
@@ -993,22 +911,6 @@ const zh: FirstTimeCopy = {
         yellow: '黄色',
         green: '绿色',
         cyan: '青色'
-      },
-      artwork: {
-        title: '让它更美',
-        selected: '已选',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: '准备好开始了吗？',
@@ -1138,7 +1040,7 @@ const zhHant: FirstTimeCopy = {
     },
     style: {
       title: '選擇你的風格',
-      line: '選擇主題和你的 Hermes 插畫。',
+      line: '選擇顏色、淺色或深色以及間距。',
       action: '打造你的風格'
     },
     theme: {
@@ -1156,22 +1058,6 @@ const zhHant: FirstTimeCopy = {
         yellow: '黃色',
         green: '綠色',
         cyan: '青色'
-      },
-      artwork: {
-        title: '讓它更美',
-        selected: '已選',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: '準備好開始了嗎？',
@@ -1301,7 +1187,7 @@ const ru: FirstTimeCopy = {
     },
     style: {
       title: 'Выберите стиль',
-      line: 'Тема и иллюстрация вашего Hermes.',
+      line: 'Цвет, светлая или тёмная тема и отступы.',
       action: 'Под себя'
     },
     theme: {
@@ -1319,22 +1205,6 @@ const ru: FirstTimeCopy = {
         yellow: 'Жёлтый',
         green: 'Зелёный',
         cyan: 'Голубой'
-      },
-      artwork: {
-        title: 'Сделайте красиво',
-        selected: 'Выбрано',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: 'Готовы начать?',
@@ -1464,7 +1334,7 @@ const ar: FirstTimeCopy = {
     },
     style: {
       title: 'اختر أسلوبك',
-      line: 'السمة والعمل الفني لـ Hermes الخاص بك.',
+      line: 'اللون والوضع الفاتح أو الداكن والتباعد.',
       action: 'اجعله على ذوقك'
     },
     theme: {
@@ -1482,22 +1352,6 @@ const ar: FirstTimeCopy = {
         yellow: 'أصفر',
         green: 'أخضر',
         cyan: 'سماوي'
-      },
-      artwork: {
-        title: 'اجعله جميلًا',
-        selected: 'محدد',
-        names: {
-          ascend: 'Ascend',
-          cathedral: 'Cathedral',
-          forest: 'Forest',
-          angel: 'Angel',
-          sword: 'Sword',
-          throne: 'Throne',
-          lattice: 'Lattice',
-          wing: 'Wing',
-          karborn: 'Karborn',
-          vanilla: 'Vanilla'
-        }
       }
     },
     ready: 'هل أنت مستعد للبدء؟',

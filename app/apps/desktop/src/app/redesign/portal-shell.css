@@ -475,11 +475,11 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 :root[data-shell='portal'] .portal-nav-wing-badge {
   position: relative;
   display: inline-block;
-  width: 1.25rem;
-  height: 1.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: var(--portal-radius-chip);
+  border-radius: 0.375rem;
   background-color: var(--portal-surface-brand);
   color: var(--portal-text-on-brand);
 }
@@ -506,28 +506,11 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
   outline-offset: var(--portal-focus-ring-offset);
 }
 
-:root[data-shell='portal'] .portal-nav-wing-glyph {
-  position: absolute;
-  /* Figma 2676:31924: 12×24 Hermes wing centred cleanly inside the 20×28 blue badge.
-     catalog-wing-retro.svg carries intrinsic 78.1×156.92 with no viewBox, so scale(0.155)
-     maps it to 12.1×24.3px without mask-size clipping or edge cropping. */
-  top: 50%;
-  left: 50%;
-  width: 78.1px;
-  height: 156.92px;
-  background: currentColor;
-  mask-mode: luminance;
-  mask-position: 0 0;
-  mask-repeat: no-repeat;
-  mask-size: 78.1px 156.92px;
-  transform: translate(-50%, -50%) rotate(15deg) scale(0.155);
-  transform-origin: center;
-}
-
 /* The person's own logo fills the badge: a square of the badge's height, with no brand plate behind it. */
 :root[data-shell='portal'] .portal-nav-wing-badge[data-custom-logo] {
   width: 1.75rem;
-  margin-inline: -0.25rem;
+  height: 1.75rem;
+  margin-inline: -0.125rem;
 
   &,
   &:hover,
@@ -646,10 +629,6 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
   justify-content: center;
   font-size: var(--portal-sidebar-label-glyph);
 }
-:root[data-shell='portal'] .portal-nav-row-icon .portal-rail-robot {
-  inline-size: 1rem;
-  block-size: 1rem;
-}
 
 :root[data-shell='portal'] [data-slot='global-nav'] .portal-nav-row-icon {
   width: var(--nav-glyph-size);
@@ -658,10 +637,6 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 }
 :root[data-shell='portal'] [data-slot='global-nav'] .portal-nav-row-icon .codicon[class*='codicon-'] {
   font-size: var(--nav-glyph-size);
-}
-:root[data-shell='portal'] [data-slot='global-nav'] .portal-nav-row-icon .portal-rail-robot {
-  inline-size: 100%;
-  block-size: 100%;
 }
 
 :root[data-shell='portal'] .portal-nav-row-label {
@@ -893,7 +868,6 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
   color: var(--portal-rail-ink-selected);
 }
 
-
 /* A destination that needs the user (Routines with a failed routine, Figma 1081:29422): the error
    ink's dot at the glyph's top end, ringed by the rail so it reads on the brand selection too. */
 :root[data-shell='portal'] [data-slot='global-nav'] .portal-chrome-button:has(> [data-slot='rail-alert']) {
@@ -916,12 +890,6 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 /* News alerts take the brand tint in both layouts, so this rule stays unscoped. */
 :root[data-shell='portal'] [data-slot='rail-alert'][data-tone='news'] {
   background: var(--portal-surface-brand);
-}
-
-/* The robot is an image, not a font glyph: it takes the rail's glyph box by hand. */
-:root[data-shell='portal'] .portal-rail-robot {
-  inline-size: var(--portal-rail-glyph);
-  block-size: var(--portal-rail-glyph);
 }
 
 :root[data-shell='portal'] .portal-rail-group {

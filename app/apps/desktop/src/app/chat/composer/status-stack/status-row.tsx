@@ -35,7 +35,7 @@ function leadingGlyph(item: ComposerStatusItem, s: Translations['statusStack'], 
     }
 
     return (
-      <GlyphSpinner ariaLabel={s.running} className="text-[0.85rem] leading-none text-ds-success" spinner="braille" />
+      <GlyphSpinner ariaLabel={s.running} className="text-[0.85rem] leading-none text-ds-success" />
     )
   }
 
@@ -54,7 +54,6 @@ function leadingGlyph(item: ComposerStatusItem, s: Translations['statusStack'], 
       <GlyphSpinner
         ariaLabel={s.running}
         className="text-[0.85rem] leading-none text-muted-foreground/80"
-        spinner="braille"
       />
     )
   }

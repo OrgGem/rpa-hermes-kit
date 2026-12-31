@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router'
 import { cn } from '@/lib/utils'
 import { usePortalShell } from '@/store/shell-variant'
 
-import { PageHero } from '../redesign/page-hero'
 import { globalSettingsPage, handleSettingsBack } from '../settings/settings-back'
 
 import { type PageFrameKind, PageHeaderSkeleton, usePageFrame } from './page-header-skeleton'
@@ -14,7 +13,7 @@ interface PageFrameFallbackProps {
   onClose: () => void
 }
 
-/** A routed overlay page while its code loads: the page frame itself (hero + header skeleton),
+/** A routed overlay page while its code loads: the page frame itself (its header skeleton),
  *  without a 340px list panel (HADESK-265 §6). Classic keeps its blank wait. */
 export function PageFrameFallback({ frame, onClose }: PageFrameFallbackProps) {
   const page = usePageFrame(frame)
@@ -30,7 +29,6 @@ export function PageFrameFallback({ frame, onClose }: PageFrameFallbackProps) {
       hideClose={frame === 'settings'}
       onClose={onClose}
     >
-      {page.hero && <PageHero art={page.hero} />}
       <PageHeaderSkeleton frame={page} />
     </Panel>
   )

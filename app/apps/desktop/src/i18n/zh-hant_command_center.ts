@@ -144,20 +144,11 @@ export const zhHantCommandCenter = {
     noSkillActivity: '暫無技能活動。',
     actions: count => `${count} 次動作`,
     maintenance: {
-      debugShare: '偵錯分享',
-      debugShareDesc: '將包含完整日誌的偵錯套件私密傳送給 Nous 團隊（不是公開貼上服務；14 天後自動刪除）',
-      debugShareConfirm: '要將偵錯報告私密傳送給 Nous 團隊嗎？',
-      debugShareConfirmDesc:
-        '將偵錯套件上傳到 Nous 內部儲存空間，而不是公開貼上服務。其中包含系統資訊（作業系統、Python 與 Hermes 版本、供應商、已設定哪些 API 金鑰，但絕不包含金鑰本身），以及完整的智慧體、Hermes 服務與桌面端日誌（每個最多 512 KB，若有更新日誌也會一併包含），這些日誌可能含有對話內容、工具輸出與檔案路徑。上傳前會遮蔽機密資訊。只有 Nous 員工與經授權的 Discord 版主可以檢視，14 天後自動刪除。',
-      debugShareSend: '傳送給 Nous',
-      debugShareRunning: '正在傳送給 Nous…',
-      debugShareSent: '已私密傳送給 Nous 團隊',
-      debugShareSentDesc: '只有 Nous 員工可以開啟此連結。請在支援討論串中分享此連結或參考 ID。偵錯套件將在 14 天後自動刪除。',
-      debugShareViewLink: '員工連結',
-      debugShareReference: '參考 ID',
-      debugShareFailed: '偵錯分享失敗',
-      debugShareBackendTooOld:
-        '未傳送：此應用程式連線的 Hermes 版本過舊，不支援私密偵錯分享。請在該機器上更新 Hermes 後再試一次。',
+      debugShare: '複製偵錯報告',
+      debugShareDesc:
+        '收集版本、設定和近期日誌（已移除機密資訊）並複製，不會傳送任何內容。',
+      debugShareDone: '已複製偵錯報告',
+      debugShareFailed: '無法產生偵錯報告',
       copyLink: '複製連結',
       linkCopied: '連結已複製',
       copyId: '複製 ID',
@@ -190,7 +181,7 @@ export const zhHantCommandCenter = {
       installedDetail: '填寫憑證以完成連線。',
       installFailed: (name: string) => `無法安裝 ${name}`,
       lazyOff: '外掛自動安裝已關閉（security.allow_lazy_installs），因此 Hermes 不會在此安裝。',
-      runCommand: '在終端機中安裝：',
+      runCommand: '在終端機中安裝：'
     },
     search: '搜尋訊息平台…',
     statusFilter: {

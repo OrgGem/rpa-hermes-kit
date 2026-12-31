@@ -270,7 +270,6 @@ export const SETTINGS_MANIFEST = {
       ...appearanceSetting('window-layout', ['opacity', 'transparent', 'glass', 'blur'], 'translucency'),
       available: () => TRANSLUCENCY_SUPPORTED
     },
-    backdrop: appearanceSetting('window-layout', ['background', 'blur'], 'backdrop'),
     fileBrowser: appearanceSetting(
       'window-layout',
       ['file browser', 'files', 'file tree', 'explorer', 'right sidebar', 'panel', 'startup'],
@@ -404,16 +403,6 @@ export const SETTINGS_MANIFEST = {
         const theme = appearanceThemeCopy(locale)
 
         return { label: theme.sidebarView, description: theme.sidebarViews.cards[1] }
-      }
-    },
-    artwork: {
-      subpage: 'general',
-      keywords: ['artwork', 'art', 'background', 'wallpaper', 'canvas', 'visual', 'paint'],
-      available: portal => portal,
-      copy: (_t, _portal, locale) => {
-        const overview = appearanceOverviewCopy(locale)
-
-        return { label: overview.artwork, description: overview.artworkDescription }
       }
     }
   },

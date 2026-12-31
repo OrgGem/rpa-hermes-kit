@@ -315,7 +315,7 @@ function ModelPillLabel({
             })}
         </span>
       ) : (
-        <GlyphSpinner className="opacity-50" spinner="braille" />
+        <GlyphSpinner className="opacity-50" />
       )}
       {pillLabel ? null : <ContextChip model={currentModel} tokens={model.contextWindow} />}
       {pinnedOverride && (
@@ -334,7 +334,7 @@ function ModelPillLabel({
 /** The picker's budget chip beside a `…-900k` pick's base name; nothing for any other model. */
 function ContextChip({ model, tokens }: { model: string; tokens?: null | number }) {
   return contextPickBase(model) === null ? null : (
-    <Badge className="shrink-0 uppercase tracking-wide" data-testid="model-pill-context" size="xs" variant="outline">
+    <Badge className="shrink-0" data-testid="model-pill-context" size="xs" variant="outline">
       {contextBudgetLabel(tokens)}
     </Badge>
   )

@@ -18,8 +18,7 @@ export const enFirstRun: FirstRunCopy = {
     skip: 'Skip setup',
     back: 'Back',
     check: 'Check readiness',
-    checking: 'Checking…',
-    privacy: 'Sharing usage metrics is optional.'
+    checking: 'Checking…'
   },
   beats: {
     name: 'Name',

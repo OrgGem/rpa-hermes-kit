@@ -18,8 +18,7 @@ export const ruFirstRun: FirstRunCopy = {
     skip: 'Пропустить настройку',
     back: 'Назад',
     check: 'Проверить готовность',
-    checking: 'Проверка…',
-    privacy: 'Передача метрик использования необязательна.'
+    checking: 'Проверка…'
   },
   beats: {
     name: 'Имя',

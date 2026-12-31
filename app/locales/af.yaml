@@ -182,16 +182,7 @@ gateway:
     codex_compacted: "🗜️ Codex app-server-draad saamgepers (thread/compact). Die transkripsie-spieël is doelbewus onveranderd — die app-server dra nou die saamgeperste konteks."
     codex_incomplete: "⚠️ Codex app-server-saampersing is nie voltooi nie — die draad is onveranderd. Kyk na die app-server-logs, probeer /compress weer, of /reset vir 'n skoon sessie."
   debug:
-    upload_failed: "✗ Kon nie ontfoutverslag oplaai nie: {error}"
-    header: "**Ontfoutverslag opgelaai:**"
-    auto_delete: "⏱ Plakke sal outomaties oor 6 uur uitgevee word."
-    full_logs_hint: "Vir volledige loglae, gebruik `hermes debug share --nous` vanaf die CLI."
-    share_hint: "Deel hierdie skakels met die Hermes-span vir ondersteuning."
-    report_label: "Verslag"
-    local_refused: "`/debug local` hou die verslag op die masjien waarop Hermes loop, so dit is nie vanuit 'n klets beskikbaar nie. Stuur `/debug upload` om die opsommingsverslag op te laai."
-    upload_hint: "Niks is opgelaai nie. Stuur `/debug upload` om die opsommingsverslag op te laai."
-    upload_hint_local: "Niks is opgelaai nie. Stuur `/debug upload` om die opsommingsverslag op te laai, of `/debug local` om dit hier te bekyk."
-    nous_refused: "Niks is opgelaai nie. Private Nous-oplaaie is nie van hier af beskikbaar nie: voer `hermes debug share --nous` in 'n terminaal uit, of gebruik Send diagnostics in die rekenaartoepassing. `/debug upload` laai die opsomming eerder na 'n publieke plakblad op."
+    local_refused: "`/debug` shows logs from the machine Hermes runs on, so it is not available in a chat. Run `hermes debug share` there."
   deny:
     stale: "❌ Opdrag geweier (goedkeuring was verouderd)."
     job_declined: "❌ Afgewys: niks is gestoor nie."
@@ -1803,7 +1794,7 @@ slash:
   version:
     description: "Wys Hermes Agent-weergawe"
   debug:
-    description: "Ontfoutverslag (weergawes, konfigurasiesleutels, foutetellings; geen logteks nie): wys eers die privaatheidskennisgewing; /debug upload deel skakels"
+    description: "Show the redacted debug report on this machine"
   quit:
     description: "Verlaat die CLI (gebruik --delete om ook sessiegeskiedenis te verwyder)"
 cli:
@@ -4087,7 +4078,7 @@ tips:
   t343: "/voice tts skakel slegs-TTS-modus aan of af — die agent antwoord hardop, maar jy tik steeds jou prompte."
   t344: "/reload skills skandeer ~/.hermes/skills/ weer sodat inprop-vaardighede verskyn sonder om die sessie te herbegin."
   t345: "/statusbar indicator kaomoji|emoji|unicode|ascii kies die styl van die TUI-besig-aanwyser wat tydens agent-lopies gewys word."
-  t346: "/debug upload laai 'n opsomming op (weergawes, konfigurasiesleutels, foutetellings; geen logteks nie) en gee 'n deelbare skakel terug — werk ook in die klets."
+  t346: "HERMES_CHECKPOINT_TIMEOUT (verstek 30s) beperk die skep van lêerstelsel-kontrolepunte — verhoog dit op reuse-monorepo's."
   t347: "hermes -z \"<prompt>\" is die suiwerste eenmalige lopie: finale antwoord op stdout, niks anders nie — ideaal om in skripte te pyp."
   t348: "hermes chat --pass-session-id spuit die sessie-ID in die stelselprompt in sodat die agent daarna kan verwys."
   t349: "hermes chat --image path/to/pic.png heg 'n plaaslike beeld aan 'n enkele -q-navraag sonder 'n aparte oplaaistap."
@@ -4112,7 +4103,6 @@ tips:
   t368: "HERMES_GATEWAY_BUSY_ACK_ENABLED=false onderdruk die ⚡/⏳/⏩-bevestigingsboodskappe wanneer 'n gebruiker 'n besige agent boodskap."
   t369: "HERMES_AGENT_NOTIFY_INTERVAL (verstek 180s) stel hoe gereeld die gateway vordering op lang beurte pieng."
   t370: "HERMES_RESTART_DRAIN_TIMEOUT (verstek 900s) beperk hoe lank /restart vir lopende lopies wag voordat dit forseer."
-  t371: "HERMES_CHECKPOINT_TIMEOUT (verstek 30s) beperk die skep van lêerstelsel-kontrolepunte — verhoog dit op reuse-monorepo's."
   placeholder:
     p01: "Vra enigiets, of tik / vir opdragte…"
     p02: "Som op wat in hierdie vouer is"

@@ -420,7 +420,7 @@ export interface SlashSubmission {
 }
 
 /** `typed` is false for programmatic calls (a picker re-issuing `/model <x>`, the backend's alias
- *  re-dispatch) so shared metrics count each user-typed command once. */
+ *  re-dispatch), so only what the person typed is observed. */
 export type SlashHandler = (cmd: string, submission?: SlashSubmission, typed?: boolean) => boolean
 
 export interface SlashHandlerContext {

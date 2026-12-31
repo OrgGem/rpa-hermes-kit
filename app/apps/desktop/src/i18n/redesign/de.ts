@@ -7,19 +7,6 @@ export const deRedesign: RedesignOverlay = {
       'Dieser Posteingang zeigt Ergebnisse, die die Routinen hierher senden. Die Zustellungseinstellungen und letzten Läufe einer Routine finden Sie unter Routinen.',
     newResultsTitle: (count: number) => `${count} neue Routine-Ergebnisse`
   },
-  sharedMetrics: {
-    collectedReliability:
-      'App-Zustand: Abstürze, Start- und Antwortgeschwindigkeit, Updates, Messaging-Verbindungen, wie viele Maschinen welcher Art du verbindest, wie sie sich anmelden und starten und ob die Verbindung klappt',
-    collectedMilestones:
-      'Einrichtung: welche Schritte abgeschlossen sind, Anbieterverbindungen, wie viele Skills, Plugins und Routinen',
-    sending:
-      'Wenn Sie teilen, sendet Hermes Statistiken einmal täglich mit einer zufälligen ID für diesen Agenten an Nous. Abgesehen von einem einmaligen Hinweis, dass Hermes installiert wurde, werden Statistiken von vor Ihrer Zustimmung nie gesendet. Sie können das jederzeit in den Einstellungen ändern.',
-    sendDesc:
-      'Nur Zählwerte, einmal täglich mit einer zufälligen ID für diesen Agenten gesendet. Niemals Ihre Nachrichten, Dateien, Pfade oder Fehlertexte.',
-    consentBody:
-      'Hermes kann zählen, wie Sie es nutzen: Chatdauer, welche Modelle und Tools laufen und wann etwas fehlschlägt. Ihre Nachrichten, Dateien, Pfade oder Fehlertexte werden nie aufgezeichnet.',
-    collectedActivity: 'Chats: Dauer, Ergebnis, Fehlertyp, aktive Zeit pro Tag'
-  },
   connectorsPage: {
     dialog: {
       disconnectBody:
@@ -118,10 +105,6 @@ export const deRedesign: RedesignOverlay = {
       titleSet: (title, queued) => `Chat-Titel gesetzt: ${title}${queued ? ' (wartet auf den Start des Chats)' : ''}`,
       titleCleared: 'Chat-Titel entfernt.'
     }
-  },
-  sendDiagnostics: {
-    privacyNotice:
-      'Damit laden Sie ein Debug-Paket in den internen Nous-Speicher hoch (kein öffentliches Paste). Es enthält Systeminfos (Betriebssystem, Versionen, Provider, welche API-Keys konfiguriert sind – niemals die Keys selbst) sowie vollständige Logs des Agenten, des Hermes-Dienstes und der Desktop-App (bis zu 512 KB je Datei), die sehr wahrscheinlich Gesprächsinhalte, Tool-Ausgaben und Dateipfade enthalten. Geheimnisse werden vor dem Upload geschwärzt. Das Paket ist nur für Nous-Mitarbeitende und freigeschaltete Discord-Moderatoren einsehbar und wird nach 14 Tagen automatisch gelöscht.'
   },
   keybinds: {
     categories: {

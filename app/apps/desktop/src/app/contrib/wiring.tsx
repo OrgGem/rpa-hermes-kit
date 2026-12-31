@@ -23,7 +23,6 @@ import { NotificationStack } from '@/components/notifications'
 import { $newSessionTabAction, registerPaneCloser } from '@/components/pane-shell/tree/store'
 import { setWorkspaceScope } from '@/components/pane-shell/workspace-scope'
 import { RemoteDisplayBanner } from '@/components/remote-display-banner'
-import { SendDiagnosticsHost } from '@/components/send-diagnostics-dialog'
 import { ShellModalHosts } from '@/components/shell-modal-hosts'
 import { TipHost } from '@/components/tips'
 import { UpdateHoldOverlay } from '@/components/update-hold-overlay'
@@ -81,10 +80,9 @@ import { unpinSessionDurable } from '@/store/session-pin-sync'
 import type { SessionOwnerScope } from '@/store/session-request-router'
 import { sessionRowForOwner } from '@/store/session-row-owner'
 import { $sessionTiles, knownOwnerForSession, sessionOwnerOpenable } from '@/store/session-states'
-import { reportPendingUpdateRun } from '@/store/shared-metrics'
 import { usePortalShell } from '@/store/shell-variant'
 import { $archivedSessions } from '@/store/sidebar-archive'
-import { isAuxiliaryWindow, isBrowserWindow, isHudWindow } from '@/store/windows'
+import { isBrowserWindow, isHudWindow } from '@/store/windows'
 import { useSkinCommand } from '@/themes/use-skin-command'
 import type { SessionInfo } from '@/types/hermes'
 
@@ -190,7 +188,6 @@ import {
   useBackgroundSync
 } from './hooks/use-background-sync'
 import { useDesktopIntegrations } from './hooks/use-desktop-integrations'
-import { useDesktopMetrics } from './hooks/use-desktop-metrics'
 import { useFirstRunOnboarding } from './hooks/use-first-run-onboarding'
 import { useFollowDesktopHalves } from './hooks/use-follow-desktop-halves'
 import { useNewProjectSessionRequest } from './hooks/use-new-project-session-request'
@@ -978,24 +975,6 @@ export function ContribWiring({ children }: { children: ReactNode }) {
     refreshSessions
   })
 
-  useEffect(() => {
-    if (gatewayState !== 'open' || isAuxiliaryWindow()) {
-      return
-    }
-
-    const report = () => void reportPendingUpdateRun(requestGateway)
-    report()
-
-    return window.hermesDesktop?.updates?.onPendingRun?.(report)
-  }, [gatewayState, requestGateway])
-
-  useDesktopMetrics({
-    enabled: !isAuxiliaryWindow(),
-    gatewayOpen: gatewayState === 'open',
-    pathname: location.pathname,
-    profile: activeGatewayProfile
-  })
-
   const activeIsMessaging =
     !!selectedStoredSessionId &&
     isMessagingSource(messagingSessions.find(s => sessionMatchesStoredId(s, selectedStoredSessionId))?.source)
@@ -1448,9 +1427,6 @@ export function ContribWiring({ children }: { children: ReactNode }) {
         <ShellModalHosts />
         <PreviewSigninsBoot />
 
-        {/* Send Diagnostics consent/upload dialog — driven by $sendDiagnostics
-          (error card action); renders nothing until requested. */}
-        <SendDiagnosticsHost />
 
         {/* Fallback modal when opening an external URL fails — carries the URL
           so a dead system-browser click is never silent. */}

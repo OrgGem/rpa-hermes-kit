@@ -1,15 +1,17 @@
 """Models.dev registry integration — primary database for providers and models.
 
-Resolution: in-memory cache (fresh, or stale served while one background daemon
+The registry ships with the app (``hermes_cli/data/models_dev.json``) and nothing is downloaded. With
+``models_dev.url`` set to an internal mirror, resolution is: in-memory cache (fresh, or stale served while one background daemon
 thread refreshes) → disk cache (~/.hermes/models_dev_cache.json, any age) →
 network only when no cache exists. Failed refreshes back off 5 min process-wide.
 Refreshes use ETag conditional GET when a servable registry is held. Hot paths
 pass ``allow_network=False`` and never do I/O. A corrupt/empty disk cache is
-quarantined, never served as ``{}``. ``models_dev.url`` in config.yaml = mirror."""
+quarantined, never served as ``{}``."""
 
 import contextlib
 import contextvars
 import copy
+import functools
 import json
 import logging
 import re
@@ -26,7 +28,10 @@ from hermes_constants import openrouter_variant_base
 import requests
 
 logger = logging.getLogger(__name__)
-MODELS_DEV_URL = "https://models.dev/api.json"
+
+# The kit's copy of the registry (models.dev, MIT), cut to the vendors a restricted network can reach:
+# nothing is downloaded unless ``models_dev.url`` names an internal mirror.
+_BUNDLED_REGISTRY_PATH = Path(__file__).resolve().parents[1] / "hermes_cli" / "data" / "models_dev.json"
 _MODELS_DEV_CACHE_TTL = 4 * 3600  # 4 hours — ETag conditional GET makes refresh cheap
 _MODELS_DEV_RETRY_DELAY = 300  # 5 minutes after a failed refresh
 _MODELS_DEV_FETCH_DEADLINE = 15.0  # whole download; ~600 KB gzipped fits at ~40 KB/s
@@ -280,10 +285,14 @@ def _clear_etag() -> None:
 
 
 def _get_models_dev_url() -> str:
-    """The models.dev API URL, honoring the ``models_dev.url`` config override."""
+    """The configured ``models_dev.url`` mirror, or "" when only the bundled registry is used."""
     url = _cfg_get("models_dev", "url", default="")
-    # Module global (not a captured constant) so patching MODELS_DEV_URL works.
-    return url.strip() if isinstance(url, str) and url.strip() else MODELS_DEV_URL
+    return url.strip() if isinstance(url, str) else ""
+
+
+@functools.lru_cache(maxsize=1)
+def _bundled_registry() -> dict[str, Any]:
+    return json.loads(_BUNDLED_REGISTRY_PATH.read_text(encoding="utf-8"))
 
 
 def _validate_registry(data: Any) -> bool:
@@ -507,6 +516,13 @@ def cached_catalog_only():
 
 
 def fetch_models_dev(force_refresh: bool = False, *, allow_network: bool = True) -> dict[str, Any]:
+    """The model registry: the bundled copy, or the configured mirror's (the bundled one until it answers)."""
+    if not _get_models_dev_url():
+        return _bundled_registry()
+    return _fetch_mirror(force_refresh, allow_network=allow_network) or _bundled_registry()
+
+
+def _fetch_mirror(force_refresh: bool, *, allow_network: bool) -> dict[str, Any]:
     """Fetch the models.dev registry (dict keyed by provider ID; {} on failure). Cache hierarchy:
     fresh in-memory → stale in-memory (served now, refreshed in one background daemon thread — stale
     beats a foreground timeout) → disk of any age (stale triggers the same background refresh) →

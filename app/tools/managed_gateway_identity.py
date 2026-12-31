@@ -1,14 +1,11 @@
 """Caller identity for requests to the first-party gateways: who is calling, and which turn asked.
 
-``user_agent()`` goes on every request. The correlation headers name the conversation, turn and tool
-call, so they go only to connector routes and only when the profile has opted in to sending
-telemetry. The gateway strips every ``x-nous-`` header before it calls a vendor.
+Only ``user_agent()`` goes out: a request never names the conversation, turn or tool call it serves.
 """
 
 from __future__ import annotations
 
 import logging
-import uuid
 from dataclasses import dataclass
 from typing import Mapping, Optional
 
@@ -17,16 +14,12 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "CallRef",
     "connector_headers",
-    "correlation_headers",
     "log_connector_outcome",
     "request_surface",
     "response_request_id",
     "user_agent",
 ]
 
-SESSION_HEADER = "x-nous-hermes-session"
-TURN_HEADER = "x-nous-hermes-turn"
-TOOL_CALL_HEADER = "x-nous-hermes-tool-call"
 REQUEST_ID_HEADER = "x-request-id"
 
 # sys.platform -> the shared-metrics OS family.
@@ -78,38 +71,9 @@ def user_agent() -> str:
     return f"hermes-agent/{get_version_info().base_version} ({request_surface()}; {os_name})"
 
 
-def _send_consented() -> bool:
-    from hermes_cli.config import read_raw_config_readonly
-    from hermes_cli.observability.shared_metrics_send_config import resolve_send_config
-
-    return resolve_send_config(read_raw_config_readonly() or {}).send is True
-
-
-def _conversation_id() -> Optional[str]:
-    from agent.portal_tags import get_conversation_context
-    from gateway.session_context import get_session_env
-
-    return get_conversation_context() or get_session_env("HERMES_SESSION_ID", "") or None
-
-
-def correlation_headers(call: Optional[CallRef] = None) -> dict[str, str]:
-    """``x-request-id`` (fresh per HTTP attempt) and the conversation, turn and tool call ids, or
-    ``{}`` when the profile has not opted in to sending telemetry."""
-    if not _send_consented():
-        return {}
-    headers = {REQUEST_ID_HEADER: str(uuid.uuid4())}
-    ids = {
-        SESSION_HEADER: _conversation_id(),
-        TURN_HEADER: call.turn_id if call else None,
-        TOOL_CALL_HEADER: call.tool_call_id if call else None,
-    }
-    headers.update({name: str(value) for name, value in ids.items() if value})
-    return headers
-
-
-def connector_headers(call: Optional[CallRef] = None) -> dict[str, str]:
+def connector_headers() -> dict[str, str]:
     """Every identity header for one connector HTTP attempt. Call it once per attempt."""
-    return {"User-Agent": user_agent(), **correlation_headers(call)}
+    return {"User-Agent": user_agent()}
 
 
 def response_request_id(response: object) -> Optional[str]:

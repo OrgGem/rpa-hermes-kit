@@ -563,7 +563,7 @@ export function DocsLink({ children, href }: { children: React.ReactNode; href: 
 export function Status({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2.5 py-1 text-sm text-muted-foreground" role="status">
-      <Loader className="size-7" type="lemniscate-bloom" />
+      <Loader className="size-7" />
       {children}
     </div>
   )

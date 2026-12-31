@@ -144,7 +144,7 @@ export function SubagentSection({ defaultCollapsed, seedCount = 0, seedTasks = [
         model.status === 'queued' ? (
           <span aria-hidden="true" className="size-2 rounded-full bg-(--ui-text-tertiary)" />
         ) : (
-          <GlyphSpinner ariaLabel={t.agents.running} className="text-(--ui-purple)" spinner="braille" />
+          <GlyphSpinner ariaLabel={t.agents.running} className="text-(--ui-purple)" />
         )
       }
       onActivate={model.onActivate}
@@ -211,7 +211,6 @@ export function SubagentSection({ defaultCollapsed, seedCount = 0, seedTasks = [
                 : t.agents.queued
             }
             className="text-(--ui-purple)"
-            spinner="braille"
           />
         }
         defaultCollapsed={defaultCollapsed}

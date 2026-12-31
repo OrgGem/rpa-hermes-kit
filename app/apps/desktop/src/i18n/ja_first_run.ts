@@ -18,8 +18,7 @@ export const jaFirstRun: FirstRunCopy = {
     skip: 'セットアップをスキップ',
     back: '戻る',
     check: '準備状況を確認',
-    checking: '確認中…',
-    privacy: '使用状況の指標の共有は任意です。'
+    checking: '確認中…'
   },
   beats: {
     name: '名前',

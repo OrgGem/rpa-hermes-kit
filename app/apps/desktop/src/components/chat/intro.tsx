@@ -1,13 +1,10 @@
-import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
 import { BrandMark } from '@/components/brand-mark'
 import { useI18n } from '@/i18n'
 import { capitalize, normalize } from '@/lib/text'
-import { $brandLogo } from '@/store/branding'
 
 import introCopyJsonl from './intro-copy.jsonl?raw'
-import { Wing } from './wing'
 
 type IntroCopy = {
   headline: string
@@ -162,7 +159,6 @@ function resolveCopy(personality?: string, seed?: number): IntroCopy {
 export function Intro({ personality, seed }: IntroProps) {
   const [mountSeed] = useState(() => Math.floor(Math.random() * 100000))
   const { t } = useI18n()
-  const logo = useStore($brandLogo)
   const rotationSeed = mountSeed + (seed ?? 0)
   const copy = resolveCopy(personality, rotationSeed)
   const key = normalizeKey(personality)
@@ -178,7 +174,7 @@ export function Intro({ personality, seed }: IntroProps) {
       data-slot="aui_intro"
     >
       <div className="w-full min-w-0">
-        {logo ? <BrandMark className="mb-3 size-32" /> : logo === null && <Wing className="mb-3" />}
+        <BrandMark className="mb-4 size-18" />
 
         <p className="m-0 text-center leading-normal tracking-tight">{body}</p>
       </div>

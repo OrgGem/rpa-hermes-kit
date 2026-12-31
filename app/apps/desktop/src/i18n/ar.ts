@@ -154,12 +154,10 @@ export const arOverrides = {
       signInFailed: 'تعذّر الاتصال. انقر لإعادة المحاولة'
     }
   },
-  sharedMetrics: arCommon.sharedMetrics,
   inbox: arInbox,
   firstRun: arFirstRun,
   externalOpenFailed: arChrome.externalOpenFailed,
   sessionImport: arConnectors.sessionImport,
-  sendDiagnostics: arDiagnostics.sendDiagnostics,
   common: arCommon.common,
   fileMenu: arChrome.fileMenu,
   boot: arBoot.boot,

@@ -614,7 +614,6 @@
   font-weight: var(--portal-weight-semibold);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

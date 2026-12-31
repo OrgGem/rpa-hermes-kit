@@ -9,40 +9,40 @@
   /* The mobile app card's QR tile: the tray's one white square. */
   --portal-radius-tray-qr: 8px;
   /* Chips, counts, segments, tags (877:4186). */
-  --portal-radius-chip: 2px;
+  --portal-radius-chip: 6px;
   /* Buttons, inputs, selects, checkboxes, keycaps, chrome buttons, page-panel rows (1036:7409). */
-  --portal-radius-control: 3px;
+  --portal-radius-control: 7px;
   /* Cards, tables, banners, menus (1036:7576, 878:6044). */
-  --portal-radius-card: 4px;
+  --portal-radius-card: 10px;
   /* Media cards and the collections they sit beside (Library 1163:18113: 12px; its table draws 15,
      held to the card's step). */
   --portal-radius-tile: 12px;
   /* Messaging platform drawer cards and banners (HADESK-528, Foundations 06: 10px). */
-  --portal-radius-sheet-card: 0.625rem;
+  --portal-radius-sheet-card: 0.75rem;
   /* Chat content (bubble, tool row, code card) and chat-sidebar rows (491:40655, 147:7470). */
-  --portal-radius-surface: 6px;
+  --portal-radius-surface: 10px;
   /* Popovers, dialogs, choice tiles (616:1685). */
-  --portal-radius-floating: 8px;
+  --portal-radius-floating: 12px;
   /* The outer top corner of panels, the stage and the composer (906:19804). */
-  --portal-radius-panel: 9px;
+  --portal-radius-panel: 12px;
   /* The redesigned composer's one rounded rectangle (HADESK-378). */
-  --portal-radius-composer: 0.75rem;
+  --portal-radius-composer: 1rem;
   /* Chat in-transcript connector and catalog-install cards (HADESK-1188): the quiet 16px surface
      the card's rows sit on; the rows carry the dividers, not the card. */
   --portal-radius-connector-card: 1rem;
   /* The composer's 36px icon buttons — plus, mic, ×, ■, Mute, … (HADESK-378, Yuna's 10px). */
-  --portal-radius-composer-control: 0.625rem;
+  --portal-radius-composer-control: 0.75rem;
   /* The workspace frame: the one card the chat sidebar and the stage (or a page's nav and body) sit
      in, inset from the window (Content 16292:14463). Global Settings' cards round the same
      (Card 16292:16456). */
-  --portal-radius-frame: 15px;
+  --portal-radius-frame: 12px;
   --portal-radius-settings-card: var(--portal-radius-frame);
   /* The Settings column's Agent settings card (16292:16428). */
-  --portal-radius-settings-link: 9px;
+  --portal-radius-settings-link: 10px;
   /* The Settings column's rows and its search tile (18563:12472, 18563:12431). */
-  --portal-radius-settings-nav-row: 9px;
-  --portal-radius-settings-search: var(--portal-radius-surface);
-  --portal-shadow-settings-link: 0 1px 4px var(--portal-raw-shadow-20);
+  --portal-radius-settings-nav-row: 8px;
+  --portal-radius-settings-search: 8px;
+  --portal-shadow-settings-link: none;
   /* Switch tracks, swatches, dots. */
   --portal-radius-round: 999px;
 
@@ -58,19 +58,19 @@
   --portal-opacity-disabled: 0.4;
 
   /* Menus, popovers, dialogs (878:6044): one soft drop shadow. */
-  --portal-shadow-floating: 0 8px 24px var(--portal-raw-shadow-50);
+  --portal-shadow-floating: 0 0 0 0.5px var(--portal-raw-shadow-50), 0 12px 36px var(--portal-raw-shadow-50);
   /* The composer card casts none (msg 16292:15670). */
-  --portal-shadow-composer: none;
+  --portal-shadow-composer: 0 0 0 0.5px var(--portal-raw-shadow-8), 0 2px 10px var(--portal-raw-shadow-4);
   /* The workspace frame lifted off the artwork (16292:14463): a soft shadow up and around it. */
-  --portal-shadow-workspace: 0 -4px 30px var(--portal-raw-shadow-20);
+  --portal-shadow-workspace: none;
   /* ...and its inner highlight along the top (inner shadow, 16292:14463): white .05, 1px down, 2px soft. */
-  --portal-shadow-workspace-highlight: inset 0 1px 2px var(--portal-raw-highlight-5);
+  --portal-shadow-workspace-highlight: none;
 }
 
 /* Light has no Figma frame: a lighter, two-step shadow keeps floating surfaces off #f2f2f2 pages. */
 :root[data-shell='portal']:not(.dark) {
-  --portal-shadow-floating: 0 1px 2px var(--portal-raw-shadow-4), 0 8px 24px var(--portal-raw-shadow-8);
+  --portal-shadow-floating: 0 0 0 0.5px var(--portal-raw-shadow-8), 0 12px 32px var(--portal-raw-shadow-20);
   /* Light's frame shadow falls below it (16292:23801). */
-  --portal-shadow-workspace: 0 8px 12px var(--portal-raw-shadow-navy-10);
+  --portal-shadow-workspace: 0 0 0 0.5px var(--portal-raw-shadow-8), 0 1px 3px var(--portal-raw-shadow-4);
   --portal-shadow-workspace-highlight: none;
 }

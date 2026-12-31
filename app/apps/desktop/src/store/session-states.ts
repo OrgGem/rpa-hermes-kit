@@ -48,7 +48,6 @@ import { migrateComposerReasoningForProfile } from './composer-reasoning-effort'
 import { composerSpeed } from './composer-speed'
 import { dropStatusDrawersForProfile, migrateStatusDrawersForProfile } from './composer-status-drawer'
 import { registryConnectionKind } from './connection-registry-state'
-import { dropDesktopMetricsForProfile, migrateDesktopMetricsForProfile } from './desktop-metrics'
 import { clearDurableStatusState } from './durable-status-holds'
 import { dialedGatewayModeFor } from './gateway'
 import { primaryConnectionForProfile } from './gateway-shared-route'
@@ -2447,7 +2446,6 @@ export function dropTilesForProfile(
   }
   dropAgentSidebarPreferences(droppedOwner)
   dropPortalAgentProjects(droppedOwner)
-  dropDesktopMetricsForProfile(name, (route ? routeConnection : ambientConnection) || LOCAL_CONNECTION_ID)
 
   const ownerMatches = (owner: SessionProfileRoute | undefined): boolean => {
     if (!owner) {
@@ -2527,10 +2525,6 @@ export async function migrateTilesForProfile(oldProfile: string, newProfile: str
   if (!from || !to || from === to) {
     return
   }
-
-  // Drain queued metric publications before changing local ownership. Keep all UI migrations
-  // below contiguous, so waiting for a frozen peer's coordinator cannot expose a half-rename.
-  await migrateDesktopMetricsForProfile(from, to)
 
   const renamed = <T extends StoredTile>(tile: T): T => ({
     ...tile,

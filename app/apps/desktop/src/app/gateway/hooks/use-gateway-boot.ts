@@ -14,7 +14,6 @@ import { useEffect, useRef, useState } from 'react'
 
 import { canonicalOwnerProfile } from '@/api/canonical-protocol'
 import { createGatewayEventDedupe } from '@/app/gateway/gateway-event-dedupe'
-import { reportStartupLatency } from '@/app/gateway/report-startup-latency'
 import { routeSessionId, routeSessionOwnerFromHash } from '@/app/routes'
 import { shouldApplyPostBootProgressError } from '@/components/boot-failure-reauth'
 import type { DesktopBootProgress, HermesConnection, HermesWindowState } from '@/global'
@@ -48,7 +47,6 @@ import { clearRecentPagesForConnection } from '@/store/browser-recents'
 import { resetBackgroundPollingGuard } from '@/store/composer-status'
 import { warnIfBackendNeedsAttention } from '@/store/config-issues-warning'
 import { primaryWireSource, recordConnectionWire } from '@/store/connection-wire'
-import { noteBackendDrop, noteBackendExited } from '@/store/desktop-metrics'
 import {
   $gateway,
   activeGateway,
@@ -1271,11 +1269,6 @@ export function useGatewayBoot({
           resetReconnectBackoff()
         }
 
-        // The connected→disconnected edge after a healthy boot, not a switch or our own manual close.
-        if (openedAt !== null && bootCompleted && !$gatewaySwitching.get() && ownCloseReason !== 'manual') {
-          noteBackendDrop(ownCloseReason === 'timeout' ? 'timeout' : null)
-        }
-
         reconnectGate.noteLost(openedAt !== null && ownCloseReason === null ? gateway.lastSocketClose?.code : undefined)
         ownCloseReason = null
         openedAt = null
@@ -1596,8 +1589,6 @@ export function useGatewayBoot({
         return
       }
 
-      noteBackendExited()
-
       // While the boot overlay is up it already shows the failure with its own
       // Retry, and the reconnect handler below is a no-op before boot completes
       // — a toast whose button does nothing would only mislead. Fail the
@@ -1774,8 +1765,6 @@ export function useGatewayBoot({
 
         stage = 'connected'
         initialDialCompleted = true
-
-        void reportStartupLatency(desktop, (method, params) => gateway.request(method, params))
 
         await adopted // before the cwd seed
 

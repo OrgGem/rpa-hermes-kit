@@ -5,14 +5,14 @@ import { AgentOrb } from './agent-orb'
 interface FigmaAgentIconProps {
   color?: string | null
   className?: string
-  /** Optional agent/profile name so the orb resolves its artwork, invert flag, and mask color. */
+  /** Optional agent/profile name so the orb resolves its symbol and colour. */
   profile?: string | null
   /** Edge in px for an orb off the 20px default. */
   size?: number
   variant?: 'solid' | 'subtle' | 'outline'
 }
 
-/** Redesign agent mark: circular cyanotype artwork orb for agent identities; line robot glyph for outline menu icons. */
+/** Redesign agent mark: the round avatar for agent identities; line robot glyph for outline menu icons. */
 export function FigmaAgentIcon({ color, className, profile, size, variant = 'solid' }: FigmaAgentIconProps) {
   if (variant === 'outline') {
     const tileColor = color || 'var(--portal-surface-brand)'

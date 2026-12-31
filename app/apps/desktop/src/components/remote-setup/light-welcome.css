@@ -12,11 +12,6 @@
   max-inline-size: 51.5rem;
 }
 
-.light-setup-remote .light-setup-card {
-  inline-size: min(43rem, 100%);
-  padding: 2rem clamp(1.25rem, 6vw, 3.25rem);
-}
-
 .light-setup-title {
   font-family: var(--portal-font-display, var(--dt-font-sans));
   font-size: min(var(--portal-type-display-xl-size, 2.5rem), 8vw);
@@ -31,14 +26,6 @@
   background-color: var(--portal-surface-canvas);
   background-blend-mode: normal, normal, var(--artwork-blend);
   color: var(--portal-text-primary);
-}
-
-:root.dark[data-shell='portal']:not([data-custom-skin]) .light-setup {
-  --light-setup-veil: color-mix(in srgb, var(--portal-surface-elevated) 88%, transparent);
-  background:
-    linear-gradient(var(--light-setup-veil)),
-    var(--artwork-panel-noise),
-    url('../../assets/artwork-throne.avif') center 41% / cover no-repeat var(--portal-surface-canvas);
 }
 
 :root[data-shell='portal'] .light-setup [data-variant][data-size] {
@@ -114,12 +101,6 @@
 
 :root[data-shell='portal'] .light-setup-remote {
   box-shadow: inset 0 0 0 100vmax var(--portal-surface-scrim);
-}
-
-:root.dark[data-shell='portal']:not([data-custom-skin]) .light-setup-remote .light-setup-card {
-  background:
-    url('../../assets/light-setup-rider.avif') right top / min(66%, 28.5rem) auto no-repeat,
-    linear-gradient(160deg, var(--portal-surface-elevated), transparent 55%) var(--portal-surface-floating);
 }
 
 :root[data-shell='portal'] .light-setup-remote [data-slot='input'] {

@@ -1,101 +1,88 @@
-// The redesign draws agents as cyanotype artwork orbs tinted with Figma's eight theme color masks
-// (Artwork 17032:1351 / 17032:1384), instead of the classic hashed hues. A profile's colour (its
-// pick or its hash from profile-color.ts, which classic keeps using) snaps to the nearest theme
-// mask by hue. Each mask carries both its luminous Figma hex (dark mode) and a high-contrast shade
-// for light mode and swatches (HADESK-233), backed by CSS tokens in tokens/color.css.
+// The colours the redesign gives agents, instead of the classic hashed hues. A profile's colour (its
+// pick or its hash from profile-color.ts, which classic keeps using) snaps to the nearest one by hue.
 
 export type PortalAgentMaskId = 'blue' | 'violet' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'cyan'
 
 export interface PortalAgentSwatch {
   id: PortalAgentMaskId
   label: string
-  /** Figma 17032:1351 theme mask hex (used on dark surfaces). */
+  /** The colour's hex, which is what a pick stores. */
   hue: string
-  /** High-contrast shade for light surfaces and accessible swatches (HADESK-233). */
-  solid: string
-  /** Mode-aware CSS custom property (`--portal-orb-mask-*`) resolving dark/light automatically. */
+  /** Its CSS custom property (`--portal-orb-mask-*`). */
   token: string
 }
 
 const MASKS: readonly { at: number; swatch: PortalAgentSwatch }[] = [
   {
-    at: 240,
+    at: 215,
     swatch: {
-      hue: '#0000f2',
+      hue: '#0a84ff',
       id: 'blue',
       label: 'Blue',
-      solid: '#0000f2',
-      token: 'var(--portal-orb-mask-blue, #0000f2)'
+      token: 'var(--portal-orb-mask-blue, #0a84ff)'
     }
   },
   {
-    at: 263,
+    at: 280,
     swatch: {
-      hue: '#6d28d9',
+      hue: '#af52de',
       id: 'violet',
       label: 'Violet',
-      solid: '#6d28d9',
-      token: 'var(--portal-orb-mask-violet, #6d28d9)'
+      token: 'var(--portal-orb-mask-violet, #af52de)'
     }
   },
   {
-    at: 337,
+    at: 345,
     swatch: {
-      hue: '#b0124f',
+      hue: '#ff2d55',
       id: 'pink',
       label: 'Pink',
-      solid: '#b0124f',
-      token: 'var(--portal-orb-mask-pink, #b0124f)'
+      token: 'var(--portal-orb-mask-pink, #ff2d55)'
     }
   },
   {
-    at: 0,
+    at: 3,
     swatch: {
-      hue: '#c40d0d',
+      hue: '#ff3b30',
       id: 'red',
       label: 'Red',
-      solid: '#c40d0d',
-      token: 'var(--portal-orb-mask-red, #c40d0d)'
+      token: 'var(--portal-orb-mask-red, #ff3b30)'
     }
   },
   {
-    at: 23,
+    at: 33,
     swatch: {
-      hue: '#a33f00',
+      hue: '#ff9500',
       id: 'orange',
       label: 'Orange',
-      solid: '#a33f00',
-      token: 'var(--portal-orb-mask-orange, #a33f00)'
+      token: 'var(--portal-orb-mask-orange, #ff9500)'
     }
   },
   {
-    at: 60,
+    at: 50,
     swatch: {
-      hue: '#f2f200',
+      hue: '#eab000',
       id: 'yellow',
       label: 'Yellow',
-      solid: '#9e7400',
-      token: 'var(--portal-orb-mask-yellow, #9e7400)'
+      token: 'var(--portal-orb-mask-yellow, #eab000)'
     }
   },
   {
-    at: 150,
+    at: 135,
     swatch: {
-      hue: '#00f279',
+      hue: '#34c759',
       id: 'green',
       label: 'Green',
-      solid: '#007a3d',
-      token: 'var(--portal-orb-mask-green, #007a3d)'
+      token: 'var(--portal-orb-mask-green, #34c759)'
     }
   },
   {
-    at: 180,
+    at: 190,
     swatch: {
-      hue: '#00f2f2',
+      hue: '#32ade6',
       id: 'cyan',
       label: 'Cyan',
-      solid: '#00696b',
-      token: 'var(--portal-orb-mask-cyan, #00696b)'
+      token: 'var(--portal-orb-mask-cyan, #32ade6)'
     }
   }
 ]
@@ -103,10 +90,10 @@ const MASKS: readonly { at: number; swatch: PortalAgentSwatch }[] = [
 /** The default agent, and any colour without a readable hue: the brand blue mask. */
 const BRAND = MASKS[0]!.swatch
 
-/** All eight Figma theme color masks in Figma's exact order (17032:1351). */
+/** All eight colours, in picker order. */
 export const PORTAL_AGENT_MASKS: readonly PortalAgentSwatch[] = MASKS.map(entry => entry.swatch)
 
-/** The eight mask hexes in Figma's order (blue first). */
+/** The eight hexes, blue first. */
 export const PORTAL_AGENT_HUES: readonly string[] = PORTAL_AGENT_MASKS.map(swatch => swatch.hue)
 
 export function portalAgentMaskById(id: null | string | undefined): PortalAgentSwatch | null {
@@ -157,7 +144,7 @@ export function portalAgentSwatch(color: null | string | undefined): PortalAgent
 
   const trimmed = color.trim().toLowerCase()
   const exact = PORTAL_AGENT_MASKS.find(
-    swatch => swatch.id === trimmed || swatch.hue === trimmed || swatch.solid === trimmed
+    swatch => swatch.id === trimmed || swatch.hue === trimmed
   )
 
   if (exact) {

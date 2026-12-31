@@ -29,7 +29,6 @@ import { PortalVoiceStrip, useAgentName } from './portal-voice-strip'
 import type { PortalComposerProps } from './types'
 import { usePortalAnnouncements } from './use-portal-announcements'
 import { usePortalComposerExpanded } from './use-portal-composer-grown'
-import { usePortalVoiceMetrics } from './use-portal-voice-metrics'
 
 /** Dictation's words while it streams, then a spinner + "Transcribing" until the final transcript
  *  lands in the draft. The status region stays mounted so screen readers hear it appear. */
@@ -184,7 +183,6 @@ export function PortalComposer(props: PortalComposerProps) {
     }
   }, [attachments.length, busy, conversation.active, dictating])
 
-  usePortalVoiceMetrics({ autoSpeak })
 
   usePortalAnnouncements({
     announce,

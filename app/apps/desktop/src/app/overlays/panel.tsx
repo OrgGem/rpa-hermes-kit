@@ -382,7 +382,7 @@ export function PanelSectionLabel({ children, className }: { children: ReactNode
   return (
     <div
       className={cn(
-        'panel-section-label text-[0.6rem] font-medium uppercase tracking-wider text-muted-foreground/50',
+        'panel-section-label text-[0.6rem] font-medium r text-muted-foreground/50',
         className
       )}
     >

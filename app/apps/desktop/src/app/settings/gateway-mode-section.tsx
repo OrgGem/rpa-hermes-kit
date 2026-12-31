@@ -41,8 +41,7 @@ function ModeHint({ hint }: { hint: string }) {
 function ModeCard({ active, description, disabled, hint, icon: Icon, mode, onSelect, title }: ModeCardProps) {
   const redesign = usePortalShell()
 
-  // Redesign (18563:12326): the mode's own artwork across the card's top, then title and description;
-  // the chosen mode is ringed in the brand colour.
+  // Redesign: an icon tile, then title and description; the chosen mode is ringed in the brand colour.
   if (redesign) {
     return (
       <button
@@ -53,7 +52,9 @@ function ModeCard({ active, description, disabled, hint, icon: Icon, mode, onSel
         onClick={onSelect}
         type="button"
       >
-        <span aria-hidden className="gateway-mode-card-art" />
+        <span aria-hidden className="gateway-mode-card-icon">
+          <Icon className="size-5" />
+        </span>
         <span className="gateway-mode-card-title">
           {title}
           {hint ? <ModeHint hint={hint} /> : null}

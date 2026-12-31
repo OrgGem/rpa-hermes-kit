@@ -48,7 +48,6 @@ import type { PromptCacheCopy } from './types_prompt_cache'
 import type { ReviewContextCopy } from './types_review_context'
 import type { RightSidebarTranslations } from './types_right_sidebar'
 import type { SandboxCopy } from './types_sandbox'
-import type { SharedMetricsTranslations } from './types_shared_metrics'
 import type { ThemePickerCopy } from './types_theme_picker'
 import type { UninstallSectionTranslations } from './types_uninstall_section'
 import type { UpdateChannelCopy } from './types_update_channel'
@@ -117,8 +116,6 @@ interface ModeOptionCopy {
 
 export interface Translations extends NoticeTranslations, BillingTranslations {
   simplifiedAgents: SimplifiedAgentsCopy
-  /** Shared-metrics consent: first-run dialog + Settings › Safety toggles. */
-  sharedMetrics: SharedMetricsTranslations
   /** A profile a plugin runs in a sandbox: its planned start, restart and stop. */
   sandbox: SandboxCopy
   /** This computer's gateway login service: onboarding checkbox + Settings row. */
@@ -615,27 +612,6 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     }
   }
 
-  sendDiagnostics: {
-    title: string
-    privacyNotice: string
-    upload: string
-    uploading: string
-    cancel: string
-    close: string
-    copyLink: string
-    uploadIdFallback: (id: string) => string
-    doneTitle: string
-    doneDescription: string
-    failedTitle: string
-    failedHint: string
-    handoffLead: string
-    links: {
-      discord: string
-      github: string
-      portal: string
-    }
-  }
-
   titlebar: {
     hideSidebar: string
     showSidebar: string
@@ -944,8 +920,6 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
         window: string
         sidebar: string
       }
-      backdropTitle: string
-      backdropDesc: string
       edgeHoverRevealTitle: string
       edgeHoverRevealDesc: string
       composerAutopredictTitle: string
@@ -2454,16 +2428,8 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       backupDesc: string
       debugShare: string
       debugShareDesc: string
-      debugShareConfirm: string
-      debugShareConfirmDesc: string
-      debugShareSend: string
-      debugShareRunning: string
-      debugShareSent: string
-      debugShareSentDesc: string
-      debugShareViewLink: string
-      debugShareReference: string
+      debugShareDone: string
       debugShareFailed: string
-      debugShareBackendTooOld: string
       copyLink: string
       linkCopied: string
       copyId: string
@@ -4588,7 +4554,6 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       errorOpenLogs: string
       errorOpenLogsFailed: string
       errorOpenDesktopLogs: string
-      errorSendDiagnostics: string
       filesChanged: (count: number) => string
       reviewChanges: string
       readAloudFailed: string
@@ -4973,7 +4938,6 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     boundaryTitle: string
     boundaryDesc: string
     boundaryDetails: string
-    sendDiagnostics: string
     reloadWindow: string
     openLogs: string
   }

@@ -41,7 +41,6 @@ import { enPromptCache } from './en_prompt_cache'
 import { enReportExport } from './en_report_export'
 import { enReviewContext } from './en_review_context'
 import { enSandbox } from './en_sandbox'
-import { enSharedMetrics } from './en_shared_metrics'
 import { enThemePicker } from './en_theme_picker'
 import { enUninstallSection } from './en_uninstall_section'
 import { enUpdateChannel } from './en_update_channel'
@@ -55,7 +54,6 @@ export const en: Translations = {
   externalOpenFailed: enExternalOpenFailed,
   githubPrLink: enGithubPrLink,
   linearIssueLink: enLinearIssueLink,
-  sharedMetrics: enSharedMetrics,
   sandbox: enSandbox,
   gatewayAutostart: enGatewayAutostart,
   appTour: enAppTour,
@@ -570,30 +568,6 @@ export const en: Translations = {
   ...enNotices,
 
   ...enBilling,
-
-  sendDiagnostics: {
-    title: 'Send diagnostics to Nous',
-    privacyNotice:
-      'This uploads a debug bundle to Nous-internal storage (not a public paste). It includes system info (OS, versions, provider, which API keys are configured — never the keys themselves) and full agent, gateway, and desktop logs (up to 512 KB each), which likely contain conversation content, tool outputs, and file paths. Secrets are redacted before upload. The bundle is viewable only by Nous staff and allowlisted Discord moderators, and auto-deletes after 14 days.',
-    upload: 'Upload',
-    uploading: 'Uploading…',
-    cancel: 'Cancel',
-    close: 'Close',
-    copyLink: 'Copy link',
-    uploadIdFallback: id => `No view link returned — quote upload ID ${id} to support`,
-    doneTitle: 'Diagnostics sent',
-    doneDescription:
-      'Your bundle was uploaded privately. Share the link below in your support thread so the team can see your logs.',
-    failedTitle: 'Upload failed',
-    failedHint:
-      'You can also run `hermes debug share --nous` from a terminal, or `hermes debug share --local` to print the report without uploading.',
-    handoffLead: 'Pick up the discussion in:',
-    links: {
-      github: 'GitHub Issues',
-      portal: 'Nous Portal Support',
-      discord: 'Discord'
-    }
-  },
 
   titlebar: {
     hideSidebar: 'Hide sidebar',
@@ -1130,8 +1104,6 @@ export const en: Translations = {
         window: 'Whole window',
         sidebar: 'Sidebar only'
       },
-      backdropTitle: 'Chat Backdrop',
-      backdropDesc: 'The faint statue image behind the conversation.',
       edgeHoverRevealTitle: 'Reveal Hidden Sidebars on Edge Hover',
       edgeHoverRevealDesc: 'Pressing the pointer against a window edge slides in a hidden sidebar or files pane. Off keeps them closed until you use its toggle or shortcut.',
       composerAutopredictTitle: 'Composer autopredict',
@@ -2695,22 +2667,11 @@ export const en: Translations = {
       securityAuditDesc: 'Scan config and skills for risky settings',
       backup: 'Create backup',
       backupDesc: 'Zip config, memories, skills, and sessions',
-      debugShare: 'Debug share',
+      debugShare: 'Copy debug report',
       debugShareDesc:
-        'Send a debug bundle with full logs privately to the Nous team (not a public paste; auto-deletes after 14 days)',
-      debugShareConfirm: 'Send debug report privately to the Nous team?',
-      debugShareConfirmDesc:
-        'Uploads a debug bundle to Nous-internal storage, not a public paste. It includes system info (OS, Python and Hermes versions, provider, which API keys are configured, never the keys themselves) and the full agent, Hermes service and desktop logs (up to 512 KB each, plus update logs when present), which likely contain conversation content, tool outputs and file paths. Secrets are redacted before upload. Only Nous staff and allowlisted Discord moderators can view it, and it auto-deletes after 14 days.',
-      debugShareSend: 'Send to Nous',
-      debugShareRunning: 'Sending to Nous...',
-      debugShareSent: 'Sent privately to the Nous team',
-      debugShareSentDesc:
-        'Only Nous staff can open this link. Share it, or the reference ID, in your support thread. The bundle auto-deletes after 14 days.',
-      debugShareViewLink: 'Staff link',
-      debugShareReference: 'Reference ID',
-      debugShareFailed: 'Debug share failed',
-      debugShareBackendTooOld:
-        'Not sent: the Hermes this app is connected to is too old for private debug sharing. Update Hermes where it runs, then try again.',
+        'Collect versions, settings and recent logs, with secrets removed, and copy them. Nothing is sent.',
+      debugShareDone: 'Debug report copied',
+      debugShareFailed: 'Could not collect the debug report',
       copyLink: 'Copy link',
       linkCopied: 'Link copied',
       copyId: 'Copy ID',
@@ -2768,7 +2729,7 @@ export const en: Translations = {
       installedDetail: 'Enter its credentials to connect it.',
       installFailed: (name: string) => `Could not install ${name}`,
       lazyOff: 'Automatic plugin installs are off (security.allow_lazy_installs), so Hermes does not install it from here.',
-      runCommand: 'Install it from a terminal:',
+      runCommand: 'Install it from a terminal:'
     },
     search: 'Search messaging...',
     statusFilter: {
@@ -3801,7 +3762,7 @@ export const en: Translations = {
       '/usage': 'Show token usage and rate limits; `reset` redeems a banked Codex limit reset',
       '/platform': 'Pause, resume, or list a failing gateway platform',
       '/version': 'Show Hermes Agent version',
-      '/debug': 'Debug report (versions, config keys, error counts; no log text): shows the privacy notice; /debug upload shares links',
+      '/debug': 'Show the redacted debug report on this machine',
       '/model': 'Switch the model for this session'
     },
     hotkeyDescs: {
@@ -5086,7 +5047,6 @@ export const en: Translations = {
       errorOpenLogs: 'Open logs',
       errorOpenLogsFailed: 'Could not open the logs folder',
       errorOpenDesktopLogs: 'Open Desktop logs',
-      errorSendDiagnostics: 'Send diagnostics',
       filesChanged: count => (count === 1 ? '1 file changed' : `${count} files changed`),
       reviewChanges: 'Review',
       readAloudFailed: 'Read aloud failed',
@@ -5559,7 +5519,6 @@ export const en: Translations = {
     boundaryTitle: 'Something broke in the interface',
     boundaryDesc: 'The view hit an unexpected error. Your chats and settings are safe.',
     boundaryDetails: 'Details',
-    sendDiagnostics: 'Send diagnostics',
     reloadWindow: 'Reload window',
     openLogs: 'Open logs'
   },

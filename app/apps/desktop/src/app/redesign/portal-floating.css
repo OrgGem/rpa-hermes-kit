@@ -161,11 +161,10 @@
   font-weight: var(--portal-weight-regular);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 /* Portal model-picker headings (both label rows like Favorites/downloads/Options/Effort and
-   collapsible provider rows): original case, Mona Sans 13/16 Medium, quiet semantic ink. */
+   collapsible provider rows): original case, the text face 13/16 Medium, quiet semantic ink. */
 :root[data-shell='portal']
   :is([data-slot='dropdown-menu-label'], [data-slot='dropdown-menu-item'])[data-model-picker-heading] {
   min-height: 0;

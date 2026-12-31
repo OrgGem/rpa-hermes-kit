@@ -6,18 +6,6 @@ export const zhRedesign: RedesignOverlay = {
     emptyDesc: '此收件箱显示例行任务发送到这里的结果。可在“例行任务”中查看例行任务的投递设置和最近运行。',
     newResultsTitle: (count: number) => `${count} 条新的例行任务结果`
   },
-  sharedMetrics: {
-    collectedReliability:
-      '应用状况：崩溃、启动与回复速度、更新、消息平台连接、各类型连接的机器数量、它们的登录与启动方式以及连接是否成功',
-    collectedMilestones: '设置：完成了哪些步骤、提供商连接，以及技能、插件和例行任务的数量',
-    collectedUsage: '智能体质量：未成功的编辑、出错的工具调用、卡住的循环、每个任务的成本',
-    sending:
-      '如果你选择分享，Hermes 每天向 Nous 发送一次统计数据，并附带此智能体的随机 ID。除了一条 Hermes 已安装的一次性记录之外，你同意之前的统计数据永远不会被发送。你可以随时在设置中更改。',
-    sendDesc: '仅包含计数，每天发送一次，并附带此智能体的随机 ID。绝不包含你的消息、文件、路径或错误文本。',
-    consentBody:
-      'Hermes 可以统计你的使用情况：对话时长、运行了哪些模型和工具，以及何时出错。它绝不会记录你的消息、文件、路径或错误文本。',
-    collectedActivity: '对话：时长、结果、错误类型、每天的活跃时间'
-  },
   common: {
     bots: '智能体'
   },
@@ -88,11 +76,6 @@ export const zhRedesign: RedesignOverlay = {
       titleSet: (title, queued) => `已设置对话标题：${title}${queued ? '（对话开始后生效）' : ''}`,
       titleCleared: '已清除对话标题。'
     }
-  },
-  sendDiagnostics: {
-    privacyNotice:
-      '这会将调试包上传到 Nous 内部存储（并非公开粘贴板）。内容包括系统信息（操作系统、版本、服务商、已配置的 API 密钥种类 — 绝不包含密钥本身）以及完整的智能体、Hermes 服务和桌面端日志（每个最多 512 KB，很可能包含对话内容、工具输出与文件路径）。上传前会先脱敏。仅 Nous 员工与获准的 Discord 版主可查看，14 天后自动删除。',
-    doneDescription: '调试包已私密上传。在你的支持工单中分享以下链接，团队即可查看你的日志。'
   },
   keybinds: {
     categories: {
@@ -185,7 +168,6 @@ export const zhRedesign: RedesignOverlay = {
       tabStripDesc: '在分区上方显示标签。自动模式会在分区只有一个面板时隐藏标签，除非还开着其他对话或磁贴分区。',
       chatFontTitle: '对话字体',
       chatFontDesc: '为对话及应用界面选择已安装的字体，适合 OpenDyslexic 等易读字体；留空则使用主题字体。',
-      backdropTitle: '对话背景',
       textDirectionDesc:
         '设置对话消息和输入框的文字方向。“自动”根据每段的第一个字母判断；混合文本排列不对时，可手动选择方向。代码始终从左到右显示。',
       reactionsDesc: 'iMessage 风格的表情回应 — 你可以给消息添加回应，智能体也能回应你的消息。',

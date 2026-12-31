@@ -174,7 +174,7 @@ const DiffBlock = ({
 
   return (
     <div className={cn('rounded-r-[4px] border-l-2 py-1.5 pr-2.5 pl-2.5', style.block)} data-testid={`pending-memory-diff-${tone}`}>
-      <div className={cn('mb-1 text-[0.65rem] font-semibold uppercase tracking-wide', style.label)}>{label}</div>
+      <div className={cn('mb-1 text-[0.65rem] font-semibold', style.label)}>{label}</div>
       <p className="whitespace-pre-wrap break-words text-[length:var(--conversation-text-font-size)] leading-relaxed text-(--ui-text-primary)">
         {segments.map((segment, index) =>
           segment.match ? (
@@ -463,7 +463,7 @@ const PendingMemoryDialogBody = ({
 
       {loading && !data ? (
         <div className="grid place-items-center gap-2 py-10 text-(--ui-text-tertiary)">
-          <Loader className="size-6" type="rose-curve" />
+          <Loader className="size-6" />
           <span className="text-[length:var(--conversation-caption-font-size)]">{m.loading}</span>
         </div>
       ) : !data ? (

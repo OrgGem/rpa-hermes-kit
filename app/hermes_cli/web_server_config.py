@@ -267,7 +267,7 @@ _SCHEMA_OVERRIDES: dict[str, dict[str, Any]] = {
 }
 
 # Small categories fold into a bigger tab to avoid one-field orphan tabs. Several sources
-# (models_dev, onboarding, mcp, computer_use, telemetry, plugins, doctor, runtime, session,
+# (models_dev, onboarding, mcp, computer_use, plugins, doctor, runtime, session,
 # nous, telegram) currently surface a single schema field each.
 _CATEGORY_MERGE: dict[str, str] = {
     "privacy": "security",
@@ -289,7 +289,6 @@ _CATEGORY_MERGE: dict[str, str] = {
     "telegram": "discord",
     "mcp": "agent",
     "computer_use": "agent",
-    "telemetry": "security",
     "plugins": "agent",
     "doctor": "general",
     # `runtime.nofile_soft_limit` (#78873) is the only schema-surfaced runtime field — fold it into the

@@ -1,4 +1,4 @@
-"""Gateway housekeeping chores that keep the data disk healthy: stale media-cache, expired-paste
+"""Gateway housekeeping chores that keep the data disk healthy: stale media-cache
 and idle-scratch cleanup, settled-result compaction, the emergency reserve and the home-channel prompt
 for the low-disk auto-prune decision (see ``hermes_cli/prune_advisor.py``).
 
@@ -41,14 +41,6 @@ def housekeeping_media_caches() -> None:
             if removed:
                 logger.info("%s cache cleanup: removed %d stale file(s)", name, removed)
         _housekeeping_chore(f"{cache_name} cache cleanup", _one)
-
-
-def housekeeping_paste_sweep() -> None:
-    """Sweep paste files past their expiry; the retention rule stays in ``hermes_cli.debug``."""
-    from hermes_cli.debug import _sweep_expired_pastes
-    deleted, remaining = _sweep_expired_pastes()
-    if deleted:
-        logger.info("Paste sweep: deleted %d expired paste(s), %d pending", deleted, remaining)
 
 
 def housekeeping_settled_results() -> None:

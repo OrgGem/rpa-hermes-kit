@@ -7,7 +7,6 @@ import { connectorText, recordOf } from '@/lib/connector-tools'
 import { invalidateSlashCompletions } from '@/lib/slash-completion-cache'
 import { effectiveToolCall } from '@/lib/tool-media-renderers'
 import { refreshBackgroundProcesses } from '@/store/composer-status'
-import { noteSkillManageComplete } from '@/store/ia-sticking'
 import { recordPreviewArtifact, reofferPreviewArtifact } from '@/store/preview-status'
 import { $sessionStates, storedSessionIdForRuntimeId } from '@/store/session-states'
 import { setupBeatResult } from '@/store/setup-beat'
@@ -132,11 +131,6 @@ function noteSkillManage({ event, fromActiveSource, payload }: GatewayEventConte
   }
 
   invalidateSlashCompletions()
-
-  // The count reads the focused profile's consent and skills: another profile's socket is not it.
-  if (!event.replayed && fromActiveSource()) {
-    void noteSkillManageComplete(payload.args, payload.result)
-  }
 }
 
 /** subagent.*: upsert the child's row, and re-sync background processes when one finishes. */

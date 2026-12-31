@@ -157,7 +157,7 @@
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.1;
 }
-/* 14 / 20 Mona Sans Medium, 72% ink: the shared page description (HADESK-387). */
+/* 14 / 20 the text face Medium, 72% ink: the shared page description (HADESK-387). */
 :root[data-shell='portal'] .catalog-drilldown-subtitle {
   margin: 0.375rem 0 0;
   color: var(--portal-page-description-ink);

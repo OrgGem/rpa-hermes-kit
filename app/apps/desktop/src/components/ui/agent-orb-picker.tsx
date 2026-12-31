@@ -1,18 +1,16 @@
 import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Codicon } from '@/components/ui/codicon'
 import { PORTAL_AGENT_MASKS, portalAgentSwatch } from '@/lib/portal-profile-color'
-import { clampAvatarIndex, PORTAL_AVATAR_COUNT } from '@/store/portal-agent-avatar'
+import { clampAvatarIndex } from '@/store/portal-agent-avatar'
 
+import { AGENT_AVATAR_GLYPHS } from './agent-avatar-glyphs'
 import { AgentOrb } from './agent-orb'
 
-const ALL_AVATAR_INDICES = Array.from({ length: PORTAL_AVATAR_COUNT }, (_, i) => i)
-
 export interface AgentOrbPickerProps {
-  /** Currently selected artwork index (0..255). */
+  /** Currently selected symbol (0 is the initial). */
   index: number
-  /** Whether the inverted cyanotype mask (Figma 17032:1384) is enabled. */
+  /** Whether the tinted look is on. */
   inverted: boolean
   /** Currently resolved mask color (hex/hsl or mask id; null = default). */
   color: null | string
@@ -20,25 +18,25 @@ export interface AgentOrbPickerProps {
   profile?: null | string
   /** Disable color changes (e.g. locked default agent if needed). */
   disableColors?: boolean
-  /** Show the 256-artwork grid immediately (true in dialogs; can be toggled in inline settings). */
+  /** Show the symbol grid. */
   showGrid?: boolean
   /** Label for the color swatch group (a11y). */
   colorLabel?: string
-  /** Label for the artwork grid group (a11y). */
+  /** Label for the symbol grid (a11y). */
   artworkLabel?: string
-  /** Callback when user picks an artwork index (0..255). */
+  /** Callback when user picks a symbol. */
   onIndex: (index: number) => void
-  /** Callback when user toggles invert. */
+  /** Callback when user toggles the tinted look. */
   onInverted: (inverted: boolean) => void
-  /** Callback when user picks one of the 8 theme color masks (passes Figma hue hex). */
+  /** Callback when user picks one of the 8 theme color masks. */
   onColor: (hue: string) => void
 }
 
-/** Shared artwork orb + 8-color mask + invert picker for Agent Settings and Bot Mode dialogs. */
+/** Symbol, colour and tinted-look picker for Agent Settings and Bot Mode dialogs. */
 export function AgentOrbPicker({
-  artworkLabel = 'Agent artwork',
+  artworkLabel = 'Avatar symbol',
   color,
-  colorLabel = 'Color mask',
+  colorLabel = 'Avatar color',
   disableColors = false,
   index,
   inverted,
@@ -63,11 +61,6 @@ export function AgentOrbPicker({
       active.scrollIntoView({ block: 'nearest' })
     }
   }, [showGrid])
-
-  const pickRandom = () => {
-    const next = Math.floor(Math.random() * PORTAL_AVATAR_COUNT)
-    onIndex(next === clampedIndex ? (next + 1) % PORTAL_AVATAR_COUNT : next)
-  }
 
   return (
     <div className="portal-orb-picker" data-slot="agent-orb-picker">
@@ -96,26 +89,16 @@ export function AgentOrbPicker({
             type="button"
             variant={inverted ? 'default' : 'secondary'}
           >
-            Invert
-          </Button>
-          <Button
-            aria-label="Random artwork"
-            className="text-sm"
-            onClick={pickRandom}
-            size="sm"
-            type="button"
-            variant="secondary"
-          >
-            <Codicon aria-hidden name="sparkle" />
+            Tinted
           </Button>
         </div>
       </div>
 
       {showGrid ? (
         <div aria-label={artworkLabel} className="portal-orb-grid" ref={gridRef} role="group">
-          {ALL_AVATAR_INDICES.map(i => (
+          {AGENT_AVATAR_GLYPHS.map((_, i) => (
             <button
-              aria-label={`Avatar ${i + 1}`}
+              aria-label={i ? `Symbol ${i}` : 'Initial'}
               aria-pressed={i === clampedIndex}
               className="portal-orb-grid-item"
               key={i}

@@ -381,7 +381,7 @@ function GestureAdvanced({
 
 function CategoryHeader({ label, onToggle, open }: { label: string; onToggle?: () => void; open: boolean }) {
   const text = (
-    <span className="min-w-0 truncate text-[0.64rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+    <span className="min-w-0 truncate text-[0.64rem] font-semibold text-muted-foreground/70">
       {label}
     </span>
   )

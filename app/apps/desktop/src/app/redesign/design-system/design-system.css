@@ -80,7 +80,6 @@
   font-size: var(--portal-type-caption-size);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 /* ── Preview: the real mode and accent switches ── */
@@ -509,7 +508,7 @@
   line-height: 1.4;
 }
 
-/* Descriptions are the 12px secondary line, at the ink floor or darker, in Mona Sans. */
+/* Descriptions are the 12px secondary line, at the ink floor or darker, in the text face. */
 .ds-content-description {
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-body);
@@ -613,7 +612,6 @@
   font-weight: var(--portal-weight-regular);
   letter-spacing: var(--portal-tracking-caption);
   text-align: start;
-  text-transform: uppercase;
 }
 
 .ds-table td {

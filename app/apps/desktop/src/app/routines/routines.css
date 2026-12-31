@@ -204,7 +204,6 @@
   letter-spacing: var(--portal-tracking-ui);
   line-height: 1.2;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -429,7 +428,6 @@
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.4;
   text-align: start;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

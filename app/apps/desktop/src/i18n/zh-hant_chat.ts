@@ -173,7 +173,7 @@ export const zhHantChat = {
       '/usage': '顯示 Token 用量與速率限制；`reset` 可兌換保留的 Codex 限額重設',
       '/platform': '暫停、恢復或列出故障的閘道平台',
       '/version': '顯示 Hermes Agent 版本',
-      '/debug': '除錯報告（版本、設定鍵名、錯誤計數；不含日誌文字）：先顯示隱私聲明；/debug upload 分享連結',
+      '/debug': '在本機顯示已移除機密資訊的偵錯報告',
       '/model': '切換此工作階段的模型'
     },
     hotkeyDescs: {

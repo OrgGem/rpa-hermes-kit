@@ -64,7 +64,6 @@ import { SimplifiedNewSession } from '../simplified-new-session'
 import { SimplifiedPinnedSessions } from '../simplified-pinned-sessions'
 import { sessionRowKey } from '../simplified-session-identity'
 import { useAgentSidebar } from '../use-agent-sidebar'
-import { useSidebarMessagingViewMetric } from '../use-sidebar-messaging'
 import { agentKey, agentOwner, sessionAgentKey, sessionAgentLabeler, type SimplifiedAgent } from '../use-simplified-agents'
 
 import { AGENT_CHAT_CAP, computeAgentChatLimits } from './agent-chat-cap'
@@ -86,7 +85,6 @@ import { sortPortalSessions } from './portal-session-filter'
 import { PortalSidebarHead, PortalSidebarSearchField, usePortalSidebarSearch } from './portal-sidebar-head'
 import { PortalSidebarLiveRegion } from './portal-sidebar-live-region'
 import { PortalSubagentPopoverHost } from './portal-subagent-popover'
-import { UsageStatsCard } from './usage-stats-card'
 import { useSyncPortalBackendProjects } from './use-sync-portal-backend-projects'
 
 /** The owner pair an agent card filters its machine's sessions by: connection and served profile. */
@@ -494,7 +492,6 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     pinned,
     agentHasMore
   } = useAgentSidebar(props)
-  useSidebarMessagingViewMetric()
 
   const canOrderPins = ordering === 'updated' || ordering === 'manual'
   const searchBox = usePortalSidebarSearch(setQuery)
@@ -871,7 +868,6 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
       {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
       <WorktreeDialog />
       <CreateAccountCard />
-      <UsageStatsCard />
       <PortalSidebarLiveRegion sessions={all} />
       <PortalSubagentPopoverHost />
     </Sidebar>

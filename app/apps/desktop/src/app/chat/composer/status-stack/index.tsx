@@ -10,7 +10,6 @@ import type { SubmitTextOptions } from '@/app/session/hooks/use-prompt-actions/u
 import { BillingBanner } from '@/components/billing-banner'
 import { composerDockCard } from '@/components/chat/composer-dock'
 import { StatusSection } from '@/components/chat/status-section'
-import { SharedMetricsConsentStrip, useSharedMetricsStripShown } from '@/components/shared-metrics/consent-strip'
 import { Codicon } from '@/components/ui/codicon'
 import { type Translations, useI18n } from '@/i18n'
 import { todoTree } from '@/lib/todos'
@@ -139,7 +138,6 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
   const goalOwnerKey = useGoalDialogOwner(binding.goalStoredId, actionSessionId, binding.ownerRouteKey).ownerKey
 
   const billing = useStore($billingBlock)
-  const sharedMetricsOffer = useSharedMetricsStripShown()
 
   const isStructuredSupported = controlEntry?.capability === 'supported'
 
@@ -217,10 +215,6 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
   // (not as a composer-disable) so slash commands stay usable.
   if (sessionId && billing?.sessionId === sessionId) {
     sections.push({ key: 'billing', node: <BillingBanner sessionId={sessionId} /> })
-  }
-
-  if (sharedMetricsOffer) {
-    sections.push({ key: 'shared-metrics', node: <SharedMetricsConsentStrip /> })
   }
 
   const snapshot = controlEntry?.snapshot

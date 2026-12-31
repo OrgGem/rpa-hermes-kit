@@ -34,7 +34,6 @@ import { typeToFocusChar } from '@/lib/keybinds/composer-focus-keys'
 import { cn } from '@/lib/utils'
 import { $commandPaletteOpen, openCommandPalettePage } from '@/store/command-palette'
 import { $activeConnectionId } from '@/store/connections'
-import { recordFeatureUse, settingsArea } from '@/store/desktop-metrics'
 import { bindingsFor } from '@/store/keybinds'
 import { $settingsScopeProfile } from '@/store/settings-scope'
 import { usePortalShell } from '@/store/shell-variant'
@@ -43,7 +42,6 @@ import { useRouteEnumParam } from '../hooks/use-route-enum-param'
 import { OverlayIconButton } from '../overlays/overlay-chrome'
 import { OverlayMain, OverlayNav, type OverlayNavGroup, OverlaySplitLayout } from '../overlays/overlay-split-layout'
 import { OverlayView } from '../overlays/overlay-view'
-import { PageHero, type PageHeroArt } from '../redesign/page-hero'
 import { COMMAND_CENTER_ROUTE, SETTINGS_ROUTE } from '../routes'
 
 import { AppearanceSettings } from './appearance-settings'
@@ -98,35 +96,9 @@ const REDESIGN_SETTINGS_PAGES: Partial<Record<SettingsViewId, ComponentType>> = 
   usage: UsageSettings
 }
 
-/** The Settings page that carries the page hero band (Machines 18563:12326); the redesign only. */
-function settingsHeroArt(redesign: boolean, view: SettingsViewId): PageHeroArt | undefined {
-  return redesign && (view === 'gateway' || view === 'connections') ? 'veil' : undefined
-}
-
-/** Home draws no hero band; every detail page keeps the one it had. */
-function settingsSurfaceHero(home: boolean, simplified: boolean, view: SettingsViewId): PageHeroArt | undefined {
-  return home ? undefined : settingsHeroArt(simplified, view)
-}
-
-function recordSettingsUse(home: boolean, view: SettingsViewId) {
-  if (!home) {
-    recordFeatureUse(settingsArea(view))
-  }
-}
-
 /** The home replaces the detail shell on the same route; classic never takes this branch. */
 function SettingsSurface({ children, home }: { children: ReactNode; home: boolean }) {
   return home ? <SettingsHome /> : <>{children}</>
-}
-
-/** The column, and with a band the band's containing block before the content that paints over it. */
-function SettingsMain({ children, hero }: { children: ReactNode; hero?: PageHeroArt }) {
-  return (
-    <OverlayMain className={cn('px-0 pb-0', hero && 'relative')}>
-      {hero && <PageHero art={hero} />}
-      {children}
-    </OverlayMain>
-  )
 }
 
 /** Type-to-search: printable keystrokes on the Settings surface (outside any
@@ -361,7 +333,6 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     (simplified ? 'usage' : 'config:model') as SettingsViewId
   )
 
-  useEffect(() => recordSettingsUse(showsHome, activeView), [activeView, showsHome])
 
   // Remember where in Settings the user is so a plain "open Settings" press from a chat returns
   // here (last-page.ts). The home and agent pages leave the memory alone.
@@ -715,7 +686,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
             titleAction={<SettingsSearchButton />}
           />
         )}
-        <SettingsMain hero={settingsSurfaceHero(showsHome, simplified, activeView)}>
+        <OverlayMain className="px-0 pb-0">
           <ClassicCommandCenterTabRedirect simplified={simplified} view={activeView} />
           <SettingsSurface home={showsHome}>
             <SettingsBreadcrumbContext.Provider value>
@@ -741,7 +712,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
               </SystemStatusItemsContext.Provider>
             </SettingsBreadcrumbContext.Provider>
           </SettingsSurface>
-        </SettingsMain>
+        </OverlayMain>
       </OverlaySplitLayout>
     </OverlayView>
   )

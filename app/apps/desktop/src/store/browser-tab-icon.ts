@@ -8,7 +8,6 @@
 
 import { computed } from 'nanostores'
 
-import avatarSheet from '@/assets/agent-avatars-sheet.avif'
 import { chatAgentCount } from '@/lib/chat-agent-identity'
 import { hostHas } from '@/lib/host-capabilities'
 
@@ -18,16 +17,18 @@ import { $fleetRoster } from './fleet-roster'
 import {
   $portalAgentAvatars,
   $portalAgentPhotos,
-  PORTAL_AVATAR_GRID,
+  avatarInitial,
   type ResolvedPortalAgentAvatar,
   resolvePortalAgentAvatar
 } from './portal-agent-avatar'
 import { $profileColors, $profiles } from './profile'
 import { $portalShell } from './shell-variant'
 
+interface TabAvatar extends ResolvedPortalAgentAvatar {
+  initial: string
+}
+
 const ICON_SIZE = 64
-/** Same crop as `.portal-agent-orb-art`: hides the sheet's anti-bleed margin around each cell. */
-const ART_ZOOM = 1.07
 
 const $tabAvatar = computed(
   [
@@ -42,13 +43,15 @@ const $tabAvatar = computed(
   ],
   (portal, profiles, roster, agent, avatars, colors) =>
     portal && chatAgentCount(profiles, roster) > 1
-      ? resolvePortalAgentAvatar(agent.profile, avatars, colors, undefined, agent.connectionId)
+      ? {
+          ...resolvePortalAgentAvatar(agent.profile, avatars, colors, undefined, agent.connectionId),
+          initial: avatarInitial(agent.profile) ?? 'H'
+        }
       : null
 )
 
-/** `AgentOrb` (agent-orb.css) on a canvas. The tint is the mask's own hue, not its light-mode
- *  variant: the icon sits on the browser's tab strip, whatever theme the app wears. */
-function drawAvatar(source: HTMLImageElement, avatar: ResolvedPortalAgentAvatar): null | string {
+/** `AgentOrb` (agent-orb.css) on a canvas: the photo, or the agent's initial on its colour. */
+function drawAvatar(avatar: ResolvedPortalAgentAvatar, initial: string, photo?: HTMLImageElement): null | string {
   const canvas = document.createElement('canvas')
 
   canvas.width = canvas.height = ICON_SIZE
@@ -57,36 +60,25 @@ function drawAvatar(source: HTMLImageElement, avatar: ResolvedPortalAgentAvatar)
   if (!context) {
     return null
   }
-  const paint = (blend: GlobalCompositeOperation, color: string) => {
-    context.globalCompositeOperation = blend
-    context.fillStyle = color
-    context.fillRect(0, 0, ICON_SIZE, ICON_SIZE)
-  }
 
-  const drawSquare = (centerX: number, centerY: number, edge: number) =>
-    context.drawImage(source, centerX - edge / 2, centerY - edge / 2, edge, edge, 0, 0, ICON_SIZE, ICON_SIZE)
+  const middle = ICON_SIZE / 2
 
-  context.arc(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2, 0, Math.PI * 2)
+  context.arc(middle, middle, middle, 0, Math.PI * 2)
   context.clip()
-  paint('source-over', '#ffffff')
 
-  if (avatar.image) {
-    const { naturalHeight: height, naturalWidth: width } = source
+  if (photo) {
+    const { naturalHeight: height, naturalWidth: width } = photo
+    const edge = Math.min(width, height)
 
-    drawSquare(width / 2, height / 2, Math.min(width, height))
+    context.drawImage(photo, (width - edge) / 2, (height - edge) / 2, edge, edge, 0, 0, ICON_SIZE, ICON_SIZE)
   } else {
-    const cell = source.naturalWidth / PORTAL_AVATAR_GRID
-    const column = avatar.index % PORTAL_AVATAR_GRID
-    const row = Math.floor(avatar.index / PORTAL_AVATAR_GRID)
-
-    drawSquare((column + 0.5) * cell, (row + 0.5) * cell, cell / ART_ZOOM)
-
-    if (avatar.inverted) {
-      // Inverts without `context.filter`, which Safari lacks.
-      paint('difference', '#ffffff')
-    }
-
-    paint('lighten', avatar.mask.hue)
+    context.fillStyle = avatar.mask.hue
+    context.fillRect(0, 0, ICON_SIZE, ICON_SIZE)
+    context.fillStyle = '#ffffff'
+    context.font = `600 ${ICON_SIZE * 0.52}px -apple-system, Inter, system-ui, sans-serif`
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillText(initial, middle, middle * 1.05)
   }
 
   return canvas.toDataURL('image/png')
@@ -104,14 +96,13 @@ export function installBrowserTabIcon(): () => void {
     return () => {}
   }
 
-  let wanted: null | ResolvedPortalAgentAvatar = null
+  let wanted: null | TabAvatar = null
 
   const unsub = $tabAvatar.subscribe(avatar => {
     // The session list behind the focused agent changes far more often than its avatar does.
     if (
       avatar?.image === wanted?.image &&
-      avatar?.index === wanted?.index &&
-      avatar?.inverted === wanted?.inverted &&
+      avatar?.initial === wanted?.initial &&
       avatar?.mask === wanted?.mask
     ) {
       return
@@ -125,18 +116,24 @@ export function installBrowserTabIcon(): () => void {
       return
     }
 
+    if (!avatar.image) {
+      setTabIcon(drawAvatar(avatar, avatar.initial) ?? hermesIcon)
+
+      return
+    }
+
     const image = new Image()
 
-    // Only the latest agent's artwork may land, however the loads finish.
+    // Only the latest agent's photo may land, however the loads finish.
     image.onload = () => {
       if (wanted !== avatar) {
         return
       }
 
-      setTabIcon(drawAvatar(image, avatar) ?? hermesIcon)
+      setTabIcon(drawAvatar(avatar, avatar.initial, image) ?? hermesIcon)
     }
     image.onerror = () => wanted === avatar && setTabIcon(hermesIcon)
-    image.src = avatar.image ?? avatarSheet
+    image.src = avatar.image
   })
 
   return () => {

@@ -124,7 +124,7 @@ function StageRow({ descriptor, result, now }: StageRowProps) {
   const icon = useMemo(() => {
     switch (state) {
       case 'running':
-        return <Loader className="size-6" type="fourier-flow" />
+        return <Loader className="size-6" />
 
       case 'succeeded':
 
@@ -620,7 +620,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
 
           {totalCount === 0 && state.active && (
             <div className="mb-4 flex items-center gap-2.5 text-sm text-muted-foreground">
-              <Loader className="size-5" type="fourier-flow" />
+              <Loader className="size-5" />
               <span>{copy.fetchingManifest}</span>
             </div>
           )}
@@ -699,7 +699,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                 size="sm"
                 variant="ghost"
               >
-                {cancelling ? <Loader className="size-4" type="fourier-flow" /> : null}
+                {cancelling ? <Loader className="size-4" /> : null}
                 {cancelling ? copy.cancelling : copy.cancelInstall}
               </Button>
             </div>

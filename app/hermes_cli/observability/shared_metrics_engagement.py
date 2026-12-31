@@ -117,10 +117,6 @@ def record(store: Any, resource: dict[str, str], *, surface: str | None, route: 
         state, now_ms=_now_ms(), resource=resource, surface=surface, route=route,
         profile=profile if owner else None, owner=owner, busy_peak=lambda day: day_peak(profile_home, day),
     ))
-    if profile is not None and not owner and _collects(root_home):
-        _root_store(root_home).update_rollup_state(STATE_KEY, lambda state: apply(
-            state, now_ms=_now_ms(), resource=resource, profile=profile, owner=True,
-        ))
 
 
 def _now_ms() -> int:
@@ -138,24 +134,6 @@ def _root_home(profile_home: Path) -> Path:
 
 def _profile_hash(profile_home: Path) -> str:
     return hashlib.sha256(str(profile_home.resolve()).encode()).hexdigest()[:16]
-
-
-def _collects(home: Path) -> bool:
-    """The root profile's own collection consent (read-only; never touches its runtime)."""
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-
-    token = set_hermes_home_override(str(home))
-    try:
-        from hermes_cli.config import read_raw_config_readonly
-
-        config: Any = read_raw_config_readonly() or {}
-    except Exception:
-        return False
-    finally:
-        reset_hermes_home_override(token)
-    for key in ("telemetry", "shared_metrics"):
-        config = config.get(key) if isinstance(config, dict) else None
-    return isinstance(config, dict) and config.get("enabled") is True
 
 
 _root_stores: dict[Path, Any] = {}

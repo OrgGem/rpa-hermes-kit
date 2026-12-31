@@ -31,7 +31,6 @@ import { jaProjects } from './ja_projects'
 import { jaPromptCache } from './ja_prompt_cache'
 import { jaReportExport } from './ja_report_export'
 import { jaReviewContext } from './ja_review_context'
-import { jaSharedMetrics } from './ja_shared_metrics'
 import { jaThemePicker } from './ja_theme_picker'
 import { jaUpdateChannel } from './ja_update_channel'
 import { jaUpdateWait } from './ja_update_wait'
@@ -99,7 +98,6 @@ export const jaOverrides = {
     copyUrl: 'リンクをコピー',
     close: '閉じる'
   },
-  sharedMetrics: jaSharedMetrics,
   inbox: jaInbox,
   firstRun: jaFirstRun,
   intro: introJa,
@@ -324,30 +322,6 @@ export const jaOverrides = {
   },
 
   ...jaNotices,
-
-  sendDiagnostics: {
-    title: 'Nous に診断情報を送信',
-    privacyNotice:
-      'デバッグバンドルを Nous 内部ストレージにアップロードします（公開ペーストではありません）。システム情報（OS、バージョン、プロバイダー、設定済み API キーの種類 — キー自体は含まれません）と、エージェント/ゲートウェイ/デスクトップの完全なログ（各最大 512 KB。会話内容、ツール出力、ファイルパスを含む可能性が高い）が含まれます。シークレットはアップロード前にマスクされます。閲覧できるのは Nous スタッフと許可された Discord モデレーターのみで、14 日後に自動削除されます。',
-    upload: 'アップロード',
-    uploading: 'アップロード中…',
-    cancel: 'キャンセル',
-    close: '閉じる',
-    copyLink: 'リンクをコピー',
-    uploadIdFallback: id => `表示リンクが返されませんでした — サポートにアップロード ID ${id} をお伝えください`,
-    doneTitle: '診断情報を送信しました',
-    doneDescription:
-      'バンドルは非公開でアップロードされました。サポートスレッドで以下のリンクを共有すると、チームがログを確認できます。',
-    failedTitle: 'アップロードに失敗しました',
-    failedHint:
-      'ターミナルから `hermes debug share --nous` を実行するか、`hermes debug share --local` でアップロードせずにレポートを表示することもできます。',
-    handoffLead: '続きは次の場所で:',
-    links: {
-      github: 'GitHub Issues',
-      portal: 'Nous Portal サポート',
-      discord: 'Discord'
-    }
-  },
 
   titlebar: {
     hideSidebar: 'サイドバーを非表示',
@@ -722,8 +696,6 @@ export const jaOverrides = {
         window: 'ウィンドウ全体',
         sidebar: 'サイドバーのみ'
       },
-      backdropTitle: 'チャット背景',
-      backdropDesc: '会話の背後に表示される淡い彫像の画像。',
       edgeHoverRevealTitle: 'ウィンドウ端のホバーで隠れたサイドバーを表示',
       edgeHoverRevealDesc: 'ウィンドウの端にポインターを合わせると、非表示のサイドバーやファイルペインがスライド表示されます。オフにすると、切り替えボタンやショートカットを使うまで開きません。',
       composerAutopredictTitle: '入力欄の自動予測',
@@ -1967,20 +1939,11 @@ export const jaOverrides = {
     noSkillActivity: 'スキルのアクティビティはまだありません。',
     actions: count => `${count} アクション`,
     maintenance: {
-      debugShare: 'デバッグ共有',
-      debugShareDesc: '完全なログを含むデバッグバンドルを Nous チームに非公開で送信します（公開ペーストではありません。14 日後に自動削除）',
-      debugShareConfirm: 'デバッグレポートを Nous チームに非公開で送信しますか？',
-      debugShareConfirmDesc:
-        'デバッグバンドルを公開ペーストではなく Nous の内部ストレージにアップロードします。システム情報（OS、Python と Hermes のバージョン、プロバイダー、設定済みの API キーの種類。キーそのものは含みません）と、エージェント/Hermes サービス/デスクトップの完全なログ（各最大 512 KB。更新ログがあればそれも含む）が含まれ、会話の内容、ツールの出力、ファイルパスが含まれている可能性があります。シークレットはアップロード前に伏せ字にされます。閲覧できるのは Nous のスタッフと許可された Discord モデレーターのみで、14 日後に自動削除されます。',
-      debugShareSend: 'Nous に送信',
-      debugShareRunning: 'Nous に送信中...',
-      debugShareSent: 'Nous チームに非公開で送信しました',
-      debugShareSentDesc: 'このリンクを開けるのは Nous のスタッフのみです。サポートスレッドでリンクまたは参照 ID を共有してください。バンドルは 14 日後に自動削除されます。',
-      debugShareViewLink: 'スタッフ用リンク',
-      debugShareReference: '参照 ID',
-      debugShareFailed: 'デバッグ共有に失敗しました',
-      debugShareBackendTooOld:
-        '送信されていません：接続先の Hermes が古いため、非公開のデバッグ共有に対応していません。そのマシンで Hermes を更新してから、もう一度お試しください。',
+      debugShare: 'デバッグレポートをコピー',
+      debugShareDesc:
+        'バージョン、設定、最近のログを、機密情報を除いて集めてコピーします。何も送信されません。',
+      debugShareDone: 'デバッグレポートをコピーしました',
+      debugShareFailed: 'デバッグレポートを作成できませんでした',
       copyLink: 'リンクをコピー',
       linkCopied: 'リンクをコピーしました',
       copyId: 'ID をコピー',
@@ -2013,7 +1976,7 @@ export const jaOverrides = {
       installedDetail: '認証情報を入力して接続してください。',
       installFailed: (name: string) => `${name} をインストールできませんでした`,
       lazyOff: 'プラグインの自動インストールがオフ (security.allow_lazy_installs) のため、ここからはインストールしません。',
-      runCommand: 'ターミナルでインストール:',
+      runCommand: 'ターミナルでインストール:'
     },
     search: 'メッセージングを検索...',
     statusFilter: {
@@ -2930,7 +2893,7 @@ export const jaOverrides = {
       '/usage': 'このセッションのトークン使用量を表示',
       '/platform': '問題のあるゲートウェイプラットフォームを一時停止、再開、一覧表示',
       '/version': 'Hermes Agent のバージョンを表示',
-      '/debug': 'デバッグレポート（バージョン、設定キー名、エラー件数。ログ本文なし）: まずプライバシー通知を表示し、/debug upload でリンクを共有',
+      '/debug': '機密情報を除いたデバッグレポートをこのマシンに表示',
       '/model': 'このセッションのモデルを切り替え'
     },
     hotkeyDescs: {
@@ -4105,7 +4068,6 @@ export const jaOverrides = {
       errorOpenLogs: 'ログを開く',
       errorOpenLogsFailed: 'ログフォルダを開けませんでした',
       errorOpenDesktopLogs: 'デスクトップのログを開く',
-      errorSendDiagnostics: '診断情報を送信',
       filesChanged: count => `${count} 件のファイルを変更`,
       reviewChanges: 'レビュー',
       readAloudFailed: '読み上げに失敗しました',

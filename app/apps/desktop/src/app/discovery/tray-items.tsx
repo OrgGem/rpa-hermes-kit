@@ -26,7 +26,6 @@ import { createNotificationTray, type TrayItemSource } from '@/store/notificatio
 import { $renameSplashReopenable, reopenRenameSplash } from '@/store/rename-splash'
 import { $updateSignal } from '@/store/update-signal'
 import { $backendUpdateApply, $updateOverlayOpen, openUpdateOverlayFor, startActiveUpdate } from '@/store/updates'
-import { $usageStatsOfferPlace, clearUsageStatsOffer, openUsageStatsDetails } from '@/store/usage-stats-offer'
 import { $signUpRequired, startSignUp } from '@/store/visitor-access'
 
 import { machinesLabel, openMachinesSettings } from '../redesign/portal-update-row'
@@ -38,7 +37,6 @@ import { useMachineVersionCopy } from '../settings/machine-version-copy'
 
 import { useDiscoveryCopy } from './discovery-copy'
 import { useFirstTimeCopy } from './first-time-copy'
-import { useUsageStatsCopy } from './usage-stats-copy'
 
 export interface TrayCardProps {
   /** Closes the tray: call it before an action that takes the person somewhere else. */
@@ -480,39 +478,6 @@ function CheckInCard({ close, unseen }: TrayCardProps) {
   )
 }
 
-/** The usage-stats question the sidebar card put away (store/usage-stats-offer.ts): listed until it
- *  is answered or cleared, news once. Review opens the short dialog, which can answer it. */
-const $usageStatsItem = computed($usageStatsOfferPlace, place => (place === 'tray' ? { news: 'v1' } : null))
-
-function UsageStatsCard({ close, dismiss, unseen }: TrayCardProps) {
-  const copy = useUsageStatsCopy().tray
-
-  return (
-    <TrayCard
-      data={{
-        category: 'feedback',
-        cta: {
-          label: copy.action,
-          run: () => {
-            close()
-            openUsageStatsDetails()
-          }
-        },
-        dismiss: {
-          label: copy.clear,
-          run: () => {
-            dismiss()
-            clearUsageStatsOffer()
-          }
-        },
-        headline: copy.title,
-        summary: copy.description
-      }}
-      unseen={unseen}
-    />
-  )
-}
-
 /** The newest routine run with a result to show (routine-model.ts): silent ticks never reach it. */
 const $routineResult = computed($cronJobs, jobs => latestRoutineResult(jobs))
 
@@ -616,7 +581,6 @@ export const TRAY_ITEMS: readonly TrayItemDefinition[] = [
   { Card: RoutineResultCard, $state: $routineResultItem, id: 'routine-result', section: 'from-hermes' },
   { Card: AppUpdateCard, $state: $pendingUpdate, id: 'app-update', section: 'app-updates' },
   { Card: BackendUpdateWaitCard, $state: $backendUpdateWaitItem, id: 'backend-update-wait', section: 'app-updates' },
-  { Card: UsageStatsCard, $state: $usageStatsItem, id: 'usage-stats', section: 'from-hermes' },
   {
     Card: NewVersionCard,
     $state: computed($newVersionReady, ready => (ready ? { news: 'ready' } : null)),

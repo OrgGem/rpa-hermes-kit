@@ -32,7 +32,6 @@ import { frProjects } from './fr_projects'
 import { frPromptCache } from './fr_prompt_cache'
 import { frReportExport } from './fr_report_export'
 import { frReviewContext } from './fr_review_context'
-import { frSharedMetrics } from './fr_shared_metrics'
 import { frThemePicker } from './fr_theme_picker'
 import { frUpdateChannel } from './fr_update_channel'
 import { frUpdateWait } from './fr_update_wait'
@@ -79,7 +78,6 @@ export const frOverrides = {
     lookupFailed: "Impossible de retrouver ce groupe sur la passerelle. Réessayez.",
     missing: 'Cette discussion de groupe n’existe plus.'
   },
-  sharedMetrics: frSharedMetrics,
   inbox: frInbox,
   firstRun: frFirstRun,
   intro: introFr,
@@ -610,29 +608,6 @@ export const frOverrides = {
     }
   },
   ...frNotices,
-  sendDiagnostics: {
-    title: 'Envoyer les diagnostics à Nous',
-    privacyNotice:
-      "Cela téléverse un paquet de débogage vers un stockage interne de Nous, et non vers un service de partage public. Il contient des informations système (système d'exploitation, versions, fournisseur et clés API configurées — jamais les clés elles-mêmes) ainsi que les journaux complets de l'agent, du gateway et du Desktop (jusqu'à 512 Ko chacun), susceptibles de contenir des conversations, des résultats d'outils et des chemins de fichiers. Les secrets sont expurgés avant l'envoi. Seuls le personnel de Nous et les modérateurs Discord autorisés peuvent consulter le paquet, qui est automatiquement supprimé après 14 jours.",
-    upload: 'Envoyer',
-    uploading: 'Envoi en cours…',
-    cancel: 'Annuler',
-    close: 'Fermer',
-    copyLink: 'Copier le lien',
-    uploadIdFallback: id => `Aucun lien de consultation renvoyé — indiquez l'identifiant ${id} au support`,
-    doneTitle: 'Diagnostics envoyés',
-    doneDescription:
-      "Votre paquet a été téléversé de manière privée. Partagez le lien ci-dessous dans votre fil d'assistance afin que l'équipe puisse consulter vos journaux.",
-    failedTitle: "Échec de l'envoi",
-    failedHint:
-      'Vous pouvez également exécuter `hermes debug share --nous` dans un terminal, ou `hermes debug share --local` pour afficher le rapport sans le téléverser.',
-    handoffLead: 'Poursuivez la discussion sur :',
-    links: {
-      github: 'Issues GitHub',
-      portal: 'Assistance du portail Nous',
-      discord: 'Discord'
-    }
-  },
   titlebar: {
     hideSidebar: 'Masquer la barre latérale',
     showSidebar: 'Afficher la barre latérale',
@@ -1199,8 +1174,6 @@ export const frOverrides = {
         window: 'Fenêtre entière',
         sidebar: 'Barre latérale uniquement'
       },
-      backdropTitle: 'Arrière-plan de la conversation',
-      backdropDesc: "L'image de statue discrète derrière la conversation.",
       edgeHoverRevealTitle: 'Afficher les barres latérales masquées au survol du bord',
       edgeHoverRevealDesc: "Survoler le bord de la fenêtre fait glisser la barre latérale ou le panneau de fichiers masqué. Désactivé, ils restent fermés jusqu'au bouton ou au raccourci.",
       composerAutopredictTitle: 'Suggestions du champ de saisie',
@@ -3201,22 +3174,11 @@ export const frOverrides = {
       securityAuditDesc: 'Analyser la configuration et les skills à la recherche de paramètres risqués',
       backup: 'Créer une sauvegarde',
       backupDesc: 'Archiver en zip la configuration, les mémoires, les skills et les sessions',
-      debugShare: 'Partage de débogage',
+      debugShare: 'Copier le rapport de débogage',
       debugShareDesc:
-        'Envoyer un paquet de débogage avec les journaux complets en privé à l’équipe Nous (pas de paste public ; suppression automatique après 14 jours)',
-      debugShareConfirm: 'Envoyer le rapport de débogage en privé à l’équipe Nous ?',
-      debugShareConfirmDesc:
-        'Téléverse un paquet de débogage vers le stockage interne de Nous, pas vers un paste public. Il contient des informations système (OS, versions de Python et de Hermes, fournisseur, clés d’API configurées, jamais les clés elles-mêmes) et les journaux complets de l’agent, du service Hermes et du Desktop (jusqu’à 512 Ko chacun, plus les journaux de mise à jour s’ils existent), qui contiennent probablement du contenu de conversation, des sorties d’outils et des chemins de fichiers. Les secrets sont masqués avant l’envoi. Seuls le personnel de Nous et les modérateurs Discord autorisés peuvent le consulter, et il est supprimé automatiquement après 14 jours.',
-      debugShareSend: 'Envoyer à Nous',
-      debugShareRunning: 'Envoi à Nous...',
-      debugShareSent: 'Envoyé en privé à l’équipe Nous',
-      debugShareSentDesc:
-        'Seul le personnel de Nous peut ouvrir ce lien. Partagez-le, ou l’identifiant de référence, dans votre fil d’assistance. Le paquet est supprimé automatiquement après 14 jours.',
-      debugShareViewLink: 'Lien réservé à l’équipe',
-      debugShareReference: 'Identifiant de référence',
-      debugShareFailed: 'Échec du partage de débogage',
-      debugShareBackendTooOld:
-        'Non envoyé : le Hermes auquel cette app est connectée est trop ancien pour le partage de débogage privé. Mettez Hermes à jour sur cette machine, puis réessayez.',
+        'Rassemble les versions, les réglages et les journaux récents, sans secrets, puis les copie. Rien n’est envoyé.',
+      debugShareDone: 'Rapport de débogage copié',
+      debugShareFailed: 'Impossible de créer le rapport de débogage',
       copyLink: 'Copier le lien',
       linkCopied: 'Lien copié',
       copyId: 'Copier l’identifiant',
@@ -3273,7 +3235,7 @@ export const frOverrides = {
       installedDetail: 'Saisissez ses identifiants pour le connecter.',
       installFailed: (name: string) => `Impossible d'installer ${name}`,
       lazyOff: 'Les installations automatiques de plugins sont désactivées (security.allow_lazy_installs) : Hermes ne l\'installe donc pas d\'ici.',
-      runCommand: 'L\'installer depuis un terminal :',
+      runCommand: 'L\'installer depuis un terminal :'
     },
     search: 'Rechercher dans la messagerie...',
     statusFilter: {
@@ -4352,7 +4314,7 @@ export const frOverrides = {
         'Afficher l’utilisation des jetons et les limites de débit ; `reset` utilise une réinitialisation de limite Codex en réserve',
       '/platform': 'Suspendre, reprendre ou lister une plateforme de gateway en échec',
       '/version': 'Afficher la version de Hermes Agent',
-      '/debug': 'Rapport de débogage (versions, clés de configuration, compteurs d’erreurs ; aucun texte de journal) : affiche d\'abord l\'avis de confidentialité ; /debug upload partage les liens',
+      '/debug': 'Afficher sur cette machine le rapport de débogage expurgé',
       '/model': 'Changer le modèle de cette session'
     },
     hotkeyDescs: {
@@ -5726,7 +5688,6 @@ export const frOverrides = {
       errorOpenLogs: 'Ouvrir les journaux',
       errorOpenLogsFailed: "Impossible d'ouvrir le dossier des journaux",
       errorOpenDesktopLogs: 'Ouvrir les journaux du Desktop',
-      errorSendDiagnostics: 'Envoyer les diagnostics',
       filesChanged: count => (count === 1 ? '1 fichier modifié' : `${count} fichiers modifiés`),
       reviewChanges: 'Examiner',
       readAloudFailed: 'Échec de la lecture à voix haute',
@@ -6295,7 +6256,6 @@ export const frOverrides = {
     boundaryTitle: "Un problème est survenu dans l'interface",
     boundaryDesc: 'La vue a rencontré une erreur inattendue. Vos conversations et vos paramètres sont en sécurité.',
     boundaryDetails: 'Détails',
-    sendDiagnostics: 'Envoyer les diagnostics',
     reloadWindow: 'Recharger la fenêtre',
     openLogs: 'Ouvrir les journaux'
   },

@@ -93,7 +93,7 @@ export function PortalAttachMenu({
         side="top"
         sideOffset={6}
       >
-        <DropdownMenuLabel className="px-2 pb-0.5 pt-0.5 text-ds-micro font-semibold uppercase tracking-wider text-(--ui-text-tertiary)">
+        <DropdownMenuLabel className="px-2 pb-0.5 pt-0.5 text-ds-micro font-semibold r text-(--ui-text-tertiary)">
           {c.attachLabel}
         </DropdownMenuLabel>
         <DropdownMenuItem disabled={!pickFilesOrPhotos} onSelect={pickFilesOrPhotos}>

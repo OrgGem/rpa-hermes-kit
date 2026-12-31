@@ -21,8 +21,7 @@ export const deFirstRun: FirstRunCopy = {
     skip: 'Einrichtung überspringen',
     back: 'Zurück',
     check: 'Bereitschaft prüfen',
-    checking: 'Wird geprüft…',
-    privacy: 'Das Teilen von Nutzungsmetriken ist optional.'
+    checking: 'Wird geprüft…'
   },
   beats: {
     name: 'Name',

@@ -47,10 +47,17 @@ generated from the same CSS, so neither needs a hand edit. `scripts/check` fails
 are stale or a redesign stylesheet restates a value a token owns, and the page's coverage tests fail
 when a file in `src/components/ui/` is neither shown nor listed as not shown with a reason.
 
-The Nous portal design system (https://portal.nousresearch.com/ds) is the brand's reference for the
-portal; this app's language shares its spirit (the navy family, one brand blue, a display face for
-names over a plain sans) but is the web app's own reference, with its own names and values. No
-token-for-token parity with the portal is claimed or checked.
+### Default look (this kit)
+
+The default theme is `apple` (`src/themes/apple.ts`), in the manner of macOS: white or `#1c1c1e` pages,
+`#f5f5f7` / `#2c2c2e` cards of grouped rows, a sidebar one step off the page, one blue (`#0071e3`), hairlines
+instead of boxes, sentence case, and the system font (`-apple-system`; bundled Inter where San Francisco
+is not installed). There is no artwork behind the window and no mascot. Icons are Tabler line icons
+in both shells, the brand mark is `BrandMark` (an H on a blue tile), a busy state is `ActivityIndicator`,
+an agent's picture is its initial or a line symbol on its colour.
+
+Passages and token tables below that still name Oswald, Mona Sans, navy, `#0000F2` or a Figma frame
+describe the original look. Where they disagree with `src/app/redesign/tokens/`, the tokens win.
 
 ## Principles
 
@@ -679,42 +686,13 @@ with a comment naming the class. Classic's sidebar dock point is the medium brea
   `viewport-fit=cover` lays the page under the notch, and on a device that reports a safe area the
   app root is inset by it as a whole (body-portalled dialogs read `--portal-safe-*`).
 
-### Artwork
+### Background picture
 
-The redesign paints one artwork per app launch behind the whole window (Figma "Prod - Desktop" ›
-Brand, frame `16292:10764`: one row per artwork; the onboarding's picker, 18695:18059, adds five).
-Dark rotates, in the picker's order, Ascend, Cathedral, Forest, Angel, Sword, Throne and Lattice, then
-Wing (the RGB wing), Karborn and Vanilla (the engraved wing as a trace); light rotates its own Ascend
-and Vanilla, the only two the Brand page draws in light. `app/redesign/artwork.ts` picks the next one
-in that order on every launch (per device, in
-localStorage), so two launches in a row never repeat; every window of one launch shares the pick
-through the main process's launch id (`hermesDesktop.launchId`), and in a browser each page load
-is a launch. A theme switch keeps the same artwork when the other theme draws it, else the next
-one it does. The pick is mirrored onto `<html data-artwork-dark/-light>` before the first paint;
-classic and the popped-out Browser get none, and the transparent HUD has no canvas to show its on.
-
-`app/redesign/portal-artwork.css` holds the art: Figma's geometry in frame pixels (the 1270×870
-Background), scaled to cover the window and centred, plus its ground (`--portal-artwork-ground-*`,
-which becomes `--portal-surface-canvas`). Panels are veils over it, Figma's own fills: the stage of
-a new chat and a page body `--portal-surface-stage-veil`, a conversation the stronger
-`--portal-surface-stage-veil-conversation`, the sidebar kind `--portal-sidebar-panel-background`.
-Every painter repeats the art on its own box (`--artwork-paint`, `background-attachment: fixed`)
-so nested surfaces never compound a veil; covers that cannot (`--portal-surface-stage`,
-`--portal-page-background`) take the veil flattened onto the ground. With a sidebar or page nav
-docked (wide), the figure artworks move right by Figma's own amount to stay on the stage; every
-image carries bleed past every placement (Ascend repeats across), so no window size ever reaches an
-image edge. The panels carry Figma's NOISE effects as small tiling PNGs
-(`assets/portal-noise-*.png`, `--artwork-panel-noise`/`--artwork-stage-noise`): the sidebar kind in
-both themes, the stage in light. Each is its `feTurbulence` SVG beside it rendered once at 2x: used
-directly, the filter is recomputed for every tile the compositor rasters, which made scrolling flash.
-Page-wide state a style needs goes on the root as an attribute (`useRootAttribute`), never as
-`:root:has(…)`: that selector makes Chromium re-match every `:has()` rule across the document on
-each DOM change. Figma's
-"01 · Artwork" screens are the canvas layer on its own, not an app state. The one place to choose
-the art is the first-time splash's "Make it yours" (Onboarding 18695:18059): it offers the artworks
-the current mode draws, and a choice (`$artworkChoice`, a machine-level appearance preference like
-the accent) is painted on every later launch instead of the rotation; someone who never chooses keeps
-rotating. There is no setting to turn the art off.
+The window has no drawn artwork. A person's own picture (Settings › Appearance › Background picture) is
+painted behind the panels by `app/redesign/portal-artwork.css`, under the stage and sidebar veils, on any
+theme. Page-wide state a style needs goes on the root as an attribute (`useRootAttribute`), never as
+`:root:has(…)`: that selector makes Chromium re-match every `:has()` rule across the document on each DOM
+change.
 
 ### Tokens
 
@@ -1451,41 +1429,6 @@ inset; its sides keep `--page-content-inset` at least (16 on compact); the heade
 scroller ends `--portal-page-end-space` above the floor. Global Settings keeps its own frame
 (`--portal-settings-*`), and a conversation keeps the chat column.
 
-### Page hero (`app/redesign/page-hero.tsx`)
-
-A band of artwork behind the top of a page's stage that fades into the page. Three pages carry one:
-the agent page (`tide`, 18563:12658), Account & Plan (`stream`, 18563:12067) and Machines (`veil`,
-18563:12326); no other Settings page does. `<PageHero art="…" />` takes the art as a variant
-(`PageHeroArt`) and renders one decorative, `aria-hidden`, pointer-transparent box. Mount it as a
-child of the stage, after any page sidebar panel and before the header; the stage must be its
-containing block (`position: relative`: the agent page's `.agent-management`, Settings'
-`[data-slot='overlay-main']`, which takes `relative` only while it shows a band). The box sits at the
-stage's top from `--page-stage-nav` (0 where the page has none) at Figma's own geometry per art
-(`--page-hero-min-width`, the panel width Figma draws it on, and `--page-hero-height`). The band keeps
-that height on every stage (scaled in proportion it covered the whole page on a wide window) and a
-narrower stage crops it at the far side. On a wider one `stream`, a band across the top, stretches
-sideways; `tide` and `veil`, whose light is in the far top corner, stay Figma's size in that corner,
-clear of the page's column (`tide` fades its top line in over 6rem where its box starts). Its following siblings become `position: relative` so they paint over it. The page frame
-placeholder carries it too (`PageFrame.hero`), so it does not pop in when the page's code lands.
-
-Each art is two baked images in `src/assets/` (`page-hero-<art>-dark.avif`, `-light.avif`) with
-Figma's fade already in them, painted with one blend mode and nothing else: dark `screen`s a
-navy-on-black image (black is a no-op), light `multiply`s a tinted-on-white one (white is a no-op), so
-the band fades into whatever veil the stage paints. No mask, filter, gradient or fixed attachment at
-paint time; it sits still while the page scrolls, and scrolling over it measured no cost against the
-same page without it. `tide` is baked from the source image and Figma's mask (light: the art
-excluded from the panel, then lightened with the brand blue, divided back out of the light ground);
-`stream` and `veil` from Figma's own 2x renders of the panel's mask group with the panel's ground
-taken back out (inverse screen for dark, a divide for light, the light grain floor lifted), cropped
-where the art ends with a 48px fade. Keep each under ~150KB (tide 101/35KB, stream 50/16KB, veil
-42/52KB, dark/light). A new art is a new `PageHeroArt` value plus its geometry and two
-`--page-hero-art` rules in `page-hero.css`. A control drawn over the band needs a solid fill of its
-own: a translucent ink fill vanishes over the art's brightest part (the agent header's overflow
-button takes `--portal-surface-elevated`).
-
-A page whose header opens with an eyebrow line (the agent page) starts its stage at
-`--portal-page-eyebrow-top`, one eyebrow above `--portal-settings-top`, so its H1 lands where a
-Settings page title does; below wide both are the page top.
 
 ### Routines (`app/routines/`)
 
@@ -2191,23 +2134,18 @@ ink beside the brand pixel.
   action. Do not introduce a third icon set or mix styles within one control
   group.
 - **The redesign (portal shell) draws every one of those glyphs from
-  Pixelarticons**, the brand set the Figma frames use. The swap is central:
-  `src/lib/pixel-icons.ts` maps each Tabler alias and codicon name to its pixel
-  twin (the Figma frame's icon where one draws the control), `src/lib/icons.ts`
+  Tabler's outline set.** The swap is central:
+  `src/lib/pixel-icons.ts` maps each alias and codicon name to its line
+  icon, `src/lib/icons.ts`
   aliases and `Codicon` pick the set from the shell, and classic is untouched.
   A new alias or codicon needs a mapping entry (`KEEP_CLASSIC` for a brand or
   language mark); the type and `pixel-icons.test.tsx` fail without one. A role
   that the redesign draws differently from a shared glyph gets its own alias
   (`Gateway`: the classic globe, the redesign's `server`). Directional glyphs
   mirror in RTL from `RTL_MIRRORED`, not per component.
-- **`BrandMark`** (`src/components/brand-mark.tsx`) is the brand glyph — the
-  `nous-girl` mark on a fixed tile, theme-aware: black girl on white in light
-  mode, white girl on the `#0d1117` dark tile in dark mode (keyed off
-  `renderedMode` so bright surfaces in dark skins stay on the light mark).
-  The marks are generated by `scripts/generate_icons.py` from the girl SVGs
-  - squircle backgrounds (`assets/nous-girl-*.svg` × `assets/backgrounds/`).
-    It replaced scattered Sparkles glyphs in updates / onboarding / about. Use it
-    for hero/brand moments; don't reintroduce decorative star/sparkle icons.
+- **`BrandMark`** (`src/components/brand-mark.tsx`) is the brand glyph: an H of two
+  pills on a blue rounded tile, or the person's own logo. The app icons are drawn from the same
+  geometry by `scripts/generate_icons.py`. Use it for hero/brand moments; don't reintroduce decorative star/sparkle icons.
 
 ## Motion
 
