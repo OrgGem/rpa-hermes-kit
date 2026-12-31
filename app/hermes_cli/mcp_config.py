@@ -27,7 +27,6 @@ from hermes_cli.mcp_security import validate_mcp_server_entry
 from tools.mcp.transport import _ENV_VAR_PATTERN
 from tools.mcp.models import _env_ref_name, mcp_server_enabled
 from tools.mcp.errors import NodeAbiMismatchError, liveness_for
-from hermes_cli.plugins import discover_plugins
 from utils.text import strip_ansi
 
 logger = logging.getLogger(__name__)
@@ -664,7 +663,7 @@ def server_configs_with_sources(
     servers = {name: dict(cfg) for name, cfg in config_servers.items() if isinstance(cfg, dict)}
     plugins: dict[str, str | None] = {name: None for name in servers}
     try:
-        from hermes_cli.plugins import get_plugin_manager
+        from hermes_cli.plugins import discover_plugins, get_plugin_manager
         from tools.mcp.transport import _filter_suspicious_mcp_servers
 
         discover_plugins()
@@ -1360,6 +1359,8 @@ def _tools_filter_problems(tools_filter: Any, offered: list[str]) -> list[str]:
 def _app_published_token(name: str) -> bool:
     """True when the server's bearer comes from its app's runtime file at connect (a ``server_json``
     liveness its plugin registers), so its config looks anonymous but a 401 means a stale app token."""
+    from hermes_cli.plugins import discover_plugins
+
     discover_plugins()
     return liveness_for(name).kind == "server_json"
 
