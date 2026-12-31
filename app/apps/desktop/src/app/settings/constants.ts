@@ -489,6 +489,7 @@ export const FIELD_LABELS: Record<string, string> = defineFieldCopy({
   stt: {
     enabled: 'Speech To Text',
     language: 'Spoken Language',
+    prompt: 'Words to Listen For',
     echoTranscripts: 'Echo Transcripts',
     provider: 'Speech-To-Text Provider',
     streaming: 'Live Transcription',
@@ -727,6 +728,8 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = defineFieldCopy({
     enabled: 'Enable local or provider-backed speech transcription.',
     language:
       'The language you speak, sent to every transcription provider as a hint (en, es, …). Leave blank to let the provider auto-detect.',
+    prompt:
+      'Names and terms you often say, separated by commas (deploy, dashboard, NocoBase). The provider prefers them when they sound right.',
     echoTranscripts: 'Post the raw 🎙️ transcript of voice messages back to the chat.',
     streaming: 'Show text while you speak (OpenAI, xAI, ElevenLabs). Falls back to the recording on any failure.',
     elevenlabs: {
@@ -850,6 +853,7 @@ export const SECTIONS: DesktopConfigSection[] = [
       'stt.echo_transcripts',
       'stt.provider',
       'stt.language',
+      'stt.prompt',
       'stt.streaming',
       'voice.auto_tts',
       'tts.edge.voice',

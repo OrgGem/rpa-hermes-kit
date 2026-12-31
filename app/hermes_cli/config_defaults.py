@@ -1083,10 +1083,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "enabled": True,
         # Echo the raw transcript of gateway voice messages back as a 🎙️ message.
         "echo_transcripts": True,
-        # No seeded "provider" (stored = explicit pick; unset = Nous if signed in, else local): local | groq |
-        # openai | mistral | elevenlabs | deepinfra | xai | gemini. Global language hint unless a per-provider one
-        # overrides it; "en" because Whisper auto-detect misreads short clips; "" = auto; "es", ...
-        "language": "en",
+        # tinyasr (this computer, plugins/tinyasr) | local (faster-whisper) | groq | openai | mistral |
+        # elevenlabs | deepinfra | xai | gemini.
+        "provider": "tinyasr",
+        # Global language hint unless a per-provider one overrides it; "" = auto; "en", "es", ...
+        "language": "vi",
+        # Names and terms to listen for, comma separated: "deploy, NocoBase, dashboard".
+        "prompt": "",
         "streaming": False,  # live partial text while speaking (openai/xai/elevenlabs); failure = file path
         # Pre-upload ffmpeg silence trim (local whisper uses VAD); failure = raw upload.
         "cloud_trim_silence": True,

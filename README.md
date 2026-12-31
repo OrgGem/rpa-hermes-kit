@@ -27,7 +27,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Đã bỏ:** Telegram, Discord, Slack, WhatsApp và mọi kênh nhắn tin khác, skill mạng xã hội, các nhà cung cấp LLM còn lại, trang About & Updates cùng mọi nút cập nhật trong Desktop, danh mục skill/plugin công cộng trong Desktop.
 - **Đã bỏ liên kết tài liệu:** mọi nút và liên kết mở trang tài liệu, hỗ trợ, mã nguồn bên ngoài trong Desktop. Trang đăng nhập và liên kết nằm trong nội dung chat vẫn mở được.
 - **Đã bỏ GitHub:** tạo/xem pull request, lệnh `gh`, `GITHUB_TOKEN`, skill `github`, cài skill/plugin từ GitHub, webhook trả lời vào GitHub, `cli update`. Git cục bộ (commit, nhánh, worktree, push) vẫn dùng được; plugin cài được bằng URL Git của máy chủ riêng.
-- **Đã bỏ Hugging Face:** nhà cung cấp LLM Hugging Face, trang Local models, tải trace lên Hugging Face, tự tải model giọng nói (xem [Nhận dạng giọng nói tại máy](#nhận-dạng-giọng-nói-tại-máy)).
+- **Đã bỏ Hugging Face:** nhà cung cấp LLM Hugging Face, trang Local models, tải trace lên Hugging Face, tự tải model faster-whisper (xem [Nhận dạng giọng nói tại máy](#nhận-dạng-giọng-nói-tại-máy)).
 - **Đã bỏ tài khoản và thanh toán Nous:** đăng nhập Nous Portal, gói miễn phí, trang Billing, Hermes Cloud, chuyển dữ liệu lên cloud, trang Web access, ứng dụng kết nối qua Nous (Gmail, Notion...), các dòng "Nous Subscription" trong `cli tools`, lệnh `cloud`, `connectors`, `login`, `gateway enroll`, `/billing`, `/login`. Hệ quả: tạo ảnh và giọng nói trên đám mây cần khóa API của chính nhà cung cấp; muốn nối ứng dụng ngoài thì dùng MCP hoặc [UTCP](#thêm-api-cho-agent-bằng-json-utcp).
 - **Đã bỏ khác:** tải theme từ VS Code Marketplace và thú ảo (pet). 14 bộ theme có sẵn và phần cá nhân hóa vẫn còn.
 - **Đã bỏ gửi dữ liệu về Nous:** chia sẻ số liệu sử dụng, tải gói chẩn đoán lên máy chủ Nous. Thay bằng nút **Copy debug report** trong Desktop (Settings → System) và lệnh `cli debug share`: báo cáo chỉ nằm trên máy, khóa bí mật được che.
@@ -269,7 +269,14 @@ Mẫu UTCP manual:
 
 ## Nhận dạng giọng nói tại máy
 
-Hermes không tự tải model. Muốn chuyển giọng nói thành chữ ngay trên máy thì chép model vào thư mục dữ liệu của Hermes (`~/.hermes`):
+Mặc định Hermes chuyển giọng nói tiếng Việt thành chữ ngay trên máy bằng TinyASR. Model và thư viện có sẵn trong zip, không cần mạng, không gửi âm thanh đi đâu. Dùng cho nút micro và Voice Chat của Desktop, và `/voice` của CLI.
+
+- **Câu tiếng Việt chen từ tiếng Anh:** ghi các từ hay dùng vào Settings → Voice → Speech to text → **Words to Listen For** (hoặc `cli config set stt.prompt "deploy, dashboard, NocoBase"`), Hermes sẽ nhận đúng các từ này nhiều hơn.
+- **Cả câu tiếng Anh:** model tiếng Việt nhận kém hoặc bỏ mất. Muốn nói tiếng Anh thì chép `en-es-it-pt.tzf.gz` (thư mục `models` của [TinyASR](https://github.com/dkaraush/tinyasr)) vào `~/.hermes/cache/tinyasr/` (Windows: `%LOCALAPPDATA%\hermes\cache\tinyasr\`) rồi đổi `stt.language` thành `en`. Ngôn ngữ khác cũng vậy.
+- **Máy hỗ trợ:** Windows và Linux 64-bit (x64). Máy Mac và máy ARM chưa có thư viện TinyASR, cần chọn bộ máy khác.
+- **Đọc trả lời thành tiếng** vẫn mặc định dùng Edge TTS qua mạng.
+
+Hai bộ máy khác cũng chạy tại máy, nhưng phải tự chép model vào thư mục dữ liệu của Hermes (`~/.hermes`) và đổi `stt.provider` thành `local`:
 
 | Bộ máy | Chép vào |
 |---|---|

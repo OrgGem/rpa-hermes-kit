@@ -1,0 +1,5 @@
+name: tinyasr
+version: 1.0.0
+description: "Speech to text on this computer with TinyASR. The Vietnamese model ships with the kit; nothing is sent or downloaded."
+author: rpa-hermes-kit
+kind: backend
