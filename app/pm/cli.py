@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -11,7 +12,7 @@ import time
 import urllib.error
 from pathlib import Path
 
-from pm import termux_libs
+from pm import registries, termux_libs
 from pm.install import _facts, _lockfile, _reclaim_set_aside, _store, ensure, stage_only
 from pm.operations import lock_project
 from pm.package import InstallError
@@ -1053,6 +1054,11 @@ def main(argv=None) -> int:
             reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
         except (OSError, ValueError):
             pass
+    try:
+        registries.apply(os.environ)  # setup runs this before any Hermes process has a bootstrap
+    except registries.RegistriesError as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
     parser = argparse.ArgumentParser(prog="hermes pm")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

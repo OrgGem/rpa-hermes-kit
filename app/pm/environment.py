@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import codecs
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, replace
 import io
 import os
@@ -24,6 +24,7 @@ from pm.filesystem import long_root, native
 from pm.index_config import TIMEOUT_HINT, bridged_index_settings, is_forwarded, is_index_redirect
 from pm.package import InstallError
 from pm.progress import LiveTail, TextSink, verbose_output
+from pm.registries import private_lock
 from pm.store import current_target
 
 # Slow steps get a status line; unlisted quick ones (venv, export, pip check)
@@ -673,6 +674,10 @@ class PythonEnvironment:
             command += ["--extra", extra]
         for group in sorted(set(groups)):
             command += ["--group", group]
+        with nullcontext() if self.offline else private_lock(source / "uv.lock"):
+            self._sync(command, source, timeout)
+
+    def _sync(self, command: list[str], source: Path, timeout: int) -> None:
         active = replace(self, _quiet_download_timeouts=True)
 
         def attempt() -> subprocess.CompletedProcess:

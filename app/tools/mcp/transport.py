@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Set
 from hermes_constants import get_hermes_home
 from hermes_scope import carry
+from pm import registries
 from utils import atomic_write_text, normalize_proxy_url
 from agent.deadline import clamp_timeout
 from agent.redact import _redact_enabled, _redact_private_key_blocks, redact_log_urls, redact_sensitive_text
@@ -969,6 +970,15 @@ class _RenderedStr(str):
         return rendered
 
 
+def _private_registries() -> dict:
+    """The organisation's package registries (registries.conf): ``npx`` and ``uvx`` servers download
+    through them. A broken file was reported at startup and sets nothing."""
+    try:
+        return registries.applied(os.environ)
+    except (registries.RegistriesError, OSError):
+        return {}
+
+
 def _build_safe_env(user_env: Optional[dict]) -> dict:
     """Filtered env for stdio subprocesses so API keys/tokens don't leak: the safe baseline
     keys, ``XDG_*``, vars injected by an external secret source (users configured that backend
@@ -992,6 +1002,7 @@ def _build_safe_env(user_env: Optional[dict]) -> dict:
             env[key] = os.environ[key]
     from hermes_constants import get_hermes_home
     env["HERMES_HOME"] = str(get_hermes_home())
+    env.update(_private_registries())
     if user_env:
         # An entry rendered from one whole ``${VAR}`` that is unset (or empty) counts as absent, so
         # a plugin can forward an optional var without the child seeing the literal placeholder.

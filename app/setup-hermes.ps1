@@ -41,6 +41,23 @@ if (-not $artifact) { throw "no uv artifact for $target" }
 $pyPin = $lock.packages.python
 $pyVersion = if ($pyPin) { ($pyPin.version -split '\+')[0] -replace '^(\d+\.\d+).*', '$1' } else { '3.11' }
 
+# Private registries (registries.conf, read by pm/registries.py once Python exists): this
+# machine's file wins over the kit's, line by line.
+$githubMirror = ''
+$hermesRoot = if ($env:HERMES_HOME) { $env:HERMES_HOME } else { Join-Path $env:LOCALAPPDATA 'hermes' }
+foreach ($file in @((Join-Path (Split-Path $repo) 'registries.conf'), (Join-Path $hermesRoot 'registries.conf'))) {
+    if (-not (Test-Path $file)) { continue }
+    foreach ($line in (Get-Content -Encoding UTF8 $file)) {
+        if ($line -match '^\s*github_mirror\s*=\s*(\S+)\s*$') { $githubMirror = $Matches[1].TrimEnd('/') }
+    }
+}
+if ($githubMirror) {
+    if (-not $env:UV_PYTHON_INSTALL_MIRROR) {
+        $env:UV_PYTHON_INSTALL_MIRROR = "$githubMirror/astral-sh/python-build-standalone/releases/download"
+    }
+    if (-not $env:UV_SYSTEM_CERTS) { $env:UV_SYSTEM_CERTS = 'true' }
+}
+
 $store = if ($env:HERMES_RUNTIME_DIR) { $env:HERMES_RUNTIME_DIR } else { Join-Path $HOME '.hermes/tools' }
 $entry = Join-Path $store "uv-$($uvPin.version)-$target"
 $uv = Join-Path $entry 'uv.exe'
@@ -53,7 +70,11 @@ if (Test-Path $uv) {
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
         $archive = Join-Path $tmp ([uri]$artifact.url).Segments[-1]
-        Invoke-WebRequest -Uri $artifact.url -OutFile $archive
+        $source = $artifact.url
+        if ($githubMirror -and $source.StartsWith('https://github.com/')) {
+            $source = $githubMirror + $source.Substring('https://github.com'.Length)
+        }
+        Invoke-WebRequest -Uri $source -OutFile $archive
         $got = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
         if ($got -ne $artifact.sha256) {
             throw "sha256 mismatch for uv (got $got, pinned $($artifact.sha256))"

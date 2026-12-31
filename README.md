@@ -11,7 +11,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 | Tự chạy gateway khi đăng nhập | `./hermes-start.sh cli gateway install` | `hermes-start.cmd cli gateway install` |
 | Nhập API key, chọn model | `./hermes-start.sh cli setup` | `hermes-start.cmd cli setup` |
 
-- Cần internet ở lần cài đầu và khoảng 5 GB trống. macOS cần Xcode Command Line Tools.
+- Cần internet, hoặc [kho gói nội bộ](#kho-gói-nội-bộ-npm-pypi-nodejs), ở lần cài đầu và khoảng 5 GB trống. macOS cần Xcode Command Line Tools.
 - Desktop tự khởi động gateway, nên không cần chạy riêng khi dùng Desktop. Xem trạng thái: `cli gateway status`; dừng: `cli gateway stop`.
 - `--minimal` (Windows: `-Minimal`) bỏ Chromium và cua-driver.
 - Cấu hình và lịch sử chat nằm ở `~/.hermes` (Windows: `%LOCALAPPDATA%\hermes`), không nằm trong thư mục này.
@@ -114,6 +114,33 @@ Desktop → Settings → Appearance:
 - Lưu trên máy này, trong `~/.hermes/branding/` và `~/.hermes/ui-preferences.json`; ảnh không gửi đi đâu.
 - Vẫn giữ tên gốc: trang About, tên dịch vụ như Hermes Cloud, lối tắt trên màn hình và tin nhắn bạn gõ.
 - Ảnh nền chỉ hiện ở giao diện mới (Redesigned interface).
+
+## Kho gói nội bộ (npm, PyPI, Node.js)
+
+Máy không ra được internet vẫn cài và chạy được nếu tổ chức có Nexus, Artifactory, devpi... làm proxy. Điền địa chỉ vào `registries.conf` cạnh tệp cài **trước khi chạy `make-zip.sh`**, mọi máy cài từ zip đó dùng luôn:
+
+```ini
+npm_registry    = https://nexus.example.com/repository/npm/
+pypi_index      = https://nexus.example.com/repository/pypi/simple
+node_mirror     = https://nexus.example.com/repository/nodejs
+github_mirror   = https://nexus.example.com/repository/github
+chromium_mirror = https://nexus.example.com/repository/playwright
+```
+
+| Dòng | Loại kho trên Nexus | Proxy tới | Dùng cho |
+|---|---|---|---|
+| `npm_registry` | npm (proxy) | `https://registry.npmjs.org` | npm, pnpm, giao diện Desktop, MCP chạy bằng `npx` |
+| `pypi_index` | PyPI (proxy) | `https://pypi.org` | thư viện Python, `pip`, MCP chạy bằng `uvx` |
+| `node_mirror` | raw (proxy) | `https://nodejs.org/dist` | bộ cài Node.js |
+| `github_mirror` | raw (proxy) | `https://github.com` | bộ cài Python, uv, Electron, ripgrep, ffmpeg... |
+| `chromium_mirror` | raw (proxy) | `https://cdn.playwright.dev` | Chromium; không cần nếu cài `--minimal` |
+
+- Để trống dòng nào thì dòng đó dùng kho công cộng. Chỉ riêng npm, PyPI và Node.js thì chưa đủ để cài: Python và Electron chỉ phát hành trên GitHub.
+- Đổi cho riêng một máy: chép tệp vào `~/.hermes/registries.conf` (Windows: `%LOCALAPPDATA%\hermes`). Dòng có giá trị ở đó thắng dòng trong zip; biến môi trường (`npm_config_registry`, `PIP_INDEX_URL`...) thắng cả hai.
+- Tệp tải về vẫn được đối chiếu mã băm ghi sẵn trong zip, nên kho nội bộ không thể đưa vào bản khác.
+- **Đăng nhập:** đừng ghi mật khẩu vào `registries.conf` vì tệp này đi theo zip. npm đọc `~/.npmrc` (`//nexus.example.com/repository/npm/:_authToken=...`), PyPI đọc `~/.netrc` (`machine nexus.example.com login ... password ...`). Ba kho raw phải cho đọc không cần đăng nhập.
+- Chứng chỉ do tổ chức tự ký: cài vào kho chứng chỉ của hệ điều hành, npm và uv tự dùng.
+- macOS lấy ffmpeg từ `ffmpeg.martin-riedl.de`, địa chỉ này chưa có dòng cấu hình nên cần mở riêng.
 
 ## Kiro
 

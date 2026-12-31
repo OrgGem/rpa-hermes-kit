@@ -42,7 +42,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional, Sequence
 
@@ -56,7 +56,7 @@ _UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) hermes-pm/1.0", "Accept-En
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _CHUNK = 1 << 20  # read/write block, also the minimum range size
 _CHECKPOINT_SECONDS = 5.0
-# The largest npm-hosted artifact in pm/lock.json is ~25 MB (a pnpm executable).
+# The largest artifact in pm/lock.json a registries.conf mirror serves is Chromium, under 256 MB.
 # Lock rows pin no size, so this ceiling is what keeps a plain-http mirror (or
 # whoever sits on its path) from filling the disk before the hash check runs.
 _HTTP_MIRROR_MAX_BYTES = 256 << 20
@@ -258,6 +258,15 @@ class Source:
     # The user's plain-http npm registry (pinned_source sets it). Only ``url``
     # under this prefix may use http; fallbacks and other pins stay https.
     http_mirror: str = ""
+    # The login of the user's private npm registry: sent to ``url`` only, never to a
+    # fallback or a redirect.
+    authorization: str = field(default="", repr=False)
+
+    def request(self, headers: dict[str, str]) -> urllib.request.Request:
+        request = urllib.request.Request(self.url, headers=headers)
+        if self.authorization:
+            request.add_unredirected_header("Authorization", self.authorization)
+        return request
 
     def plain_http(self) -> bool:
         return bool(self.http_mirror) and self.url.startswith(self.http_mirror) and _pinned(self.sha256)
@@ -381,7 +390,7 @@ class Download:
         partials_dir: Optional[Path] = None,
         pause_event: Optional[threading.Event] = None,
     ):
-        self.sources = [Source(s.url, Path(s.dest), s.sha256, tuple(s.fallbacks), s.http_mirror) for s in sources]
+        self.sources = [Source(s.url, Path(s.dest), s.sha256, tuple(s.fallbacks), s.http_mirror, s.authorization) for s in sources]
         self.resume = resume
         self.connections = max(1, int(connections))
         if partials_dir:
@@ -438,7 +447,7 @@ class Download:
                 remote = _Remote(source.dest.stat().st_size, False)
                 covered = [(0, remote.total)]
             else:
-                source, remote = self._try_sources(source, lambda candidate: self._probe(candidate.url, candidate.byte_limit()), failures[key])
+                source, remote = self._try_sources(source, self._probe, failures[key])
                 covered = []
                 with partial_lock(self.partials_dir, self._key(source.url), wait=False) as acquired:
                     if acquired and remote.ranged:
@@ -476,7 +485,8 @@ class Download:
         urls = tuple(dict.fromkeys((source.url, *source.fallbacks)))
         for index, url in enumerate(urls):
             self._check_pause()
-            candidate = Source(url, source.dest, source.sha256, urls[index + 1:], source.http_mirror)
+            candidate = Source(url, source.dest, source.sha256, urls[index + 1:], source.http_mirror,
+                               source.authorization if url == source.url else "")
             try:
                 return candidate, operation(candidate)
             except DownloadTransportError as exc:
@@ -497,7 +507,7 @@ class Download:
             if _existing_dest_ok(source):
                 return source.dest.stat().st_size
             # Recheck identity after waiting for another process's partial.
-            remote = self._probe(source.url, source.byte_limit())
+            remote = self._probe(source)
             covered = self._partial_ranges(source, remote) if remote.ranged else []
             self._durable_done = sum(end - start for start, end in covered)
             tick(covered, remote.total)
@@ -538,10 +548,12 @@ class Download:
         if self._paused.wait(delay):
             raise DownloadPaused("download paused during retry backoff")
 
-    def _probe(self, url: str, limit: int | None = None) -> _Remote:
+    def _probe(self, source: Source) -> _Remote:
+        url, limit = source.url, source.byte_limit()
+
         def request():
             self._check_pause()
-            req = urllib.request.Request(url, headers={**_UA, "Range": "bytes=0-0"})
+            req = source.request({**_UA, "Range": "bytes=0-0"})
             with _OPENER.open(req, timeout=60) as response:
                 etag = _strong_etag(response)
                 if response.status == 206:
@@ -649,7 +661,7 @@ class Download:
         headers = {**_UA, "Range": f"bytes={start}-{end - 1}"}
         if remote.etag:
             headers["If-Range"] = remote.etag
-        request = urllib.request.Request(source.url, headers=headers)
+        request = source.request(headers)
         with _OPENER.open(request, timeout=120) as response, part.open("r+b") as stream:
             _validate_range(response, start, end, remote.total)
             if remote.etag and _strong_etag(response) != remote.etag:
@@ -761,7 +773,7 @@ class Download:
         part = self.partials_dir / f"{key}.part"
         side = self.partials_dir / f"{key}.ranges"
         covered: _Ranges = []
-        request = urllib.request.Request(source.url, headers=_UA)
+        request = source.request(_UA)
         try:
             with _OPENER.open(request, timeout=120) as response, part.open("wb") as stream:
                 if response.status != 200:

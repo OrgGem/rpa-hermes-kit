@@ -1205,7 +1205,7 @@ class Npm(BinaryPackage):
                 [
                     native(node_bin), native(bundled_cli), "install", "--global",
                     "--prefix", native(staged), "--offline", "--ignore-scripts",
-                    "--no-audit", "--no-fund", native(archive),
+                    "--no-audit", "--no-fund", "--no-update-notifier", native(archive),
                 ],
                 capture_output=True,
                 text=True,

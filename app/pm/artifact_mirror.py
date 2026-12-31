@@ -6,8 +6,9 @@ import os
 from pathlib import Path
 import re
 
+from pm import registries
 from pm.downloader import Source
-from pm.index_config import npm_registry, npm_registry_url
+from pm.index_config import npm_authorization, npm_registry, npm_registry_url
 
 _LAYOUT = json.loads(Path(__file__).with_name("artifact-mirror.json").read_text(encoding="utf-8-sig"))
 KEY_PREFIX = _LAYOUT["prefix"]
@@ -64,8 +65,11 @@ def pinned_source(url: str, dest: Path, sha256: str) -> Source:
     mirrored = npm_registry_url(url, os.environ)
     # A LAN registry is often plain http (#150032). Only its rewritten URL may use it.
     registry = npm_registry(os.environ) if mirrored != url else ""
+    if not registry:
+        mirrored, registry = registries.mirrored(url)
     return Source(mirrored, dest, sha256, fallbacks=() if mirrored == archive else (archive,),
-                  http_mirror=registry if registry.startswith("http://") else "")
+                  http_mirror=registry if registry.startswith("http://") else "",
+                  authorization=npm_authorization(mirrored, os.environ))
 
 
 def resolve_artifacts(artifacts: list[dict], target: str, *, path: Path | None = None) -> list[dict]:

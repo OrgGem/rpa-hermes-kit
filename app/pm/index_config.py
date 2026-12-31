@@ -26,7 +26,7 @@ import sys
 FORWARDED_UV_SETTINGS = frozenset({
     "UV_INDEX_URL", "UV_EXTRA_INDEX_URL", "UV_DEFAULT_INDEX", "UV_INDEX", "UV_NO_INDEX",
     "UV_FIND_LINKS", "UV_INDEX_STRATEGY", "UV_KEYRING_PROVIDER",
-    "UV_NATIVE_TLS", "UV_INSECURE_HOST", "UV_HTTP_TIMEOUT",
+    "UV_NATIVE_TLS", "UV_SYSTEM_CERTS", "UV_INSECURE_HOST", "UV_HTTP_TIMEOUT",
     "UV_CONCURRENT_DOWNLOADS", "UV_HTTP_RETRIES",
 })
 
@@ -242,6 +242,19 @@ def npm_registry_url(url: str, env: Mapping[str, str]) -> str:
     if not url.startswith(NPM_PUBLIC_REGISTRY):
         return url
     return npm_registry(env) + url[len(NPM_PUBLIC_REGISTRY):]
+
+
+def npm_authorization(url: str, env: Mapping[str, str]) -> str:
+    """The Authorization header npm would send to *url*, from the npmrc's ``//host/path/:_authToken``
+    or ``:_auth`` line for the closest folder; empty without one."""
+    settings = read_npmrc(user_npmrc(env), env)
+    folder = url.partition(":")[2]
+    while folder.count("/") > 2:
+        folder = folder.rstrip("/").rpartition("/")[0] + "/"
+        for setting, scheme in (("_authToken", "Bearer"), ("_auth", "Basic")):
+            if value := settings.get(f"{folder}:{setting}"):
+                return f"{scheme} {value}"
+    return ""
 
 
 def bridged_index_settings(ambient: Mapping[str, str]) -> dict[str, str]:

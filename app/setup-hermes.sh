@@ -120,6 +120,28 @@ mirror_url_for() { # $1 = lowercase sha256
   printf '%s/%s%s' "$mirror_origin" "$mirror_prefix" "$1"
 }
 
+# Private registries (registries.conf, read by pm/registries.py once Python exists): this
+# machine's file wins over the kit's, line by line.
+registry_setting() { # $1 = key
+  local file files=()
+  for file in "$SCRIPT_DIR/../registries.conf" "${HERMES_HOME:-$HOME/.hermes}/registries.conf"; do
+    if [ -f "$file" ]; then files+=("$file"); fi
+  done
+  [ "${#files[@]}" -gt 0 ] || return 0
+  awk -v key="$1" '
+    { line = $0; sub(/^\357\273\277/, "", line); sub(/\r$/, "", line) }
+    line ~ "^[[:space:]]*" key "[[:space:]]*=" {
+      sub(/^[^=]*=[[:space:]]*/, "", line); sub(/[[:space:]\/]+$/, "", line)
+      if (line != "") value = line
+    }
+    END { print value }' "${files[@]}"
+}
+github_mirror="$(registry_setting github_mirror)"
+if [ -n "$github_mirror" ]; then
+  export UV_PYTHON_INSTALL_MIRROR="${UV_PYTHON_INSTALL_MIRROR:-$github_mirror/astral-sh/python-build-standalone/releases/download}"
+  export UV_SYSTEM_CERTS="${UV_SYSTEM_CERTS:-true}"
+fi
+
 case "$(uname -s)" in
   Linux) os=linux ;;
   Darwin) os=darwin ;;
@@ -172,6 +194,7 @@ if [ -x "$uv" ]; then
 else
   url="$(pin url)"; sha="$(pin sha256)"
   [ -n "$url" ] && [ -n "$sha" ] || { echo -e "${RED}✗${NC} no uv artifact for $target" >&2; exit 1; }
+  [ -z "$github_mirror" ] || url="${url/#https:\/\/github.com/$github_mirror}"
   echo -e "${CYAN}→${NC} Staging pinned uv $uv_version ($target) into the pm store..."
   mkdir -p "$store"
   tmp="$(mktemp -d "$store/.bootstrap-XXXXXX")"; trap 'rm -rf "$tmp"' EXIT
