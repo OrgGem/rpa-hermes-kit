@@ -559,6 +559,8 @@ def duplicate_credential_findings() -> list[str]:
     does not load is skipped here — ``build_migration_plan`` reports that one as its own blocker."""
     configs: list[tuple[str, object]] = []
     homes = dict(_profile_homes())
+    if len(homes) < 2:
+        return []  # nothing to collide with, and reading one config loads the whole gateway
     with _multiplex_read_mode():
         for name, home in homes.items():
             with contextlib.suppress(Exception):

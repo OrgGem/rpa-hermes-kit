@@ -13,10 +13,12 @@ from typing import Any
 
 from hermes_cli.skill_catalog import provenance
 from hermes_cli.skill_catalog.validation import CatalogError, _path
-from tools.skill_manager_tool import MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH
 
 RUNNER = "hermes_run.py"
 _RUNNER_SOURCE = Path(__file__).with_name("skill_runner.py")
+# The limits of tools.skill_manager_tool. Importing that module here costs every start 0.4 s.
+MAX_NAME_LENGTH = 64
+MAX_DESCRIPTION_LENGTH = 1024
 MAX_FILES = 1000
 MAX_EXPANDED_BYTES = 128 * 1024 * 1024
 _LANGUAGES = {"python": "Python", "node": "Node.js"}

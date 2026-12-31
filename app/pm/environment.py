@@ -23,8 +23,8 @@ from typing import TextIO
 from pm.filesystem import long_root, native
 from pm.index_config import TIMEOUT_HINT, bridged_index_settings, is_forwarded, is_index_redirect
 from pm.package import InstallError
+from pm.private_lock import private_lock
 from pm.progress import LiveTail, TextSink, verbose_output
-from pm.registries import private_lock
 from pm.store import current_target
 
 # Slow steps get a status line; unlisted quick ones (venv, export, pip check)
