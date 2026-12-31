@@ -1253,7 +1253,7 @@ export const frOverrides = {
       technicalDesc: 'Inclure les arguments/résultats bruts des outils et les détails de bas niveau.',
       themeTitle: 'Thème',
       themeDesc: "Palettes desktop uniquement. Le mode sélectionné s'applique par-dessus.",
-      themeSearchPlaceholder: 'Rechercher dans vos thèmes ou sur le Marketplace VS Code…',
+      themeSearchPlaceholder: 'Rechercher dans vos thèmes…',
       themeProfileNote: profile => `Enregistré pour le profil ${profile} — chaque profil conserve son propre thème.`,
       installTitle: 'Installer depuis VS Code',
       installDesc:
@@ -1580,10 +1580,10 @@ export const frOverrides = {
         conciseResponses: 'Demande quelques phrases courtes et faciles à dire (sans tableaux ni blocs de code) quand la réponse sera lue à voix haute. Désactivez pour traiter la dictée comme une saisie au clavier.',
         autoTts: "Lit automatiquement les réponses de l'assistant à voix haute.",
         voiceChatMode:
-          'chained : reconnaissance vocale → Hermes → synthèse vocale avec les fournisseurs ci-dessous. gpt-live : un modèle vocal OpenAI full-duplex écoute et parle, et confie chaque vraie demande à Hermes — le modèle que vous avez sélectionné répond avec l’ensemble des outils. Fonctionne avec votre connexion ChatGPT ou une clé API OpenAI (avec la clé, la couche vocale est facturée 0,05 $ par minute) ; les comptes ci-dessous choisissent lequel. En mode Auto, gpt-live utilise d’abord la connexion, puis la clé, et en dernier vos crédits Nous (compte Nous avec accès payant, facturés à la seconde), y compris quand les autres ne peuvent pas prendre l’appel.',
+          'chained : reconnaissance vocale → Hermes → synthèse vocale avec les fournisseurs ci-dessous. gpt-live : un modèle vocal OpenAI full-duplex écoute et parle, et confie chaque vraie demande à Hermes — le modèle que vous avez sélectionné répond avec l’ensemble des outils. Fonctionne avec votre connexion ChatGPT ou une clé API OpenAI (avec la clé, la couche vocale est facturée 0,05 $ par minute) ; les comptes ci-dessous choisissent lequel. En mode Auto, gpt-live utilise d’abord la connexion, puis la clé.',
         gptLive: {
           model:
-            'Modèle vocal en direct d’OpenAI. Laissez vide pour utiliser gpt-live-1.2 avec les crédits Nous et gpt-live-1.1 avec une clé API OpenAI ; une connexion ChatGPT utilise toujours son propre modèle. gpt-live-1 est obsolète.',
+            'Modèle vocal en direct d’OpenAI. Laissez vide pour utiliser gpt-live-1.1 avec une clé API OpenAI ; une connexion ChatGPT utilise toujours son propre modèle. gpt-live-1 est obsolète.',
           voice: 'Voix du mode GPT-Live. Les identifiants de voix personnalisés sont acceptés.',
           instructions:
             'Phrases supplémentaires pour la personnalité vocale en direct (ton, rythme, langue). Hermes conserve son propre prompt système.'
@@ -2721,11 +2721,11 @@ export const frOverrides = {
   },
   skills: {
     inventoryScopeHint:
-      'Les installations concernent l’agent et l’ordinateur sélectionnés. L’activation des outils et les réglages propres à chaque agent se gèrent dans ses paramètres. Les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+      'Les installations concernent l’agent et l’ordinateur sélectionnés. L’activation des outils et les réglages propres à chaque agent se gèrent dans ses paramètres.',
     agentScopeHint:
       'Les modifications s’appliquent uniquement à cet agent. Les conversations existantes conservent leurs outils actuels.',
     toolSecretsHint:
-      'Clés API, points de terminaison et fournisseurs utilisés par cet agent. Les connexions aux fournisseurs peuvent être partagées entre agents ; les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+      'Clés API, points de terminaison et fournisseurs utilisés par cet agent. Les connexions aux fournisseurs peuvent être partagées entre agents.',
     openAgentSettings: 'Paramètres du profil',
     openToolLibrary: 'Parcourir la bibliothèque d’outils',
     remotePluginHint:
@@ -4228,11 +4228,11 @@ export const frOverrides = {
     voiceEngine: 'Moteur de conversation vocale',
     voiceEngineChained: 'Reconnaissance vocale + voix Hermes',
     voiceEngineLive: 'GPT-Live (duplex intégral, délègue à Hermes)',
-    voiceEngineLiveNeedsKey: 'GPT-Live : connectez-vous à Nous ou ChatGPT, ou ajoutez une clé API OpenAI',
+    voiceEngineLiveNeedsKey: 'GPT-Live : connectez-vous à ChatGPT, ou ajoutez une clé API OpenAI',
     voiceEngineGeminiLive: 'Gemini Live (duplex intégral, délègue à Hermes)',
     voiceEngineGeminiLiveNeedsKey: 'Gemini Live : ajoutez une clé API Gemini',
     voiceEngineNotInNous: 'GPT-Live utilise votre compte Nous (accès payant), votre connexion ChatGPT ou une clé OpenAI ; les autres voix en direct utilisent votre propre compte xAI, Google ou ElevenLabs. La transcription + la voix Hermes fonctionnent avec Nous.',
-    voiceAccessDescription: 'Les voix en direct utilisent votre abonnement, votre propre clé API ou (GPT-Live) votre compte Nous. En Auto, votre abonnement passe en premier, puis votre clé API, puis vos crédits Nous, chacun quand le précédent ne peut pas prendre l’appel.',
+    voiceAccessDescription: 'Les voix en direct utilisent votre abonnement ou votre propre clé API. En Auto, votre abonnement passe en premier, puis votre clé API s’il ne peut pas prendre l’appel.',
     voiceAccessUse: engine => `${engine} utilise`,
     voiceAccessAuto: 'Abonnement d\'abord, puis clé API',
     voiceAccessAutoNous: 'Abonnement d’abord, puis clé API, puis Nous',

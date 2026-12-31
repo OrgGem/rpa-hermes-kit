@@ -577,18 +577,6 @@ export function useInputHandlers(ctx: InputHandlerContext): InputHandlerResult {
       return patchOverlayState({ modelPicker: false })
     }
 
-    if (overlay.petPicker) {
-      return patchOverlayState({ petPicker: false })
-    }
-
-    if (overlay.billing) {
-      return patchOverlayState({ billing: null })
-    }
-
-    if (overlay.subscription) {
-      return patchOverlayState({ subscription: null })
-    }
-
     if (overlay.skillsHub) {
       return patchOverlayState({ skillsHub: false })
     }
@@ -737,12 +725,10 @@ export function useInputHandlers(ctx: InputHandlerContext): InputHandlerResult {
 
   const promptOverlay =
     overlay.approval ||
-    overlay.billing ||
     overlay.clarify ||
     overlay.confirm ||
     overlay.connection ||
-    overlay.rewind ||
-    overlay.subscription
+    overlay.rewind
 
   useInput((ch, key, event) => {
     const navigateCompletions =

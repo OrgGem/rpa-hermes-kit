@@ -44,7 +44,7 @@ hermes setup [section]      Wizard (model|tts|terminal|gateway|tools|agent)
 hermes model                Interactive model/provider picker
 hermes fallback [add|remove|list]  Fallback provider chain
 hermes config [show|edit|get|set|unset|path|env-path|check|migrate]
-hermes login / logout       OAuth sign-in / clear stored auth
+hermes logout               Clear stored auth
 hermes doctor [--fix]       Check dependencies and config
 hermes status [--full]      Component summary (--full: every section)
 ```
@@ -55,7 +55,7 @@ hermes status [--full]      Component summary (--full: every section)
 hermes tools [list|enable NAME|disable NAME]   Per-platform toolsets (curses UI with no args)
 
 hermes skills list|browse|search QUERY|inspect ID
-hermes skills install ID    Hub identifier OR a direct https://…/SKILL.md URL
+hermes skills install NAME  Install from the NocoBase Skill Registry
 hermes skills config        Enable/disable skills per platform
 hermes skills check|update|uninstall
 hermes bundles              Skill bundles (one /<name> alias loads several skills)
@@ -107,7 +107,7 @@ hermes profile migrate-identity A B   Retry a completed rename's session/routing
 
 ```
 hermes auth                 Interactive credential manager
-hermes auth add [PROVIDER]  Add OAuth or API-key credential (nous, openai-codex, qwen-oauth, …)
+hermes auth add [PROVIDER]  Add OAuth or API-key credential (openai-codex, anthropic, …)
 hermes auth list|remove P IDX|reset PROVIDER|status
 ```
 Multiple credentials per provider form a pool that rotates automatically and skips exhausted keys.
@@ -118,11 +118,9 @@ Multiple credentials per provider form a pool that rotates automatically and ski
 hermes desktop / gui        Native desktop app
 hermes dashboard            Web admin panel + embedded chat (--stop / --status)
 hermes proxy                OpenAI-compatible local proxy backed by an OAuth provider
-hermes portal               Quick setup / sign in via Nous Portal
 hermes kanban <verb>        Multi-agent work-queue board
 hermes project              Named multi-folder workspaces (see references/projects-and-folders.md)
 hermes skin list|use|set    Switch/tweak skins (see references/themes.md)
-hermes pets <verb>          Pet mascots (see references/petdex.md)
 hermes memory setup|status|off|reset   Memory provider
 hermes secrets bitwarden|onepassword   External secret stores
 hermes moa                  Mixture-of-Agents slots
@@ -143,7 +141,7 @@ Plugin- and provider-supplied subcommands (e.g. `hermes photon setup`) only appe
 |---|---|
 | Config options | `hermes config edit` · [Configuration docs](https://hermesagent.com/docs/user-guide/configuration) |
 | Tools / toolsets | `hermes tools list` · [Tools reference](https://hermesagent.com/docs/reference/tools-reference) |
-| Skills catalog | `hermes skills browse` · [Skills catalog](https://hermesagent.com/docs/reference/skills-catalog) |
+| Skills catalog | `hermes skills browse` (NocoBase Skill Registry) |
 | Provider setup | `hermes model` · [Providers guide](https://hermesagent.com/docs/integrations/providers) |
 | Env variables | `hermes config env-path` · [Env vars reference](https://hermesagent.com/docs/reference/environment-variables) |
 | Gateway logs | `~/.hermes/logs/gateway.log` (or `hermes logs`) |

@@ -17,14 +17,12 @@ import { playCompletionSound } from '@/lib/completion-sound'
 import { parseErrorSurface } from '@/lib/error-surface'
 import { executionAdmission } from '@/lib/execution-authority'
 import { triggerHaptic } from '@/lib/haptics'
-import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
+import { billingRecovery, clearBillingBlock, setBillingBlock } from '@/store/billing-block'
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
 import { refreshBackgroundProcesses } from '@/store/composer-status'
-import { noteFreeTierTurnComplete } from '@/store/free-tier-sign-in'
 import { notify } from '@/store/notifications'
 import { continueReplyPause, endContinuedReplyPause, markReplyPaused } from '@/store/paused-replies'
-import { flashPetActivity, markPetUnread, setPetActivity } from '@/store/pet'
 import { clearAllPrompts } from '@/store/prompts'
 import { providerWaitText, setSessionFinishing, setSessionModelThinking, setSessionProviderWait } from '@/store/provider-wait'
 import { setCurrentUsage, setTurnStartedAt } from '@/store/session'
@@ -52,7 +50,7 @@ function firstBillingLine(text: string): string {
  * we cache it per-session, which drives the out-of-credits banner above the
  * composer. A wall in a session that is NOT on screen also raises one sticky,
  * billing-specific toast — never the generic "Hermes error" — with a smart CTA
- * (Nous → in-app Settings → Billing, other providers → their billing page); on
+ * (the provider's own billing page); on
  * screen the banner and the turn's card carry it, so no toast repeats them.
  */
 function surfaceBillingBlock(sessionId: string, raw: unknown, toast: boolean): void {
@@ -72,23 +70,18 @@ function surfaceBillingBlock(sessionId: string, raw: unknown, toast: boolean): v
     return
   }
 
-  const ctaCopy = {
-    addCredits: translateNow('billingBlock.addCredits'),
-    openBilling: translateNow('billingBlock.openBilling')
-  }
+  const recover = billingRecovery(block)
 
   notify({
     // Collapse repeat walls from the same provider into one toast.
     id: `billing-block:${block.provider}`,
     kind: 'warning',
     icon: 'credit-card',
-    title: block.is_nous
-      ? translateNow('billingBlock.titleNous')
-      : translateNow('billingBlock.titleProvider', block.provider_label),
+    title: translateNow('billingBlock.titleProvider', block.provider_label),
     message: firstBillingLine(block.message) || translateNow('billingBlock.fallbackMessage'),
     // Sticky: a credit wall blocks every turn until resolved.
     durationMs: 0,
-    action: { label: billingCtaLabel(block, ctaCopy), onClick: () => runBillingRecovery(block) }
+    action: recover && { label: translateNow('billingBlock.addCredits'), onClick: recover }
   })
 }
 
@@ -564,20 +557,12 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
       appendReasoningDelta(sessionId, coerceThinkingText(payload?.text), false, occurredAt)
     }
 
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: true })
-    }
-
     return true
   }
 
   if (event.type === 'reasoning.available') {
     if (sessionId) {
       appendReasoningDelta(sessionId, coerceThinkingText(payload?.text), true, occurredAt)
-    }
-
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: true })
     }
 
     return true
@@ -592,20 +577,12 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
       appendMoaReference(ctx, sessionId)
     }
 
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: true })
-    }
-
     return true
   }
 
   if (event.type === 'moa.aggregating') {
     // Status transition only; the aggregator's reply arrives via the normal
     // message stream. No reasoning/transcript mutation here.
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: true })
-    }
-
     return true
   }
 
@@ -626,10 +603,6 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
       flushQueuedDeltas(sessionId)
     }
 
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: true })
-    }
-
     return true
   }
 
@@ -640,10 +613,6 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
     if (sessionId && payload?.phase === 'aggregator') {
       appendReasoningDelta(sessionId, '◇ MoA aggregating…\n', false, occurredAt)
       flushQueuedDeltas(sessionId)
-    }
-
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: true })
     }
 
     return true
@@ -708,8 +677,6 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
     }
 
     if (payload?.status === 'complete') {
-      noteFreeTierTurnComplete()
-
       // A task finished in this chat (an answer, not an error or a stop): the starter ideas count it.
       if (finalText.trim()) {
         noteTaskFinished($sessionStates.get()[sessionId]?.storedSessionId ?? sessionId)
@@ -733,20 +700,6 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
 
     if (isActiveEvent) {
       setTurnStartedAt(null)
-
-      // Pet beat: a finished turn always celebrates — go straight to the
-      // jump, never linger on the run/reason pose. One atom update (clears
-      // toolRunning/reasoning AND sets celebrate together) so no stray "run"
-      // frame leaks to the sprite — including the popped-out overlay, which
-      // mirrors each activity change. The jump runs ~2 loops, then settles.
-      flashPetActivity({ celebrate: true, reasoning: false, toolRunning: false }, 2200)
-
-      // Light up the pet's mail icon if the user wasn't looking when the turn
-      // finished — a glanceable "new message" hint on the popped-out overlay.
-      // Cleared when they open the app via the mail icon or refocus the window.
-      if (typeof document !== 'undefined' && !document.hasFocus()) {
-        markPetUnread()
-      }
     }
 
     if (payload?.usage) {

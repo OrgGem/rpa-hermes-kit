@@ -314,7 +314,7 @@ def _configure_tool_category(ts_key: str, cat: dict, config: dict, *, force_fres
     """Provider selection for a tool category, then API-key setup for the chosen row.
     ``reconfigure`` ("Reconfigure an existing tool"): no setup note / Nous marker; skip only for a parked backend, and the
     chosen provider goes through the key-update prompts instead of the new-enable prompts."""
-    from hermes_cli.tools_config import _prompt_choice, _provider_env_ready, get_nous_subscription_features
+    from hermes_cli.tools_config import _prompt_choice, _provider_env_ready
 
     name = cat["name"]
     providers = _visible_providers(cat, config, force_fresh=force_fresh)
@@ -338,14 +338,6 @@ def _configure_tool_category(ts_key: str, cat: dict, config: dict, *, force_fres
         return
     print()
 
-    # Logged-in Nous users get a marker on rows included in their subscription (cost-extra vs. included).
-    _nous_logged_in = False
-    if not reconfigure:
-        try:
-            _nous_logged_in = bool(get_nous_subscription_features(config, force_fresh=force_fresh).nous_auth_present)
-        except Exception:
-            pass
-
     provider_choices = []  # plain text labels only (no ANSI codes in menu items)
     for p in providers:
         badge = f" [{p['badge']}]" if p.get("badge") else ""
@@ -356,11 +348,7 @@ def _configure_tool_category(ts_key: str, cat: dict, config: dict, *, force_fres
                 configured = " [active]"
             elif p.get("env_vars", []):
                 configured = " [configured]"
-        # Subscribers get the "included" star; everyone else a hint that selecting triggers a Portal login.
-        sub_marker = ""
-        if not reconfigure and p.get("managed_nous_feature"):
-            sub_marker = "  ★ Included with your Nous subscription" if _nous_logged_in else "  ★ via Nous Portal (login on select)"
-        provider_choices.append(f"{p['name']}{badge}{tag}{configured}{sub_marker}")
+        provider_choices.append(f"{p['name']}{badge}{tag}{configured}")
 
     if parked:
         provider_choices.append("Skip — keep the current backend")

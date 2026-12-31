@@ -28,6 +28,8 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Đã bỏ liên kết tài liệu:** mọi nút và liên kết mở trang tài liệu, hỗ trợ, mã nguồn bên ngoài trong Desktop. Trang đăng nhập và liên kết nằm trong nội dung chat vẫn mở được.
 - **Đã bỏ GitHub:** tạo/xem pull request, lệnh `gh`, `GITHUB_TOKEN`, skill `github`, cài skill/plugin từ GitHub, webhook trả lời vào GitHub, `cli update`. Git cục bộ (commit, nhánh, worktree, push) vẫn dùng được; plugin cài được bằng URL Git của máy chủ riêng.
 - **Đã bỏ Hugging Face:** nhà cung cấp LLM Hugging Face, trang Local models, tải trace lên Hugging Face, tự tải model giọng nói (xem [Nhận dạng giọng nói tại máy](#nhận-dạng-giọng-nói-tại-máy)).
+- **Đã bỏ tài khoản và thanh toán Nous:** đăng nhập Nous Portal, gói miễn phí, trang Billing, Hermes Cloud, chuyển dữ liệu lên cloud, trang Web access, ứng dụng kết nối qua Nous (Gmail, Notion...), các dòng "Nous Subscription" trong `cli tools`, lệnh `cloud`, `connectors`, `login`, `gateway enroll`, `/billing`, `/login`. Hệ quả: tạo ảnh và giọng nói trên đám mây cần khóa API của chính nhà cung cấp; muốn nối ứng dụng ngoài thì dùng MCP hoặc [UTCP](#thêm-api-cho-agent-bằng-json-utcp).
+- **Đã bỏ khác:** tải theme từ VS Code Marketplace và thú ảo (pet). 14 bộ theme có sẵn và phần cá nhân hóa vẫn còn.
 - **Có sẵn trong zip:** toàn bộ tool, 177 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)
@@ -101,7 +103,20 @@ Desktop → Hermes Market → Skills có mục **NocoBase Skill Registry**: tìm
 - Sửa skill đã cài rồi cập nhật hoặc gỡ: Hermes báo trước là phần sửa sẽ mất.
 - Tắt mục này: `cli plugins disable nocobase-skills`.
 
-Lệnh `cli skills search/install` vẫn dùng các kho công cộng, chưa đọc Skill Registry.
+Dòng lệnh dùng cùng registry này, không còn đọc các kho công cộng (skills.sh, ClawHub, GitHub...):
+
+```bash
+./hermes-start.sh cli skills search <từ khóa>    # hoặc browse để xem hết
+./hermes-start.sh cli skills inspect acme/bao-cao
+./hermes-start.sh cli skills install acme/bao-cao
+./hermes-start.sh cli skills check               # có bản mới không
+./hermes-start.sh cli skills update
+./hermes-start.sh cli skills uninstall bao-cao
+```
+
+- Skill có cảnh báo mức cao thì lệnh dừng và in cảnh báo; đọc xong, chạy lại với `--force` để đồng ý. Mức nghiêm trọng thì `--force` cũng không cài được.
+- `/skills` trong chat và tool quản lý skill của agent cũng tìm ở registry này.
+- Vẫn cài được một skill từ URL `https://.../SKILL.md` của máy chủ riêng; liên kết GitHub bị từ chối.
 
 ## Cá nhân hóa giao diện
 
@@ -116,7 +131,7 @@ Desktop → Settings → Appearance:
 | Chat Font | Font bất kỳ đã cài trên máy |
 
 - Lưu trên máy này, trong `~/.hermes/branding/` và `~/.hermes/ui-preferences.json`; ảnh không gửi đi đâu.
-- Vẫn giữ tên gốc: trang About, tên dịch vụ như Hermes Cloud, lối tắt trên màn hình và tin nhắn bạn gõ.
+- Vẫn giữ tên gốc: lối tắt trên màn hình và tin nhắn bạn gõ.
 - Ảnh nền chỉ hiện ở giao diện mới (Redesigned interface).
 
 ## Kho gói nội bộ (npm, PyPI, Node.js)

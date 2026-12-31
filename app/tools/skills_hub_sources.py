@@ -1,4 +1,4 @@
-"""Skills Hub adapters for well-known endpoints, direct URLs, LobeHub, and browse.sh."""
+"""Skills Hub adapters for well-known endpoints, direct URLs, and LobeHub."""
 
 import hashlib
 import json
@@ -8,9 +8,9 @@ from typing import Any, Dict, List, Optional, Union
 from urllib.parse import quote, urljoin, urlparse, urlunparse
 
 from tools.skills_hub_models import (
-    GuardedFetchMixin, SkillBundle, SkillMeta, SkillSource, _first_matching, _get_json, _get_text,
-    _hermes_tags, _memo_json, _normalize_bundle_path, _parse_frontmatter, _referenced_support_paths,
-    _validate_bundle_rel_path, _validate_skill_name, hub,
+    GuardedFetchMixin, SkillBundle, SkillMeta, SkillSource, _first_matching, _get_json, _hermes_tags,
+    _memo_json, _normalize_bundle_path, _parse_frontmatter, _referenced_support_paths,
+    _validate_bundle_rel_path, _validate_skill_name, hub
 )
 
 logger = logging.getLogger("tools.skills_hub")
@@ -350,86 +350,3 @@ class LobeHubSource(SkillSource):
         body_lines = [f"# {title}", "", description, "", "## Instructions", "",
                       system_role if system_role else "(No system role defined)"]
         return "\n".join(fm_lines) + "\n\n" + "\n".join(body_lines) + "\n"
-
-
-# --- browse.sh source adapter -----------------------------------------------
-
-class BrowseShSource(SkillSource):
-    """Browserbase's browse.sh catalog of site-specific browser-automation SKILL.md files.
-
-    The catalog is ``/api/skills``; content comes from ``/api/skills/{slug}``'s ``skillMdUrl`` (CDN blob).
-    The catalog's ``sourceUrl`` is a GitHub HTML URL whose repo is not always public, so it is not used for content.
-    """
-
-    SOURCE_ID = "browse-sh"
-    CATALOG_URL = "https://browse.sh/api/skills"
-    SKILL_DETAIL_URL = "https://browse.sh/api/skills/{slug}"
-    _CACHE_KEY = "browse_sh_catalog"
-
-    def _fetch_catalog(self) -> list[dict]:
-        def compute():
-            data = _get_json(self.CATALOG_URL)
-            skills = data.get("skills", []) if isinstance(data, dict) else []
-            return skills if isinstance(skills, list) else None
-
-        return _memo_json(self._CACHE_KEY, compute) or []
-
-    def _item_to_meta(self, item: dict) -> Optional[SkillMeta]:
-        slug = item.get("slug", "")
-        name = item.get("name", "")
-        description = item.get("description", item.get("title", name))
-        if not slug or not name:
-            return None
-        if len(description) > 1024:
-            description = description[:1021] + "..."
-        return SkillMeta(
-            name=name, description=description, source="browse-sh", identifier=f"browse-sh/{slug}",
-            trust_level="community", tags=item.get("tags", []),
-            extra={"slug": slug, "hostname": item.get("hostname", ""), "category": item.get("category", ""),
-                   "source_url": item.get("sourceUrl", ""), "recommended_method": item.get("recommendedMethod", ""),
-                   "proxies": item.get("proxies", False), "install_count": item.get("installCount", 0)},
-        )
-
-    def search(self, query: str, limit: int = 10) -> list[SkillMeta]:
-        def fields(item):
-            return (item.get("name", ""), item.get("title", ""), item.get("description", ""),
-                    item.get("hostname", ""), item.get("category", ""), item.get("tags", []))
-
-        return _first_matching(query.lower(), self._fetch_catalog(), fields, self._item_to_meta, limit)
-
-    def _catalog_item(self, identifier: str) -> Optional[dict]:
-        slug = self._slug_from_identifier(identifier)
-        return next((i for i in self._fetch_catalog() if i.get("slug") == slug), None) if slug else None
-
-    def inspect(self, identifier: str) -> Optional[SkillMeta]:
-        item = self._catalog_item(identifier)
-        return self._item_to_meta(item) if item else None
-
-    def fetch(self, identifier: str) -> Optional[SkillBundle]:
-        item = self._catalog_item(identifier)
-        if not item:
-            return None
-        slug = item["slug"]
-        md_url = self._resolve_skill_md_url(slug)
-        content = _get_text(md_url) if md_url else None
-        if content is None:
-            return None
-        meta = self._item_to_meta(item)
-        return SkillBundle(
-            name=meta.name if meta else slug.split("/")[-1], files={"SKILL.md": content}, source="browse-sh",
-            identifier=identifier, trust_level="community",
-            metadata={"slug": slug, "hostname": item.get("hostname", ""), "source_url": item.get("sourceUrl", ""),
-                      "skill_md_url": md_url},
-        )
-
-    def _resolve_skill_md_url(self, slug: str) -> Optional[str]:
-        """``skillMdUrl`` from ``/api/skills/{slug}``."""
-        data = _get_json(self.SKILL_DETAIL_URL.format(slug=slug))
-        md_url = data.get("skillMdUrl") if isinstance(data, dict) else None
-        if isinstance(md_url, str) and md_url.startswith("http"):
-            return md_url
-        return None
-
-    def _slug_from_identifier(self, identifier: str) -> str:
-        """'browse-sh/airbnb.com/search-listings-abc' -> 'airbnb.com/search-listings-abc'."""
-        return identifier.removeprefix("browse-sh/")

@@ -1,19 +1,16 @@
 import { useStore } from '@nanostores/react'
-import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { useDebounced } from '@/app/hooks/use-debounced'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { Badge } from '@/components/ui/badge'
 import { SearchField } from '@/components/ui/search-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Slider } from '@/components/ui/slider'
-import type { DesktopMarketplaceSearchItem } from '@/global'
 import { saveHermesConfig } from '@/hermes'
 import { useWheelHandoff } from '@/hooks/use-wheel-handoff'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
-import { Check, Download, Loader2, Palette, Trash2 } from '@/lib/icons'
+import { Palette, Trash2 } from '@/lib/icons'
 import { selectableCardClass } from '@/lib/selectable-card'
 import { normalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
@@ -75,9 +72,7 @@ import { $userBubbleTransparency, setUserBubbleTransparency } from '@/store/user
 import { $vibeHeartsEnabled, setVibeHeartsEnabled } from '@/store/vibe-hearts-enabled'
 import { $zoomPercent, setZoomPercent } from '@/store/zoom'
 import { getBaseColors, useTheme } from '@/themes/context'
-import { installVscodeThemeFromMarketplace } from '@/themes/install'
-import type { DesktopTheme } from '@/themes/types'
-import { $marketplaceInstalls, isUserTheme, removeUserTheme } from '@/themes/user-themes'
+import { isUserTheme, removeUserTheme } from '@/themes/user-themes'
 
 import { setHermesConfigCache, useHermesConfigRecord } from '../hooks/use-config-record'
 
@@ -97,10 +92,9 @@ import {
   RedesignedInterfaceToggle
 } from './interface-mode-settings'
 import { MinimizeToTraySetting } from './minimize-to-tray-setting'
-import { PetSettings } from './pet-settings'
 import { ListRow, RowFootnoteAction, SectionHeading, SettingsContent, ToggleRow } from './primitives'
 import { SettingsCard, SettingsGroup, SettingsOverview } from './settings-card'
-import { NATIVE_CONTROL_OFFERED, SETTING_IDS, settingElementId } from './settings-manifest'
+import { SETTING_IDS, settingElementId } from './settings-manifest'
 import {
   SettingsPageSearchField,
   SettingsPageSearchResults,
@@ -200,159 +194,6 @@ type UiScalePreset = (typeof UI_SCALE_PRESETS)[number]
 
 function matchUiScalePreset(percent: number): UiScalePreset | null {
   return UI_SCALE_PRESETS.find(preset => Number(preset) === percent) ?? null
-}
-
-const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
-
-/**
- * Live VS Code Marketplace theme search (the same backend as the Cmd-K "Install
- * theme…" page). Renders below the local grid when there's a query: each row
- * downloads + converts + installs via `installVscodeThemeFromMarketplace` and
- * activates it. Extensions already imported locally are marked installed.
- */
-function MarketplaceThemeResults({
-  query,
-  installs,
-  onInstalled
-}: {
-  query: string
-  installs: ReadonlyMap<string, DesktopTheme>
-  onInstalled: (name: string) => void
-}) {
-  const { t } = useI18n()
-  const copy = t.commandCenter.installTheme
-  const debounced = useDebounced(query.trim(), 300)
-  const [installingId, setInstallingId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const search = useQuery({
-    enabled: debounced.length > 0,
-    queryFn: () => window.hermesDesktop?.themes?.searchMarketplace(debounced) ?? Promise.resolve([]),
-    queryKey: ['marketplace-themes-settings', debounced],
-    staleTime: 5 * 60 * 1000
-  })
-
-  // Already installed → just re-activate it; never re-download what we have.
-  const select = (item: DesktopMarketplaceSearchItem) => {
-    const owned = installs.get(item.extensionId)
-
-    if (owned) {
-      triggerHaptic('crisp')
-      onInstalled(owned.name)
-
-      return
-    }
-
-    void install(item)
-  }
-
-  const install = async (item: DesktopMarketplaceSearchItem) => {
-    if (installingId) {
-      return
-    }
-
-    setInstallingId(item.extensionId)
-    setError(null)
-
-    try {
-      const theme = await installVscodeThemeFromMarketplace(item.extensionId)
-
-      triggerHaptic('crisp')
-      onInstalled(theme.name)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : copy.error)
-    } finally {
-      setInstallingId(null)
-    }
-  }
-
-  if (!debounced) {
-    return null
-  }
-
-  const header = (
-    <p className="mb-2 mt-4 text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-tertiary)">
-      From the VS Code Marketplace
-    </p>
-  )
-
-  if (search.isLoading) {
-    return (
-      <>
-        {header}
-        <p className="flex items-center gap-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-          <Loader2 className="size-3.5 animate-spin" />
-          {copy.loading}
-        </p>
-      </>
-    )
-  }
-
-  if (search.isError) {
-    return (
-      <>
-        {header}
-        <p className="text-[length:var(--conversation-caption-font-size)] text-(--ui-red)">{copy.error}</p>
-      </>
-    )
-  }
-
-  const results = search.data ?? []
-
-  if (results.length === 0) {
-    return (
-      <>
-        {header}
-        <p className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">{copy.empty}</p>
-      </>
-    )
-  }
-
-  return (
-    <>
-      {header}
-      {error && <p className="mb-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-red)">{error}</p>}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {results.map(item => {
-          const busy = installingId === item.extensionId
-          const done = installs.has(item.extensionId)
-
-          return (
-            <button
-              className={cn(
-                'flex items-center gap-2.5 px-2.5 py-2 text-left disabled:opacity-60',
-                selectableCardClass({ prominent: done })
-              )}
-              disabled={Boolean(installingId) && !busy}
-              key={item.extensionId}
-              onClick={() => select(item)}
-              type="button"
-            >
-              <Palette className="size-4 shrink-0 text-(--ui-text-tertiary)" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[length:var(--conversation-text-font-size)] font-medium">
-                  {item.displayName}
-                </span>
-                <span className="block truncate text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-                  {item.publisher}
-                  {item.installs > 0 ? ` · ${copy.installs(compactNumber.format(item.installs))}` : ''}
-                </span>
-              </span>
-              <span className="shrink-0 text-(--ui-text-tertiary)">
-                {busy ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : done ? (
-                  <Check className="size-4 text-(--ui-green)" />
-                ) : (
-                  <Download className="size-4" />
-                )}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </>
-  )
 }
 
 // Keys a range input treats as a step, so the peek can flash the live window
@@ -488,14 +329,10 @@ function AppearanceThemeSettings({
   const redesign = usePortalShell()
   const { themeName, defaultThemeName, mode, resolvedMode, availableThemes, setTheme, setMode } = useTheme()
   const defaultLabel = appearanceOverviewCopy(locale).defaultBadge
-  const installs = useStore($marketplaceInstalls)
   const profiles = useStore($profiles)
   const activeProfileKey = useStore($focusedWindowProfile)
   const a = t.settings.appearance
   const galleryWheelRef = useWheelHandoff<HTMLDivElement>(compact)
-  // One box does double duty: filter installed themes live (below), and run a
-  // name search against the VS Code Marketplace (the Cmd-K "Install theme…"
-  // backend) for anything not already installed.
   const needle = normalize(query)
 
   const filteredThemes = availableThemes
@@ -536,19 +373,14 @@ function AppearanceThemeSettings({
       }
       below={
         <>
-          {/* One search box: filters your installed themes (the grid)
-              and live-searches the VS Code Marketplace below. The redesigned
-              Webapp cannot reach the Marketplace the box names, so it has none. */}
-          {NATIVE_CONTROL_OFFERED.themeMarketplace(redesign) && (
-            <SearchField
-              containerClassName="mt-3 w-full"
-              escapeClears
-              inputClassName="flex-1"
-              onChange={setQuery}
-              placeholder={a.themeSearchPlaceholder}
-              value={query}
-            />
-          )}
+          <SearchField
+            containerClassName="mt-3 w-full"
+            escapeClears
+            inputClassName="flex-1"
+            onChange={setQuery}
+            placeholder={a.themeSearchPlaceholder}
+            value={query}
+          />
 
           {/* The dedicated theme page uses the page scroller rather
               than clipping its gallery inside another scroll area. The
@@ -621,7 +453,6 @@ function AppearanceThemeSettings({
                 })}
               </div>
             )}
-            <MarketplaceThemeResults installs={installs} onInstalled={name => setTheme(name)} query={query} />
           </div>
           {showProfileNote && (
             <p className="mt-3 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
@@ -1469,9 +1300,6 @@ export function AppearanceAdvancedSettings() {
           <FileBrowserRow />
           <ComposerPopoutRow />
           <ResumeLastSessionSetting />
-          <div className="global-settings-card-body pt-3" id={settingElementId(ids.pet)}>
-            <PetSettings />
-          </div>
         </SettingsCard>
       </SettingsGroup>
       <AppearanceExtraSlot />
@@ -1532,15 +1360,6 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
     </>
   )
 
-  const petRow = show('pet') && (
-    <div
-      className={cn(subpage === undefined ? 'mt-6' : 'global-settings-card-body')}
-      id={settingElementId(ids.pet)}
-    >
-      <PetSettings />
-    </div>
-  )
-
   if (redesign && subpage !== undefined) {
     const page = APPEARANCE_SUBPAGES.find(entry => entry.id === subpage)
 
@@ -1551,7 +1370,6 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
             <SettingsGroup title={page ? t.settings.subpages[page.labelKey] : a.title}>
               <SettingsCard>
                 {bodyRows}
-                {petRow}
               </SettingsCard>
             </SettingsGroup>
           </SettingsOverview>
@@ -1577,7 +1395,6 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
         </div>
       </div>
 
-      {petRow}
 
       {/* Plugin-provided appearance controls — the sanctioned seam for a
           plugin that used to inject nodes into this page. Top-level page only:

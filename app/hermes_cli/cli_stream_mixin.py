@@ -878,15 +878,9 @@ class CLIStreamMixin:
             self._invalidate()
             return
 
-        # Feed the pet: tools mean "running"; a failed tool latches the turn to end on a sulk.
         if event_type == "tool.started":
-            self._pet_reasoning = False
             self.__dict__.pop("_tool_gen_announced", None)
             self._voice_realtime_narrate_tool(function_name)  # ty: ignore[missing-attribute]
-        elif event_type == "tool.completed" and kwargs.get("is_error"):
-            self._pet_turn_error = True
-        elif event_type and event_type.startswith("reasoning"):
-            self._pet_reasoning = True
 
         call_id = kwargs.get("tool_call_id")
         if event_type == "tool.completed":

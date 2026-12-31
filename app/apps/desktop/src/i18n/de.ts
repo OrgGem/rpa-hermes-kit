@@ -1246,7 +1246,7 @@ export const deOverrides = {
       technicalDesc: 'Rohe Tool-Argumente/-Ergebnisse und Low-Level-Details einbeziehen.',
       themeTitle: 'Theme',
       themeDesc: 'Nur Desktop-Paletten. Der gewählte Modus wird oben drauf angewendet.',
-      themeSearchPlaceholder: 'Ihre Themes oder den VS Code Marketplace durchsuchen…',
+      themeSearchPlaceholder: 'Ihre Themes durchsuchen…',
       themeProfileNote: profile => `Für das Profil ${profile} gespeichert — jedes Profil behält sein eigenes Theme.`,
       installTitle: 'Aus VS Code installieren',
       installDesc:
@@ -1573,10 +1573,10 @@ export const deOverrides = {
         conciseResponses: 'Bittet um wenige kurze, sprechbare Sätze (keine Tabellen oder Codeblöcke), wenn die Antwort vorgelesen wird. Ausschalten, um Diktat wie getippte Eingabe zu behandeln.',
         autoTts: 'Assistentenantworten automatisch vorlesen.',
         voiceChatMode:
-          'chained: Sprache zu Text → Hermes → Text zu Sprache mit den Anbietern unten. gpt-live: Ein Vollduplex-Sprachmodell von OpenAI hört zu und spricht und übergibt jede echte Anfrage an Hermes – das von Ihnen gewählte Modell antwortet mit allen Tools. Läuft über deine ChatGPT-Anmeldung oder einen OpenAI-API-Schlüssel (die Sprachschicht kostet dann 0,05 $ pro Minute); die Konten unten legen fest, was genutzt wird. Unter Auto läuft gpt-live zuerst über die Anmeldung, dann über den Schlüssel und zuletzt über dein Nous-Guthaben (Nous-Konto mit bezahltem Zugang, sekundengenau abgerechnet), auch wenn die anderen den Anruf nicht übernehmen können.',
+          'chained: Sprache zu Text → Hermes → Text zu Sprache mit den Anbietern unten. gpt-live: Ein Vollduplex-Sprachmodell von OpenAI hört zu und spricht und übergibt jede echte Anfrage an Hermes – das von Ihnen gewählte Modell antwortet mit allen Tools. Läuft über deine ChatGPT-Anmeldung oder einen OpenAI-API-Schlüssel (die Sprachschicht kostet dann 0,05 $ pro Minute); die Konten unten legen fest, was genutzt wird. Unter Auto läuft gpt-live zuerst über die Anmeldung, dann über den Schlüssel.',
         gptLive: {
           model:
-            'OpenAI-Live-Sprachmodell. Leer lassen, um mit Nous-Guthaben gpt-live-1.2 und mit einem OpenAI-API-Schlüssel gpt-live-1.1 zu nutzen; eine ChatGPT-Anmeldung nutzt immer ihr eigenes Modell. gpt-live-1 ist veraltet.',
+            'OpenAI-Live-Sprachmodell. Leer lassen, um mit einem OpenAI-API-Schlüssel gpt-live-1.1 zu nutzen; eine ChatGPT-Anmeldung nutzt immer ihr eigenes Modell. gpt-live-1 ist veraltet.',
           voice: 'Stimme für den GPT-Live-Modus. Eigene Stimm-IDs werden akzeptiert.',
           instructions:
             'Zusätzliche Sätze für die Live-Sprachpersona (Ton, Tempo, Sprache). Hermes behält seinen eigenen System-Prompt.'
@@ -2716,11 +2716,11 @@ export const deOverrides = {
   },
   skills: {
     inventoryScopeHint:
-      'Installationen gelten für den ausgewählten Agenten und Rechner. Agentenspezifische Tool-Aktivierung und Anpassungen finden Sie in den Agenten-Einstellungen. Gehostete Connector-Konten werden von Agenten geteilt, die dasselbe Nous-Konto verwenden.',
+      'Installationen gelten für den ausgewählten Agenten und Rechner. Agentenspezifische Tool-Aktivierung und Anpassungen finden Sie in den Agenten-Einstellungen.',
     agentScopeHint:
       'Änderungen gelten nur für diesen Agenten. Bestehende Unterhaltungen behalten ihre aktuellen Tools.',
     toolSecretsHint:
-      'API-Schlüssel, Endpunkte und Anbieter, die dieser Agent nutzt. Anbieter-Anmeldungen können zwischen Agenten geteilt werden; gehostete Connector-Konten werden von Agenten geteilt, die dasselbe Nous-Konto verwenden.',
+      'API-Schlüssel, Endpunkte und Anbieter, die dieser Agent nutzt. Anbieter-Anmeldungen können zwischen Agenten geteilt werden.',
     openAgentSettings: 'Profileinstellungen',
     openToolLibrary: 'Tool-Bibliothek durchsuchen',
     remotePluginHint:
@@ -4222,11 +4222,11 @@ export const deOverrides = {
     voiceEngine: 'Sprachchat-Engine',
     voiceEngineChained: 'Sprache-zu-Text + Hermes-Stimme',
     voiceEngineLive: 'GPT-Live (Vollduplex, delegiert an Hermes)',
-    voiceEngineLiveNeedsKey: 'GPT-Live: bei Nous oder ChatGPT anmelden oder einen OpenAI-API-Schlüssel hinzufügen',
+    voiceEngineLiveNeedsKey: 'GPT-Live: bei ChatGPT anmelden oder einen OpenAI-API-Schlüssel hinzufügen',
     voiceEngineGeminiLive: 'Gemini Live (Vollduplex, delegiert an Hermes)',
     voiceEngineGeminiLiveNeedsKey: 'Gemini Live: einen Gemini-API-Schlüssel hinzufügen',
     voiceEngineNotInNous: 'GPT-Live läuft über dein Nous-Konto (bezahlter Zugang), deine ChatGPT-Anmeldung oder einen OpenAI-Schlüssel; die anderen Live-Stimmen laufen über dein eigenes xAI-, Google- oder ElevenLabs-Konto. Spracherkennung + Hermes-Stimme funktioniert mit Nous.',
-    voiceAccessDescription: 'Live-Stimmen laufen über deine Abo-Anmeldung, deinen eigenen API-Schlüssel oder (GPT-Live) dein Nous-Konto. Unter Auto kommt zuerst deine eigene Anmeldung, dann dein API-Schlüssel, dann das Nous-Guthaben – jeweils, wenn das vorherige den Anruf nicht übernehmen kann.',
+    voiceAccessDescription: 'Live-Stimmen laufen über deine Abo-Anmeldung oder deinen eigenen API-Schlüssel. Unter Auto kommt zuerst deine Anmeldung, dann dein API-Schlüssel, wenn sie den Anruf nicht übernehmen kann.',
     voiceAccessUse: engine => `${engine} läuft über`,
     voiceAccessAuto: 'Erst Abo, dann API-Schlüssel',
     voiceAccessAutoNous: 'Erst Abo, dann API-Schlüssel, dann Nous',

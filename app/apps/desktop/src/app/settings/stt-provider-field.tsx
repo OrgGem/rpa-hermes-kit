@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import {
   getToolsetConfig,
   type ProfileScope,
@@ -13,7 +12,6 @@ import { useI18n } from '@/i18n'
 import { Loader2 } from '@/lib/icons'
 import { asText } from '@/lib/text'
 import { notifyError } from '@/store/notifications'
-import { requestRoute } from '@/store/recovery-requests'
 import type {
   ConfigFieldSchema,
   HermesConfigRecord,
@@ -31,12 +29,10 @@ import { type OAuthPendingState, ToolsetPostSetupAction, useToolsetOAuth } from 
 
 const STT_KEY = 'stt.provider'
 const LEGACY_OWNED_KEYS = [STT_KEY]
-// Plans live in Settings > Billing; a plan without speech-to-text is fixed there, not by signing in.
-const PLANS_ROUTE = '/settings?tab=billing'
 
-/** The `stt.provider` value a picker row writes: the managed row stores `nous`. */
+/** The `stt.provider` value a picker row writes. */
 export function sttSelectionValue(row: ToolProvider): string {
-  return row.managed_nous_feature ? 'nous' : (row.stt_provider ?? '')
+  return row.stt_provider ?? ''
 }
 
 /** The row an agent's `stt.provider` names; unset is Local Whisper, the autodetect default. */
@@ -322,23 +318,6 @@ function SttProviderSetup({ row, notice, profile, oauthPending, onSignIn, onChan
           {row.alt_env_vars.map(keyField)}
         </>
       ) : null}
-      {row.managed_nous_feature && status === 'needs_auth' && row.auth_detail === 'not_entitled' && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.72rem] text-muted-foreground">{agentCopy.sttNotEntitled}</p>
-          <Button onClick={() => requestRoute(PLANS_ROUTE)} size="sm" variant="outline">
-            {agentCopy.sttViewPlans}
-          </Button>
-        </div>
-      )}
-      {row.managed_nous_feature && status === 'needs_auth' && row.auth_detail !== 'not_entitled' && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.72rem] text-muted-foreground">{copy.nousIncluded}</p>
-          <Button disabled={oauthPending !== null} onClick={() => void onSignIn('nous', row.name)} size="sm">
-            {oauthPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
-            {copy.nousAuthSignIn}
-          </Button>
-        </div>
-      )}
     </div>
   )
 }

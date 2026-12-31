@@ -21,7 +21,6 @@ const buildOverlayState = (): OverlayState => ({
   agents: false,
   agentsInitialHistoryIndex: 0,
   approval: null,
-  billing: null,
   clarify: null,
   confirm: null,
   connection: null,
@@ -31,7 +30,6 @@ const buildOverlayState = (): OverlayState => ({
   journey: false,
   modelPicker: false,
   pager: null,
-  petPicker: false,
   pluginsHub: false,
   rewind: null,
   secret: null,
@@ -40,7 +38,6 @@ const buildOverlayState = (): OverlayState => ({
   vaultUnlock: null,
   sessions: false,
   skillsHub: false,
-  subscription: null,
   sudo: null
 })
 
@@ -50,7 +47,6 @@ export const $overlayState = atom<OverlayState>(buildOverlayState())
 const BLOCKING_KEYS = [
   'agents',
   'approval',
-  'billing',
   'clarify',
   'confirm',
   'connection',
@@ -58,13 +54,11 @@ const BLOCKING_KEYS = [
   'journey',
   'modelPicker',
   'pager',
-  'petPicker',
   'pluginsHub',
   'rewind',
   'secret',
   'sessions',
   'skillsHub',
-  'subscription',
   'sudo',
   'vaultCode',
   'vaultSaveLogin',
@@ -104,7 +98,7 @@ export const $isBlocked = computed([$overlayState, $writingPastCard], (overlay, 
  *   (`ActiveWidgetSlot`, `sdk/host.tsx:209`, outside the ComposerPane
  *   subtree) so it can anchor the full-screen absolute `Overlay`
  *   (`components/overlay.tsx`) against the whole terminal.
- * - The FloatingOverlays set — `modelPicker`, `pager`, `petPicker`,
+ * - The FloatingOverlays set — `modelPicker`, `pager`,
  *   `sessions`, `skillsHub`, `pluginsHub`, `connectors` — but ONLY when the rule sits at
  *   the top.  That panel is `position="absolute" bottom="100%"` inside
  *   ComposerPane's relative Box (`appOverlays.tsx:387`), so it grows UPWARD
@@ -112,7 +106,7 @@ export const $isBlocked = computed([$overlayState, $writingPastCard], (overlay, 
  *
  * NOT occluding (deliberately excluded):
  *
- * - The PromptZone flow states — `approval`, `billing`, `subscription`,
+ * - The PromptZone flow states — `approval`,
  *   `confirm`, `clarify`, `sudo`, `secret` (`appOverlays.tsx:58-162`).  They
  *   render in NORMAL FLOW above ComposerPane (`appLayout.tsx:553-568`): they
  *   push content down, they do not cover it.  The rule stays on screen and
@@ -145,7 +139,6 @@ export const hasFloatingPanel = (overlay: OverlayState): boolean =>
     overlay.connectors ||
     overlay.modelPicker ||
     overlay.pager ||
-    overlay.petPicker ||
     overlay.pluginsHub ||
     overlay.sessions ||
     overlay.skillsHub
@@ -157,7 +150,7 @@ export const $isStatusRuleOccluded = computed([$overlayState, $uiState], (overla
 
 /**
  * SINGLE SOURCE for the credential prompts (sudo, secret, the vault cards):
- * Esc / Ctrl+C decline them, the tab title and pet read them as "waiting on
+ * Esc / Ctrl+C decline them, the tab title reads them as "waiting on
  * you". Add new credential prompts HERE so no gate silently misses one.
  */
 export const SENSITIVE_PROMPTS = ['sudo', 'secret', 'vaultUnlock', 'vaultSaveLogin', 'vaultCode'] as const
@@ -200,7 +193,6 @@ export const resetFlowOverlays = () =>
     widget: $overlayState.get().widget,
     journey: $overlayState.get().journey,
     modelPicker: $overlayState.get().modelPicker,
-    petPicker: $overlayState.get().petPicker,
     pluginsHub: $overlayState.get().pluginsHub,
     sessions: $overlayState.get().sessions,
     skillsHub: $overlayState.get().skillsHub

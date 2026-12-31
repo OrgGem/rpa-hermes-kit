@@ -17,7 +17,6 @@ import { Switch } from '@/components/ui/switch'
 import { Tip } from '@/components/ui/tooltip'
 import type { McpToolAnnotations, ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { connectorIconUrl } from '@/lib/connector-tools'
 import type { McpServerEntry } from '@/lib/mcp-servers'
 import { isToolEnabled } from '@/lib/mcp-tool-filter'
 import { formatDate } from '@/lib/time'
@@ -254,7 +253,6 @@ export function SheetHeader({ card, connected, menu, onClose }: SheetHeaderProps
           <ConnectorLogo
             className="conn-logo-mark"
             connector={{
-              iconUrl: card.residency === 'local' ? undefined : connectorIconUrl(card.slug),
               name: card.slug,
               title: card.name
             }}

@@ -6,7 +6,6 @@ import type { EnvVarInfo } from '@/types/hermes'
 
 export type SettingsView =
   | 'backup'
-  | 'billing'
   | 'connections'
   | 'gateway'
   | 'keybinds'
@@ -18,7 +17,6 @@ export type SettingsView =
   | 'system'
   | 'usage'
   | 'vault'
-  | 'web-access'
   | `config:${string}`
 export type EnvPatch = Partial<Pick<EnvVarInfo, 'is_set' | 'redacted_value'>>
 

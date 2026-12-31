@@ -976,7 +976,7 @@ export const zhOverrides = {
       technicalDesc: '包含原始工具参数/结果及底层细节。',
       themeTitle: '主题',
       themeDesc: '仅桌面端调色板。所选模式叠加其上。',
-      themeSearchPlaceholder: '搜索本地主题或 VS Code 市场…',
+      themeSearchPlaceholder: '搜索主题…',
       themeProfileNote: profile => `已为「${profile}」配置文件保存——每个配置文件保留各自的主题。`,
       installTitle: '从 VS Code 安装',
       installDesc: '粘贴 Marketplace 扩展 ID（例如 dracula-theme.theme-dracula），将其配色主题转换为桌面调色板。',
@@ -1301,10 +1301,10 @@ export const zhOverrides = {
         conciseResponses: '回复会被朗读时，要求用几句简短、适合口语的话作答（不用表格或代码块）。关闭后口述按键入处理。',
         autoTts: '自动朗读助手回复。',
         voiceChatMode:
-          'chained：语音转文字 → Hermes → 文字转语音，使用下方的提供商。gpt-live：一个全双工的 OpenAI 语音模型负责听和说，并把每个实际请求交给 Hermes——由你选择的任意模型带着完整工具集作答。可使用 ChatGPT 登录或 OpenAI API 密钥（使用密钥时语音层按每分钟 $0.05 计费）；由下方的账户设置决定使用哪一个。 Auto 下 gpt-live 先使用登录，再使用密钥，最后使用 Nous 额度（有付费权限的 Nous 账户，按秒计费），其他方式无法接通时也会改用它。',
+          'chained：语音转文字 → Hermes → 文字转语音，使用下方的提供商。gpt-live：一个全双工的 OpenAI 语音模型负责听和说，并把每个实际请求交给 Hermes——由你选择的任意模型带着完整工具集作答。可使用 ChatGPT 登录或 OpenAI API 密钥（使用密钥时语音层按每分钟 $0.05 计费）；由下方的账户设置决定使用哪一个。 Auto 下 gpt-live 先使用登录，再使用密钥。',
         gptLive: {
           model:
-            'OpenAI 实时语音模型。留空时，使用 Nous 额度运行 gpt-live-1.2，使用 OpenAI API 密钥运行 gpt-live-1.1；ChatGPT 登录始终使用其自带的模型。gpt-live-1 已弃用。',
+            'OpenAI 实时语音模型。留空时，使用 OpenAI API 密钥运行 gpt-live-1.1；ChatGPT 登录始终使用其自带的模型。gpt-live-1 已弃用。',
           voice: 'GPT-Live 模式使用的音色，可填写自定义音色 ID。',
           instructions: '附加到实时语音人设的句子（语气、语速、语言）。Hermes 保留自己的系统提示词。'
         },
@@ -2318,10 +2318,10 @@ export const zhOverrides = {
   skillDeepLink: zhSkillDeepLink,
   skills: {
     inventoryScopeHint:
-      '安装项适用于所选智能体及机器。各智能体的工具启用状态和覆盖设置在智能体设置中管理。使用同一 Nous 账户的智能体会共享托管连接器账户。',
+      '安装项适用于所选智能体及机器。各智能体的工具启用状态和覆盖设置在智能体设置中管理。',
     agentScopeHint: '更改仅适用于此智能体。现有对话会保留当前工具。',
     toolSecretsHint:
-      '此智能体使用的 API 密钥、端点和提供商。提供商登录凭据可能在智能体之间共享；使用同一 Nous 账户的智能体会共享托管连接器账户。',
+      '此智能体使用的 API 密钥、端点和提供商。提供商登录凭据可能在智能体之间共享。',
     openAgentSettings: '配置档案设置',
     openToolLibrary: '浏览工具库',
     remotePluginHint: '在此配置档案所属的网关上打开它以管理插件。插件安装使用已连接的网关。',
@@ -3675,11 +3675,11 @@ export const zhOverrides = {
     voiceEngine: '语音聊天引擎',
     voiceEngineChained: '语音转文字 + Hermes 语音',
     voiceEngineLive: 'GPT-Live（全双工，委托给 Hermes）',
-    voiceEngineLiveNeedsKey: 'GPT-Live：登录 Nous 或 ChatGPT，或添加 OpenAI API 密钥',
+    voiceEngineLiveNeedsKey: 'GPT-Live：登录 ChatGPT，或添加 OpenAI API 密钥',
     voiceEngineGeminiLive: 'Gemini Live（全双工，委托给 Hermes）',
     voiceEngineGeminiLiveNeedsKey: 'Gemini Live：添加 Gemini API 密钥',
     voiceEngineNotInNous: 'GPT-Live 可使用你的 Nous 账户（付费权限）、ChatGPT 登录或 OpenAI 密钥；其他实时语音使用你自己的 xAI、Google 或 ElevenLabs 账户。语音转文字 + Hermes 语音可用 Nous。',
-    voiceAccessDescription: '实时语音使用你的订阅登录、你自己的 API 密钥或（GPT-Live）你的 Nous 账户。自动模式下先用你自己的订阅，再用 API 密钥，最后用 Nous 额度，前一项无法接通时才用下一项。',
+    voiceAccessDescription: '实时语音使用你的订阅登录或你自己的 API 密钥。自动模式下先用你的订阅，无法接通时再用 API 密钥。',
     voiceAccessUse: engine => `${engine} 使用`,
     voiceAccessAuto: '先订阅，再 API 密钥',
     voiceAccessAutoNous: '先订阅，再 API 密钥，最后 Nous',

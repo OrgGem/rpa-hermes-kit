@@ -1,6 +1,5 @@
 // Picker overlays: the /model provider→model→effort picker, the Ctrl+X live
-// session switcher (orchestrator), and the /pet gallery picker. Owned
-// namespace: `pickers`.
+// session switcher (orchestrator). Owned namespace: `pickers`.
 //
 // Hotkey chords (`Enter`, `Esc`, `^g`, `↑/↓`…) are tokens and stay as-is inside
 // the keyed hint sentences; model ids, provider slugs and RPC method names are
@@ -167,19 +166,6 @@ export const pickersEn = {
         new: ' new · ',
         refresh: ' refresh · '
       }
-    },
-    pet: {
-      title: 'Pets',
-      loading: 'loading pets…',
-      adopting: 'adopting…',
-      petCountOne: (count: number) => `${count} pet`,
-      petCountOther: (count: number) => `${count} pets`,
-      // {0} = the filter text the user typed.
-      noMatches: (query: string) => `no pets match "${query}"`,
-      noneAvailable: 'no pets available',
-      officialTag: ' · official',
-      escCancelHint: 'Esc cancel',
-      hint: '↑/↓ select · Enter adopt · type to filter · Esc cancel'
     }
   }
 }

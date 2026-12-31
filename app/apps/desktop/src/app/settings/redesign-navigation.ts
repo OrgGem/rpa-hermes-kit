@@ -9,7 +9,6 @@ import type { SettingsView } from './types'
 /** The redesigned global Settings destinations, in the Figma rail's order (856:1834). The page's
  *  column and the global rail's Settings menu both list exactly these, under the same names. */
 export const REDESIGN_SETTINGS_SECTIONS = [
-  'billing',
   'usage',
   'config:model',
   'config:appearance',
@@ -24,7 +23,7 @@ export const REDESIGN_SETTINGS_SECTIONS = [
 export type RedesignSettingsSection = (typeof REDESIGN_SETTINGS_SECTIONS)[number]
 
 /** Classic destinations a redesigned one gathers under it. */
-const RELATED_DESTINATIONS: Partial<Record<RedesignSettingsSection, string[]>> = { gateway: ['web-access'] }
+const RELATED_DESTINATIONS: Partial<Record<RedesignSettingsSection, string[]>> = {}
 
 const configSectionLabel = (t: Translations, id: string) =>
   t.settings.sections[id] ?? SECTIONS.find(section => section.id === id)?.label ?? id
@@ -35,7 +34,6 @@ export function redesignSettingsLabels(
   copy: RedesignNavigationCopy
 ): Record<RedesignSettingsSection, string> {
   return {
-    billing: copy.accountPlan,
     usage: t.commandCenter.sections.usage,
     'config:model': copy.models,
     'config:appearance': configSectionLabel(t, 'appearance'),
@@ -139,7 +137,6 @@ const REDESIGN_LANDING_PAGES: Partial<Record<SettingsView, string>> = {
   'config:memory': 'persistent',
   'config:voice': 'conversation',
   vault: 'credentials',
-  billing: 'overview',
   notifications: 'alerts',
   keybinds: 'shortcuts',
   sessions: 'archived',
@@ -205,15 +202,13 @@ export function settingsNavigationPresentation(
   }
 
   const appearanceLanding = view === 'config:appearance' && subpage === 'general'
-  // Billing tracks its sub-view in `bview`, not `page`: its overview is the Account & Plan landing.
   // Require a configured landing page so views without `page=` subpages (e.g. Plugins) never match
   // `undefined === undefined`.
   const landingSubpage = REDESIGN_LANDING_PAGES[view]
-  const overviewLanding =
-    (landingSubpage !== undefined && landingSubpage === subpage) || activeChild?.id === 'bview:overview'
+  const overviewLanding = landingSubpage !== undefined && landingSubpage === subpage
 
   const redesigned = redesignSettingsNavigation(groups, labels).map(group =>
-    (group.id === 'config:appearance' && appearanceLanding) || (group.id === 'billing' && group.children?.length === 1)
+    group.id === 'config:appearance' && appearanceLanding
       ? { ...group, children: undefined }
       : REDESIGN_SINGLE_PAGES.has(group.id)
         ? withoutOwnSubpages(group)

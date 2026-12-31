@@ -11,14 +11,13 @@ import { closeManualOnboarding } from '@/store/onboarding'
 import { usePortalShell } from '@/store/shell-variant'
 
 interface OnboardingSurfaceProps {
-  bare: boolean
   children: ReactNode
   compact?: boolean
   leaving: boolean
   manual: boolean
 }
 
-export function OnboardingSurface({ bare, children, compact = false, leaving, manual }: OnboardingSurfaceProps) {
+export function OnboardingSurface({ children, compact = false, leaving, manual }: OnboardingSurfaceProps) {
   const { t } = useI18n()
   const simplified = usePortalShell()
   // Capture before a key form's native autofocus runs in the portal.
@@ -56,7 +55,6 @@ export function OnboardingSurface({ bare, children, compact = false, leaving, ma
       className={cn(
         'fixed inset-0 z-(--z-onboarding) flex items-center justify-center bg-(--ui-chat-surface-background) p-6 transition-opacity duration-[520ms] ease-out',
         simplified && 'onboarding-v2',
-        bare && leaving ? '[transition-delay:660ms]' : '',
         leaving ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
       data-glass-opaque=""
@@ -66,12 +64,10 @@ export function OnboardingSurface({ bare, children, compact = false, leaving, ma
           'onboarding-card relative w-full transition-all ease-out',
           compact
             ? 'max-w-[28rem] overflow-hidden rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-chat-bubble-background) shadow-nous duration-200'
-            : bare
-              ? 'max-w-[45rem] duration-500'
-              : 'max-w-[45rem] overflow-hidden rounded-xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous duration-500',
+            : 'max-w-[45rem] overflow-hidden rounded-xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous duration-500',
           leaving && compact
             ? 'opacity-0'
-            : leaving && !bare
+            : leaving
               ? '-translate-y-1 scale-[0.985] opacity-0 blur-[2px]'
               : 'translate-y-0 scale-100 opacity-100 blur-0'
         )}

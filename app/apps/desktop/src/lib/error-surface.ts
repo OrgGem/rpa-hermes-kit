@@ -497,7 +497,6 @@ export type ErrorActionId =
   | 'retry_at_reset'
   | 'update_api_key'
   | 'sign_in_again'
-  | 'sign_in_free_tier'
   | 'connect_provider'
   | 'set_up_provider'
   | 'switch_provider'
@@ -509,9 +508,7 @@ export type ErrorActionId =
   | 'continue'
   | 'open_model_settings'
   | 'switch_to_model'
-  | 'use_credits'
   | 'open_billing'
-  | 'upgrade_plan'
 
 export interface ErrorCardActions {
   primary: ErrorActionId | null
@@ -525,9 +522,9 @@ const CODE_ACTIONS: Partial<Record<ErrorCodeKey, ErrorCardActions>> = {
   context_overflow: { primary: 'compress', secondary: 'start_new_session' },
   data_policy_denied: { primary: 'choose_model', secondary: 'start_new_session' },
   disk_full: { primary: 'open_hermes_folder', secondary: 'retry' },
-  free_tier_at_capacity: { primary: 'sign_in_free_tier', secondary: 'retry' },
+  free_tier_at_capacity: { primary: 'connect_provider', secondary: 'retry' },
   // The allowance is several limits at once, so neither the card nor Retry promises a refresh.
-  free_tier_rate_limited: { primary: 'sign_in_free_tier', secondary: 'connect_provider' },
+  free_tier_rate_limited: { primary: 'connect_provider' },
   format_error: { primary: 'switch_provider', secondary: 'start_new_session' },
   free_tier_outage: { primary: 'retry' },
   model_not_found: { primary: 'choose_model' },
@@ -548,34 +545,21 @@ const CODE_ACTIONS: Partial<Record<ErrorCodeKey, ErrorCardActions>> = {
   loop_error: { primary: 'retry', secondary: 'start_new_session' }
 }
 
-// A window plan's limit: switch to the plan's recommended model, else spend credits
-// (Use credits when Keep going is off with a balance, else Add credits via Billing).
-// An older backend sends no structured limit: Billing, or another model.
+// A plan's usage window ran out: switch to the plan's recommended model, else choose another one.
 // Once the reset has passed the allowance is back, so a plain Retry replaces the scheduled one.
 function usageWindowActions(surface: ErrorSurface): ErrorCardActions {
-  const limit = surface.usageLimit
-  const credits: ErrorActionId = limit?.credits === 'use_credits' ? 'use_credits' : 'open_billing'
-
-  if (limit?.suggestions.length) {
-    return { primary: 'switch_to_model', secondary: credits }
-  }
-
-  if (!limit) {
-    return { primary: credits, secondary: 'choose_model' }
-  }
+  const primary: ErrorActionId = surface.usageLimit?.suggestions.length ? 'switch_to_model' : 'choose_model'
 
   if (surface.resetsAt === undefined) {
-    return { primary: credits }
+    return { primary }
   }
 
   if (surface.resetsAt * 1000 <= Date.now()) {
-    return { primary: credits, secondary: 'retry' }
+    return { primary, secondary: 'retry' }
   }
 
   // Still ahead: Retry at the reset, unless it is too far off for a browser timer (a monthly window).
-  return scheduledRetryDelayMs(surface.resetsAt) === null
-    ? { primary: credits }
-    : { primary: credits, secondary: 'retry_at_reset' }
+  return scheduledRetryDelayMs(surface.resetsAt) === null ? { primary } : { primary, secondary: 'retry_at_reset' }
 }
 
 /** Actions for a model server the user runs (custom endpoint or the managed local runtime). */
@@ -643,17 +627,12 @@ function rawErrorCardActions(surface: ErrorSurface | null | undefined): ErrorCar
 
   const byCode = 'code' in key ? CODE_ACTIONS[key.code] : undefined
 
-  if (surface.code === 'data_policy_denied' && surface.freeModel) {
-    return { primary: 'upgrade_plan', secondary: 'start_new_session' }
-  }
-
   if (byCode) {
     return byCode
   }
 
-  // Signing in is free and lifts the refusal; a transient one (rate limit) can also just be retried.
   if (isFreeTierSurface(surface)) {
-    return surface.retryable ? { primary: 'sign_in_free_tier', secondary: 'retry' } : { primary: 'sign_in_free_tier' }
+    return surface.retryable ? { primary: 'connect_provider', secondary: 'retry' } : { primary: 'connect_provider' }
   }
 
   if (

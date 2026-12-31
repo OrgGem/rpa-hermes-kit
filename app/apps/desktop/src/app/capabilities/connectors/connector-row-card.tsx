@@ -3,7 +3,6 @@ import { ConnectorLogo } from '@/components/ui/connector-logo'
 import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
 import type { Translations } from '@/i18n/types'
-import { connectorIconUrl } from '@/lib/connector-tools'
 import { cn } from '@/lib/utils'
 
 import { CatalogMark } from './catalog-mark'
@@ -89,7 +88,7 @@ export function ConnectorRowCard({
     >
       <ConnectorLogo
         className="size-9 shrink-0 rounded-[9px]"
-        connector={{ iconUrl: local ? undefined : connectorIconUrl(card.slug), name: card.slug, title: card.name }}
+        connector={{ name: card.slug, title: card.name }}
       />
 
       <div className="grid min-w-0 flex-1 gap-0.5">

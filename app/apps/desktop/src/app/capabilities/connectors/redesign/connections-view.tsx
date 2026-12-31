@@ -1,7 +1,7 @@
 import './connections.css'
 
 import { useStore } from '@nanostores/react'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useSheetExitPayload } from '@/components/ui/sheet'
 import type { ProfileScope } from '@/hermes'
@@ -33,7 +33,6 @@ export interface ConnectionsViewProps {
   hosted: HostedConnectorsView
   hostedFailed?: boolean
   loading?: boolean
-  notices?: ReactNode
   onAddServer?: () => void
   onCloseCard: () => void
   onConnect: (card: ConnectorCardModel, alias?: string) => Promise<WriteOutcome | void>
@@ -82,7 +81,6 @@ export function ConnectionsView({
   hosted,
   hostedFailed = false,
   loading = false,
-  notices,
   onAddServer,
   onCloseCard,
   onConnect,
@@ -261,7 +259,6 @@ export function ConnectionsView({
           hostedFailed={hostedFailed}
           loading={loading}
           mode={mode}
-          notices={notices}
           onAddServer={onAddServer}
           onCtaClick={handleCta}
           onFilterChange={setFilter}

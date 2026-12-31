@@ -36,7 +36,7 @@ _DM_CHAT_TYPES = frozenset({"dm", "direct", "private", ""})
 # ``reload-mcp`` / ``reload-skills`` (/reload mcp|skills, which ``reload`` also admits).
 # A list written before the fold still names the retired command: it grants what replaced it.
 _RETIRED_COMMAND_KEYS = {"subgoal": "goal-add", "codex-runtime": "model-runtime", "egress": "status-egress",
-                         "commands": "help-pages", "topup": "billing",
+                         "commands": "help-pages",
                          "reload-mcp": "reload-mcp", "reload-skills": "reload-skills"}
 _RELOAD_KEYS = {"mcp": "reload-mcp", "skills": "reload-skills"}
 

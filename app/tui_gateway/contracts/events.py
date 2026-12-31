@@ -7,7 +7,7 @@ emitter it was typed from — that emitter is the source of truth, the hand-writ
 anything conditional is ``X | None = None``.
 
 A handful of payloads stay ``extra="allow"`` on purpose: their closed shape is owned by another
-module (the skin engine, the pet store, the goal/loop/heartbeat state files, the free-tier bootstrap
+module (the skin engine, the goal/loop/heartbeat state files, the free-tier bootstrap
 record) or they are watcher signals whose payload is ``{}`` today and may grow. Everything else is
 closed, so a drifted emitter fails the suite (``registry.check_payload`` raises under
 ``HERMES_TEST_ISOLATION``).
@@ -21,7 +21,7 @@ from pydantic import Field
 
 from .base import JsonValue, Payload, WireEnum
 from .common import EmptyPayload, MessageReaction, PlanGauge, PromptCacheMiss, SessionLiveInfo, SubagentStatus, ToolLabel, ToolLabelKind, Usage
-from .config_free_tier_control import FreeTierChallengePayload, SessionControlSnapshot
+from .config_free_tier_control import SessionControlSnapshot
 from .provider_auth import ProviderAuthChangedPayload
 from .registry import event
 
@@ -135,12 +135,7 @@ class OnboardingEndedPayload(Payload):
 event("onboarding.ended", OnboardingEndedPayload,
       doc="A first-run onboarding run ended; sent to every connected window.")
 event("setup.ready", SetupReadyPayload,
-      doc="The free-tier bootstrap finished (broadcast); the desktop's setup gate reads the record.")
-
-
-event("free_tier.challenge", FreeTierChallengePayload,
-      doc="The account service wants a browser challenge cleared before the free-tier token exchange "
-          "(broadcast); the desktop loads ``url`` in a hidden window.")
+      doc="The setup bootstrap finished (broadcast); the desktop's setup gate reads the record.")
 
 
 class ErrorPayload(Payload):
@@ -677,17 +672,6 @@ class SessionControlUpdatePayload(Payload):
 event("session.control.update", SessionControlUpdatePayload, doc="Persisted goal / loop / heartbeat state changed.")
 
 
-class BillingStepUpVerificationPayload(Payload):
-    """``methods_session`` billing.step_up on_verification."""
-
-    verification_url: str
-    user_code: str
-
-
-event("billing.step_up.verification", BillingStepUpVerificationPayload,
-      doc="Device-flow URL + code for the billing scope step-up; the client opens the browser.")
-
-
 # ── side agents (methods_prompt._spawn_side_agent) ────────────────────────────────────────────
 
 
@@ -920,48 +904,13 @@ event("voice.transcript", VoiceTranscriptPayload, doc="A voice capture produced 
 event("wake.detected", WakeDetectedPayload, doc="A wake phrase fired.")
 
 
-# ── pets ──────────────────────────────────────────────────────────────────────────────────────
-
-
-class PetChangedPayload(OpenPayload):
-    """``change_watcher._pet_changed_payload`` — ``pet.info.meta``-shaped; ``{enabled: false}`` when off."""
-
-    enabled: bool
-    slug: str | None = None
-    displayName: str | None = None
-    scale: float | None = None
-    spritesheetRevision: str | None = None
-
-
-class PetGenerateProgressPayload(OpenPayload):
-    """``methods_session`` pet.generate: token-only init frame, then one per draft."""
-
-    token: str
-    count: int
-    index: int | None = None
-    dataUri: str | None = None
-
-
-class PetHatchProgressPayload(OpenPayload):
-    """``methods_session`` pet.hatch ``_on_progress``: ``{event, detail}`` or the parsed row form."""
-
-    event: str
-    detail: str | None = None
-    state: str | None = None
-    done: str | None = None
-    total: str | None = None
-
-
-event("pet.changed", PetChangedPayload, doc="The active pet / its spritesheet changed (watcher).")
-event("pet.generate.progress", PetGenerateProgressPayload, doc="Pet base-draft generation progress.")
-event("pet.hatch.progress", PetHatchProgressPayload, doc="Pet hatch (row drawing) progress.")
 
 
 # ── change watcher signals (payload is {} today) ─────────────────────────────────────────────
 
 
 class ChangeSignalPayload(OpenPayload):
-    """``change_watcher._CHANGE_WATCHES`` payload fn — ``{}`` for every watch except pet/groups/sessions/projects."""
+    """``change_watcher._CHANGE_WATCHES`` payload fn — ``{}`` for every watch except groups/sessions/projects."""
 
 
 class ProfileSessionsChangePayload(Payload):
@@ -1030,12 +979,12 @@ event("provider.auth.changed", ProviderAuthChangedPayload,
 
 
 __all__ = [
-    "BillingBlock", "BillingStepUpVerificationPayload", "BrowserProgressPayload", "ChangeSignalPayload", "ErrorPayload",
-    "ErrorSurface", "FreeTierChallengePayload", "GatewayReadyPayload", "GroupsChangedPayload",
+    "BillingBlock", "BrowserProgressPayload", "ChangeSignalPayload", "ErrorPayload",
+    "ErrorSurface", "GatewayReadyPayload", "GroupsChangedPayload",
     "MessageCompletePayload", "MessageInterimPayload", "MessageReaction", "MessageReactionPayload", "MoaAggregatingPayload",
     "MoaPhasePayload", "MoaProgressPayload", "MoaReferencePayload", "NoticePayload",
     "NotificationClearPayload", "NotificationShowPayload", "OpenPayload", "PaneRevealPayload",
-    "PetChangedPayload", "PetGenerateProgressPayload", "PetHatchProgressPayload", "PreviewClosePayload",
+    "PreviewClosePayload",
     "PreviewOpenPayload", "PreviewRestartProgressPayload", "ProfileSessionsChangePayload",
     "ProjectsChangedPayload", "ProviderAuthChangedPayload", "ReactionPayload", "ResumePhaseStatus",
     "ReviewSummaryPayload", "SessionControlSnapshot", "SessionControlUpdatePayload",

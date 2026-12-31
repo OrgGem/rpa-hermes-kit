@@ -46,7 +46,6 @@ import { ProfileI18nProvider as I18nProvider } from './i18n/profile-provider'
 import { warmLocaleCopy } from './i18n/registry'
 import { installBootFrame } from './lib/boot-frame'
 import { installClipboardShim } from './lib/clipboard'
-import { listenForCloudSignIn } from './lib/cloud-signin'
 import { installImeEscapeGuard, installImeShortcutReplay } from './lib/ime'
 import { IS_MAC } from './lib/keybinds/combo'
 import { installPortalBootAttributes } from './lib/portal-boot'
@@ -65,14 +64,10 @@ import { installRemoteLaunchBoot } from './store/remote-launch'
 import { installShellAttribute } from './store/shell-variant'
 import { installSidebarSnapshotBoot } from './store/sidebar-snapshot'
 import { installVisitorAccess } from './store/visitor-access'
-import { redialAfterNousSignIn } from './store/window-machine-redial'
 import { isAuxiliaryWindow, isMainWindow } from './store/windows'
 import { ThemeProvider } from './themes/context'
 
 installClipboardShim()
-// Desktop and the Webapp: a Cloud machine's refused Nous login, met by a request the user made,
-// shows the one sign-in prompt.
-listenForCloudSignIn(refused => void redialAfterNousSignIn(refused))
 // Before any component mounts its own keydown listener: an IME's Escape cancels
 // the conversion and must not also close the dialog or menu being typed into.
 installImeEscapeGuard()
@@ -100,7 +95,7 @@ installShellAttribute()
 // (session pop-outs, HUD, Browser) have no sidebar and their own boot flow;
 // hydrating a shared cache there would paint another window's rows.
 const winParam = new URLSearchParams(window.location.search).get('win')
-const isHelperWindow = winParam === 'overlay' || winParam === 'quick' || winParam === 'wake'
+const isHelperWindow = winParam === 'quick' || winParam === 'wake'
 
 if (isMainWindow() && !isHelperWindow) {
   installBootFrame()
@@ -148,9 +143,7 @@ if (isTransparentWindow()) {
   document.head.appendChild(transparent)
 }
 
-if (winParam === 'overlay') {
-  void import('./app/pet-overlay/overlay-root').then(({ mountPetOverlay }) => mountPetOverlay())
-} else if (winParam === 'quick') {
+if (winParam === 'quick') {
   void import('./app/quick-entry/quick-entry-root').then(({ mountQuickEntry }) => mountQuickEntry())
 } else if (winParam === 'wake') {
   void import('./app/wake-indicator/wake-indicator-root').then(({ mountWakeIndicator }) => mountWakeIndicator())

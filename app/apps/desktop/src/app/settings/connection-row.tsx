@@ -26,14 +26,6 @@ import { $machineVersions, refreshMachineVersion } from '@/store/machine-version
 import { $gatewayState } from '@/store/session'
 import { usePortalShell } from '@/store/shell-variant'
 
-import { useCloudMachinesCopy } from './cloud-machines-copy'
-import {
-  accountTeamName,
-  type CloudConnectionOrigin,
-  machineStatusKind,
-  machineStatusLabel,
-  STATUS_TONE
-} from './cloud-machines-state'
 import { connectionAddress, connectionAgentCount, type ConnectionStatus, connectionStatus } from './connection-status'
 import { MachineUpdateAction, machineVersionLine } from './machine-version'
 import { useMachineVersionCopy } from './machine-version-copy'
@@ -67,8 +59,6 @@ interface ConnectionActions {
 }
 
 interface ConnectionRowProps extends ConnectionActions {
-  /** The Hermes Cloud account and machine behind a connection Hermes saved automatically. */
-  cloudOrigin?: CloudConnectionOrigin
   isCurrent: boolean
   kindMeta: ConnectionKindMeta
   /** Every saved connection, to name another entry that reaches the same backend. */
@@ -86,9 +76,8 @@ function connectionDescription(conn: DesktopRegistryConnection, kindMeta: Connec
 }
 
 /** One saved connection: kind icon, name and state pills, endpoint, and its actions. */
-export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...actions }: ConnectionRowProps) {
+export function ConnectionRow({ isCurrent, kindMeta, peers, ...actions }: ConnectionRowProps) {
   const { t } = useI18n()
-  const cloudCopy = useCloudMachinesCopy()
   const s = t.settings.connections
   const agentToolsCopy = useSshAgentToolsCopy()
   const redesign = usePortalShell()
@@ -104,7 +93,6 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
     return (
       <PortalConnectionRow
         {...actions}
-        cloudOrigin={cloudOrigin}
         isCurrent={isCurrent}
         kindMeta={kindMeta}
         peerHint={peerHint}
@@ -112,9 +100,7 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
     )
   }
 
-  const description = cloudOrigin
-    ? cloudCopy.rowTeam(accountTeamName(cloudOrigin.account))
-    : connectionDescription(conn, kindMeta)
+  const description = connectionDescription(conn, kindMeta)
 
   return (
     <ListRow
@@ -124,7 +110,6 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
         <span className="flex items-center gap-2">
           <Icon className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{conn.label}</span>
-          {cloudOrigin && <CloudMachinePill origin={cloudOrigin} />}
           {isCurrent && <Pill tone="primary">{s.currentPill}</Pill>}
           {isPrimary && <Pill>{s.primaryPill}</Pill>}
           {conn.kind === 'local' && <Pill>{s.managedPill}</Pill>}
@@ -140,7 +125,6 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
 }
 
 interface PortalConnectionRowProps extends ConnectionActions {
-  cloudOrigin?: CloudConnectionOrigin
   isCurrent: boolean
   kindMeta: ConnectionKindMeta
   peerHint: null | string
@@ -148,9 +132,8 @@ interface PortalConnectionRowProps extends ConnectionActions {
 
 /** The redesign's row (18563:12574): name and its one state tag, then where it lives, how many agents
  *  it serves and its role (Primary); its one status and every action sit at the row's end. */
-function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...actions }: PortalConnectionRowProps) {
+function PortalConnectionRow({ isCurrent, kindMeta, peerHint, ...actions }: PortalConnectionRowProps) {
   const { t } = useI18n()
-  const cloudCopy = useCloudMachinesCopy()
   const s = t.settings.connections
   const agentToolsCopy = useSshAgentToolsCopy()
   const pages = useSettingsPagesCopy()
@@ -183,9 +166,7 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
   }, [conn, toolOnly])
 
   const description = [
-    cloudOrigin
-      ? cloudCopy.rowTeam(accountTeamName(cloudOrigin.account))
-      : connectionAddress(conn) || kindMeta[conn.kind].desc,
+    connectionAddress(conn) || kindMeta[conn.kind].desc,
     toolOnly ? null : machineVersionLine(version, versionCopy),
     agents === null ? null : pages.gateway.agents(agents),
     toolOnly ? agentToolsCopy.toolOnlyBadge : conn.kind === 'ssh' && conn.agentExec ? agentToolsCopy.rowBadge : null,
@@ -202,7 +183,7 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
         // The row's one status sits right-aligned before the row's own menu.
         <>
           <MachineUpdateAction row={conn} />
-          {!toolOnly && <ConnectionStatusIndicator cloudOrigin={cloudOrigin} status={status} />}
+          {!toolOnly && <ConnectionStatusIndicator status={status} />}
           <ConnectionManageMenu {...actions} />
         </>
       }
@@ -220,16 +201,6 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
   )
 }
 
-function CloudMachinePill({ origin }: { origin: CloudConnectionOrigin }) {
-  const copy = useCloudMachinesCopy()
-
-  return origin.machine.missing ? (
-    <Pill tone="warn">{copy.missing}</Pill>
-  ) : (
-    <Pill tone={STATUS_TONE[machineStatusKind(origin.machine)]}>{machineStatusLabel(origin.machine, copy)}</Pill>
-  )
-}
-
 /** Reachability as the shared status grammar: online green, pending amber, unreachable the soft red
  *  that makes a machine Hermes cannot reach stand out. */
 const REACHABILITY_TONE: Record<ConnectionStatus, ConnectionTone> = {
@@ -241,26 +212,9 @@ const REACHABILITY_TONE: Record<ConnectionStatus, ConnectionTone> = {
 type ConnectionTone = 'destructive' | 'muted' | 'success' | 'warn'
 
 /** The one status a saved row shows (HADESK-627): a dot and its label, right-aligned before the
- *  row menu. A Hermes Cloud row speaks its machine's lifecycle (Running, Sleeping, …), which is
- *  what the sidebar and the machine's own page read; every other saved row speaks reachability. */
-function ConnectionStatusIndicator({
-  cloudOrigin,
-  status
-}: {
-  cloudOrigin?: CloudConnectionOrigin
-  status: ConnectionStatus | null
-}) {
+ *  row menu. */
+function ConnectionStatusIndicator({ status }: { status: ConnectionStatus | null }) {
   const copy = useI18n().t.shell.gatewayMenu
-  const cloudCopy = useCloudMachinesCopy()
-
-  if (cloudOrigin) {
-    return (
-      <ConnectionStatusReadout
-        label={cloudOrigin.machine.missing ? cloudCopy.missing : machineStatusLabel(cloudOrigin.machine, cloudCopy)}
-        tone={cloudOrigin.machine.missing ? 'warn' : STATUS_TONE[machineStatusKind(cloudOrigin.machine)]}
-      />
-    )
-  }
 
   if (!status) {
     return null
@@ -274,7 +228,7 @@ function ConnectionStatusIndicator({
   )
 }
 
-/** The dot wears the tone; a muted state (a sleeping Cloud machine) is a hollow ring, not a fill. */
+/** The dot wears the tone. */
 function ConnectionStatusReadout({ label, tone }: { label: string; tone: ConnectionTone }) {
   return (
     <span className="gateway-connection-status" data-slot="connection-status" data-tone={tone}>

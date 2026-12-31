@@ -25,7 +25,6 @@ import { refreshFleetRoster } from '@/store/fleet-roster'
 import { notify, notifyError } from '@/store/notifications'
 import { usePortalShell } from '@/store/shell-variant'
 
-import { useCloudRegistryWiring } from './cloud-machines-panel'
 import { ConnectionEditorFields } from './connection-editor'
 import { type ConnectionKindMeta, ConnectionRow, ConnectionsEmpty } from './connection-row'
 import { disconnectSavedConnection } from './disconnect-connection'
@@ -329,7 +328,6 @@ export function ConnectionsRegistrySection({
   remoteAuthModeRef.current = remote.credentials.authMode
 
   const bridge = window.hermesDesktop?.connections
-  const cloud = useCloudRegistryWiring(editor, s.removeConfirmDesc, registry?.connections)
   const hasLocal = Boolean(registry?.connections.some(c => c.kind === 'local'))
 
   const publishRegistry = useCallback((next: DesktopConnectionsRegistry) => {
@@ -487,17 +485,13 @@ export function ConnectionsRegistrySection({
         activeConnectionId,
         onRegistry: publishRegistry
       })
-
-      if (cloud.origins.has(target.id) || target.kind === 'cloud') {
-        void cloud.refreshSnapshot()
-      }
     } catch (err) {
       notifyError(err, s.removeFailed)
     } finally {
       setBusyId(null)
       setRemoveTarget(null)
     }
-  }, [activeConnectionId, bridge, cloud, publishRegistry, removeTarget, s.removeFailed])
+  }, [activeConnectionId, bridge, publishRegistry, removeTarget, s.removeFailed])
 
   const makePrimary = useCallback(
     async (id: string) => {
@@ -651,7 +645,6 @@ export function ConnectionsRegistrySection({
     displayedConnections.map(conn => (
       <ConnectionRow
         busy={busyId === conn.id}
-        cloudOrigin={cloud.origins.get(conn.id)}
         conn={conn}
         isCurrent={activeConnectionId === conn.id}
         isPrimary={registry.primary === conn.id}
@@ -669,7 +662,6 @@ export function ConnectionsRegistrySection({
 
   const editorFields = editor && (
     <ConnectionEditorFields
-      cloud={cloud.editorCloud}
       dupeError={dupeError}
       editor={editor}
       hasLocal={hasLocal}
@@ -698,7 +690,7 @@ export function ConnectionsRegistrySection({
     <>
       <ConfirmDialog
         confirmLabel={s.removeConnection}
-        description={removeTarget ? cloud.removeDescription(removeTarget) : ''}
+        description={removeTarget ? s.removeConfirmDesc(removeTarget.label) : ''}
         destructive
         onClose={() => setRemoveTarget(null)}
         onConfirm={() => remove()}

@@ -1,52 +1,28 @@
 import type { ConnectorAccountRow, ConnectorToolsResult } from '@hermes/shared'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { GATEWAY_NOT_CONNECTED_MESSAGE } from '@/api/client'
 import type { ProfileScope } from '@/hermes'
 import { translateNow } from '@/i18n'
-import { isMissingRpcMethod, isOutOfSyncRpcParams } from '@/lib/gateway-rpc'
 import { queryClient } from '@/lib/query-client'
-import { $freeTierTurnCompleted, noteFreeTierAppConnected } from '@/store/free-tier-sign-in'
 import { notifyError } from '@/store/notifications'
 import { $gatewayState } from '@/store/session'
 
-import { hostedPhase } from '../derive'
 import { toolReadStatus } from '../derive-tools'
 import type { HostedConnectorInput, HostedPhase, LocalServerInput, ToolInput, ToolsEditorStatus } from '../types'
 
-import {
-  type ConnectorPolicyView,
-  connectorTitles,
-  EMPTY_POLICY,
-  joinHostedConnectors,
-  pluginServerRows,
-  readPolicy
-} from './join'
+import { type ConnectorPolicyView, EMPTY_POLICY, pluginServerRows } from './join'
 import {
   CONNECTOR_GC_TIME,
   CONNECTOR_LIFETIMES,
-  connectorsAccountsQueryKey,
-  connectorsCatalogQueryKey,
-  connectorsListQueryKey,
-  connectorsPolicyQueryKey,
   connectorToolsQueryKey,
   invalidateConnectorApp,
-  invalidateConnectors,
   PLUGIN_SERVERS_STALE_TIME,
   pluginServersQueryKey
 } from './keys'
-import { clearPersisted, seedOptions } from './persist'
-import {
-  asConnectorError,
-  connectorAccounts,
-  connectorCatalog,
-  connectorPolicy,
-  connectorTools,
-  listConnectors,
-  listMcpServers,
-  mcpServerStatus
-} from './rpc'
+import { seedOptions } from './persist'
+import { asConnectorError, connectorTools, listMcpServers, mcpServerStatus } from './rpc'
 
 const CONNECTING_RETRIES = 5
 
@@ -94,130 +70,24 @@ export interface HostedConnectorsView {
   titles: Record<string, string>
 }
 
-/** The hosted connector list read, shared by the Connectors page and every count of it, so a count
- *  never fetches what the page already has (and paints from the persisted seed when there is one). */
-export function useConnectorsListQuery(scope: ProfileScope, enabled = true) {
-  const listSeed = useMemo(() => seedOptions<Awaited<ReturnType<typeof listConnectors>>>(scope, 'list'), [scope])
-
-  return useQuery({
-    ...read('list'),
-    ...listSeed,
-    enabled,
-    queryFn: () => listConnectors(scope).catch(reportVersionSkew),
-    queryKey: connectorsListQueryKey(scope)
-  })
+// Hosted apps ran through a Nous account, which this kit does not have: the pages list local servers only.
+const NO_HOSTED_CONNECTORS: HostedConnectorsView = {
+  accounts: [],
+  accountsLoaded: true,
+  accountsStatus: 'ready',
+  listSlugs: new Set(),
+  phase: 'ready',
+  policy: EMPTY_POLICY,
+  refetch: () => undefined,
+  retryRules: () => undefined,
+  rows: [],
+  rulesFailed: false,
+  rulesSignedOut: false,
+  titles: {}
 }
 
-export function useHostedConnectors(scope: ProfileScope): HostedConnectorsView {
-  const catalogSeed = useMemo(
-    () => seedOptions<Awaited<ReturnType<typeof connectorCatalog>>>(scope, 'catalog'),
-    [scope]
-  )
-
-  const list = useConnectorsListQuery(scope)
-
-  const catalog = useQuery({
-    ...read('catalog'),
-    ...catalogSeed,
-    queryFn: () => connectorCatalog(scope),
-    queryKey: connectorsCatalogQueryKey(scope)
-  })
-
-  const accounts = useQuery({
-    ...read('accounts'),
-    queryFn: () => connectorAccounts(scope),
-    queryKey: connectorsAccountsQueryKey(scope)
-  })
-
-  // Rules exist only for an identity. The page list is empty until one does (no token, no gateway
-  // read), so rules are asked for once it has rows.
-  const listed = (list.data?.connectors.length ?? 0) > 0
-
-  // The identity can appear outside this page (an agent connect in a chat). Until the list has rows,
-  // every finished turn or connect re-reads the list, catalog and accounts, which then move to the signed-in routes.
-  useEffect(
-    () =>
-      listed
-        ? undefined
-        : $freeTierTurnCompleted.listen(() => invalidateConnectors(scope, 'list', 'catalog', 'accounts')),
-    [listed, scope]
-  )
-
-  // A list read is where the backend first sees an app this page never watched connect (an
-  // authorization past the watch, a connect by link) and arms the sign-in offer; re-read when it is due.
-  // Only after a read from the backend: saved or cached rows arrive before the read that arms it.
-  const anyConnected = list.data?.connectors.some(connector => connector.connected) ?? false
-  const readFromBackend = list.isFetchedAfterMount && !list.isFetching
-
-  useEffect(() => {
-    if (anyConnected && readFromBackend) {
-      noteFreeTierAppConnected()
-    }
-  }, [anyConnected, readFromBackend, list.dataUpdatedAt])
-
-  const policy = useQuery({
-    ...read('policy'),
-    enabled: listed,
-    queryFn: () => connectorPolicy(scope),
-    queryKey: connectorsPolicyQueryKey(scope)
-  })
-
-  const listError = list.error === null ? null : asConnectorError(list.error)
-  const policyError = policy.error === null ? null : asConnectorError(policy.error)
-  const rulesFailed = policyError !== null
-
-  const policyView = useMemo(() => (policy.data ? readPolicy(policy.data) : EMPTY_POLICY), [policy.data])
-
-  const joined = useMemo(() => {
-    const input = {
-      accounts: accounts.data?.accounts ?? [],
-      catalog: catalog.data?.connectors ?? [],
-      list: list.data?.connectors ?? [],
-      policy: policyView,
-      rulesReadable: !rulesFailed
-    }
-
-    return { rows: joinHostedConnectors(input), titles: connectorTitles(input) }
-  }, [accounts.data, catalog.data, list.data, policyView, rulesFailed])
-
-  const phase = hostedPhase({
-    available: list.data?.available,
-    errored: listError !== null,
-    pending: list.isPending,
-    reason: (listError ? listError.reason : list.data?.reason) ?? null
-  })
-
-  const blanked = phase === 'signedOut' || phase === 'unavailable'
-
-  useEffect(() => {
-    if (phase === 'signedOut') {
-      clearPersisted(scope)
-    }
-  }, [phase, scope])
-
-  const listSlugs = useMemo(
-    () => new Set(blanked ? [] : (list.data?.connectors ?? []).flatMap(row => (row.connector ? [row.connector] : []))),
-    [blanked, list.data]
-  )
-
-  const refetch = useCallback(() => invalidateConnectors(scope, 'accounts', 'catalog', 'list', 'policy'), [scope])
-
-  const retryRules = useCallback(() => invalidateConnectors(scope, 'policy'), [scope])
-
-  return {
-    accounts: accounts.data?.accounts ?? [],
-    accountsLoaded: accounts.data !== undefined && !accounts.isFetching,
-    accountsStatus: accountsReadStatus(accounts),
-    listSlugs,
-    phase,
-    policy: policyView,
-    refetch,
-    retryRules,
-    rows: blanked ? [] : joined.rows,
-    rulesFailed,
-    rulesSignedOut: policyError?.reason === 'NEEDS_NOUS_AUTH',
-    titles: joined.titles
-  }
+export function useHostedConnectors(_scope: ProfileScope): HostedConnectorsView {
+  return NO_HOSTED_CONNECTORS
 }
 
 const NO_PLUGIN_SERVERS: LocalServerInput[] = []
@@ -253,14 +123,6 @@ export function usePluginServers(scope: ProfileScope, enabled = true): LocalServ
   }, [enabled, scope])
 
   return plugins.data ?? NO_PLUGIN_SERVERS
-}
-
-function reportVersionSkew(cause: unknown): never {
-  if (isMissingRpcMethod(cause) || isOutOfSyncRpcParams(cause instanceof Error ? cause : String(cause))) {
-    notifyError(cause, translateNow('connectorsPage.page.hostedFailedTitle'))
-  }
-
-  throw cause
 }
 
 export function connectorToolsQueryOptions(scope: ProfileScope, slug: string) {

@@ -144,7 +144,6 @@ REFUSAL_HINTS = {
     'suggestions': 'Accept, dismiss, or add suggestions from a messaging chat (Telegram, Discord, Slack, ...) '
                    'or the classic CLI (`hermes --cli`): accepted jobs deliver to that chat.',
     'handoff': 'Hand off from the classic CLI: `hermes --cli --resume <session>`, then /handoff <platform>.',
-    'pet hatch': 'Generate a pet from the classic CLI (`hermes --cli`, then /pet hatch), or use /pet to pick one.',
     'worktree': 'Start in a fresh worktree with `hermes -w`, or use the classic CLI (`hermes --cli`).',
     'palette': 'Type / to search commands (the composer completes and filters them).',
     'new': 'Start a new conversation with `session.mutate` (operation `reset`).',

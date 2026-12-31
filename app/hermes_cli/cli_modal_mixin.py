@@ -764,7 +764,7 @@ class CLIModalMixin:
             try:
                 _write_terminal_sequence(app, seq)
             except (OSError, ValueError):
-                pass  # dead tty: same fail-quiet as _pet_flush_kitty_frame
+                pass  # dead tty
 
         _run_on_app_loop(app, _emit)
 

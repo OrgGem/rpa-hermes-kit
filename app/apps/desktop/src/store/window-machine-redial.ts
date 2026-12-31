@@ -48,17 +48,6 @@ export async function redialWindowMachineForUserOpen(connectionId: null | string
   }
 }
 
-/** A Nous sign-in succeeded with *refused* the machines it lifted in this window: the window parked on
- *  one of them redials it (the sign-in was the user's request to reach it; a pop-out parked at its
- *  open has no row to click). A window whose machine is merely asleep is left asleep. */
-export async function redialAfterNousSignIn(refused: ReadonlySet<string>): Promise<void> {
-  const row = windowCloudRow()
-
-  if (row && refused.has(row.id)) {
-    await redialParkedCloudWindowMachine()
-  }
-}
-
 /** The user's own act reaching the window's Cloud machine (an agent open, a sign-in it asked for). */
 export async function redialParkedCloudWindowMachine(): Promise<void> {
   const row = windowCloudRow()

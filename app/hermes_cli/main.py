@@ -551,7 +551,6 @@ from datetime import datetime
 
 from hermes_cli.model_setup_flows import (
     _model_flow_openrouter,
-    _model_flow_nous,
     _model_flow_openai_codex,
     _model_flow_xai_oauth,
     _model_flow_qwen_oauth,
@@ -1531,7 +1530,6 @@ def _forward_command(name: str, module: str, attr: str, *, forward_return: bool 
 
 
 cmd_setup = _forward_command("cmd_setup", "hermes_cli.setup", "run_setup_wizard", doc='Interactive setup wizard.')
-cmd_login = _forward_command("cmd_login", "hermes_cli.auth", "login_command", doc='Authenticate Hermes CLI with a provider.')
 cmd_logout = _forward_command("cmd_logout", "hermes_cli.auth", "logout_command", doc='Clear provider authentication.')
 cmd_auth = _forward_command("cmd_auth", "hermes_cli.auth_commands", "auth_command", doc='Manage pooled credentials.')
 cmd_status = _forward_command("cmd_status", "hermes_cli.status", "show_status", doc='Show status of all components.')
@@ -1545,9 +1543,7 @@ cmd_dump = _forward_command("cmd_dump", "hermes_cli.dump", "run_dump", doc='Dump
 cmd_debug = _forward_command("cmd_debug", "hermes_cli.debug", "run_debug", doc='Debug tools (share report, etc.).')
 cmd_skin = _forward_command("cmd_skin", "hermes_cli.skin_cmd", "skin_command", doc='Skin management (list / use / set).')
 cmd_import = _forward_command("cmd_import", "hermes_cli.import_record", "run_recorded_import", forward_return=True, doc='Restore a Hermes backup from a zip file.')
-cmd_dashboard_register = _forward_command("cmd_dashboard_register", "hermes_cli.dashboard_register", "cmd_dashboard_register", doc='Register a self-hosted dashboard OAuth client with Nous Portal.')
 cmd_webapp = _forward_command("cmd_webapp", "hermes_cli.webapp_launcher", "cmd_webapp", forward_return=True, doc='Open the browser-hosted Desktop the gateway serves.')
-cmd_gateway_enroll = _forward_command("cmd_gateway_enroll", "hermes_cli.gateway_enroll", "cmd_gateway_enroll", doc='Enroll a self-hosted gateway with a relay connector.')
 cmd_prompt_size = _forward_command("cmd_prompt_size", "hermes_cli.prompt_size", "cmd_prompt_size", doc='Show a byte/char breakdown of the system prompt + tool schemas.')
 cmd_pairing = _forward_command("cmd_pairing", "hermes_cli.pairing", "pairing_command")
 cmd_plugins = _forward_command("cmd_plugins", "hermes_cli.plugins_cmd", "plugins_command")
@@ -1581,7 +1577,6 @@ _PROVIDER_MODEL_FLOWS = {
     "openrouter": lambda c, m, a: _model_flow_openrouter(c, m),
     "moa": lambda c, m, a: _model_flow_moa(c, m),
     "ai-gateway": lambda c, m, a: _model_flow_ai_gateway(c, m),
-    "nous": lambda c, m, a: _model_flow_nous(c, m, args=a),
     "openai-codex": lambda c, m, a: _model_flow_openai_codex(c, m),
     "xai-oauth": lambda c, m, a: _model_flow_xai_oauth(c, m, args=a),
     "qwen-oauth": lambda c, m, a: _model_flow_qwen_oauth(c, m),
@@ -1648,7 +1643,7 @@ def _resolve_active_provider(config, model_cfg, effective_provider, custom_provi
             if exc.code == "no_provider_configured":
                 # The picker that is about to open IS the fix; a warning that says
                 # "run `hermes model`" from inside `hermes model` is circular.
-                print("No provider is set up yet — pick one below. (Nous Portal works without an API key.)")
+                print("No provider is set up yet — pick one below.")
             elif effective_provider == "auto":
                 print(f"Warning: {format_auth_error(exc)} Falling back to auto provider detection.")
             active = None  # no provider yet; default to first in list
@@ -1950,7 +1945,7 @@ def _coalesce_session_name_args(argv: list) -> list:
     """Join unquoted multi-word session names after -c/--continue and -r/--resume: ``hermes -c Pokemon
     Agent Dev`` → ``['-c', 'Pokemon Agent Dev']``, up to the next flag or known top-level subcommand."""
     _SUBCOMMANDS = {
-        "chat", "model", "gateway", "setup", "whatsapp", "whatsapp-cloud", "login", "logout",
+        "chat", "model", "gateway", "setup", "whatsapp", "whatsapp-cloud", "logout",
         "auth", "status", "cron", "doctor", "config", "pairing", "skills", "tools", "mcp",
         "sessions", "insights", "update", "uninstall", "profile", "dashboard", "serve", "webapp",
         "desktop", "gui", "claw", "plugins", "security", "acp", "webhook", "peer",
@@ -2782,10 +2777,10 @@ def _cli_handlers() -> _CliHandlers:
     return _CliHandlers(
         cmd_acp=cmd_acp, cmd_approvals=cmd_approvals, cmd_auth=cmd_auth, cmd_backup=cmd_backup,
         cmd_completion=cmd_completion, cmd_config=cmd_config, cmd_console=cmd_console, cmd_cron=cmd_cron,
-        cmd_dashboard=cmd_dashboard, cmd_dashboard_register=cmd_dashboard_register, cmd_debug=cmd_debug,
-        cmd_doctor=cmd_doctor, cmd_dump=cmd_dump, cmd_gateway=cmd_gateway, cmd_gateway_enroll=cmd_gateway_enroll,
+        cmd_dashboard=cmd_dashboard, cmd_debug=cmd_debug,
+        cmd_doctor=cmd_doctor, cmd_dump=cmd_dump, cmd_gateway=cmd_gateway,
         cmd_gui=cmd_gui, cmd_hooks=cmd_hooks, cmd_import=cmd_import, cmd_insights=cmd_insights,
-        cmd_kanban=cmd_kanban, cmd_login=cmd_login, cmd_logout=cmd_logout, cmd_logs=cmd_logs, cmd_mcp=cmd_mcp,
+        cmd_kanban=cmd_kanban, cmd_logout=cmd_logout, cmd_logs=cmd_logs, cmd_mcp=cmd_mcp,
         cmd_memory=cmd_memory, cmd_model=cmd_model, cmd_monitoring=cmd_monitoring, cmd_pairing=cmd_pairing,
         cmd_plugins=cmd_plugins, cmd_profile=cmd_profile, cmd_project=cmd_project, cmd_prompt_size=cmd_prompt_size,
         cmd_proxy=cmd_proxy, cmd_security=cmd_security, cmd_setup=cmd_setup, cmd_skills=cmd_skills,

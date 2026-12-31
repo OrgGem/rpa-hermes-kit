@@ -30,7 +30,6 @@ export * from './api/sessions'
 export * from './api/skills'
 export * from './api/system'
 export * from './api/toolsets'
-export * from './api/webapp-access'
 
 export type {
   AutomationBlueprint,

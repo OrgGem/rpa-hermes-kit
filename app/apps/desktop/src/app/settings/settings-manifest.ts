@@ -2,7 +2,6 @@ import type { Translations } from '@/i18n'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { isLocalGatewayTarget } from '@/lib/gateway-autostart'
 import { hostHas } from '@/lib/host-capabilities'
-import { isBrowserHostedDesktop } from '@/lib/platform'
 import { brandImagesSupported } from '@/store/branding'
 import { NATIVE_NOTIFICATION_KINDS } from '@/store/native-notifications'
 import { canUseQuickEntry } from '@/store/quick-entry'
@@ -44,9 +43,7 @@ export const NATIVE_CONTROL_OFFERED = {
   /** F12 is blocked in the main process; the Webapp's bridge has no such member. */
   disableF12: nativeControl(() => Boolean(window.hermesDesktop?.setDisableF12)),
   /** The power-save blocker lives in the main process, likewise. */
-  keepAwake: nativeControl(() => Boolean(window.hermesDesktop?.setKeepAwake)),
-  /** The Marketplace is searched by the main process; the Webapp's bridge answers every query with nothing. */
-  themeMarketplace: nativeControl(() => !isBrowserHostedDesktop())
+  keepAwake: nativeControl(() => Boolean(window.hermesDesktop?.setKeepAwake))
 }
 
 // Same gate as the row itself (`useGatewayAutostartShown`): a remote window never gets a hit for it.
@@ -418,11 +415,6 @@ export const SETTINGS_MANIFEST = {
 
         return { label: overview.artwork, description: overview.artworkDescription }
       }
-    },
-    pet: {
-      subpage: 'pet',
-      keywords: ['pet', 'mascot', 'petdex', 'companion', 'buddy'],
-      copy: t => ({ label: t.settings.appearance.pet.chooseTitle, description: t.settings.appearance.pet.chooseDesc })
     }
   },
   chat: {

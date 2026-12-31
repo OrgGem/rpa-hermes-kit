@@ -9,9 +9,7 @@ idempotently, then print the gate-engagement hint.
 from __future__ import annotations
 
 import json
-import os
 import random
-import sys
 import urllib.error
 import urllib.request
 from typing import Optional
@@ -161,74 +159,3 @@ def _public_url_from_redirect(redirect_uri: Optional[str]) -> str:
         pass
     return ""
 
-
-def cmd_dashboard_register(args) -> None:
-    """Register a self-hosted dashboard OAuth client with Nous Portal."""
-    from hermes_cli.auth import AuthError, resolve_nous_access_token
-    from hermes_cli.config import is_managed, save_env_value
-    from hermes_cli.hosting import hosted_by_nous_cloud
-    # Managed installs get the client id stamped in by the orchestrator (save_env_value refuses).
-    if is_managed():
-        print("✗ `hermes dashboard register` is not available in a managed/hosted install.\n"
-              "  The dashboard OAuth client is provisioned by the hosting platform.")
-        sys.exit(1)
-    if hosted_by_nous_cloud():
-        print("✗ `hermes dashboard register` is not available on Hermes Cloud.\n"
-              "  The dashboard OAuth client is provisioned by Hermes Cloud.")
-        sys.exit(1)
-
-    try:
-        access_token = resolve_nous_access_token()
-    except Exception as exc:
-        if isinstance(exc, AuthError) and getattr(exc, "relogin_required", False):
-            print("✗ You're not logged into Nous Portal.\n"
-                  "  Run `hermes setup` (or `hermes auth add nous`) first, then retry.")
-        else:
-            print(f"✗ Could not resolve a Nous Portal access token: {exc}")
-        sys.exit(1)
-    # An explicitly supplied portal (flag or env) is persisted in place; an inferred one is
-    # written only if absent so .env isn't cluttered for the common production case.
-    portal_override = getattr(args, "portal_url", None) or os.environ.get("HERMES_DASHBOARD_PORTAL_URL")
-    custom_portal_supplied = bool(isinstance(portal_override, str) and portal_override.strip())
-    portal_base_url = _resolve_portal_base_url(portal_override)
-    # Re-sending a locally held client_id makes the portal UPDATE that record (idempotent).
-    stored = _env_value("HERMES_DASHBOARD_OAUTH_CLIENT_ID")
-    existing_client_id = (stored.strip() or None) if isinstance(stored, str) else None
-    # Auto-name ONLY a first registration; a re-run without --name keeps the stored name.
-    name = getattr(args, "name", None) or (None if existing_client_id else _generate_dashboard_name())
-    custom_redirect_uri = getattr(args, "redirect_uri", None)
-    try:
-        result = _register_self_hosted_client(
-            access_token=access_token, portal_base_url=portal_base_url, name=name,
-            custom_redirect_uri=custom_redirect_uri, existing_client_id=existing_client_id)
-    except RuntimeError as exc:
-        print(f"✗ Registration failed: {exc}")
-        sys.exit(1)
-
-    client_id = str(result["client_id"])
-    registered_name = str(result.get("name") or name or "")
-    # The portal echoes back the same client_id when it updated in place.
-    verb = "Updated" if existing_client_id and client_id == existing_client_id else "Registered"
-    print(f'✓ {verb} dashboard "{registered_name}"')
-    try:  # client_id is load-bearing: fatal on failure
-        save_env_value("HERMES_DASHBOARD_OAUTH_CLIENT_ID", client_id)
-    except Exception as exc:
-        print(f"✗ Failed to write HERMES_DASHBOARD_OAUTH_CLIENT_ID to .env: {exc}\n"
-              f"  Set it manually:  HERMES_DASHBOARD_OAUTH_CLIENT_ID={client_id}")
-        sys.exit(1)
-    # Explicit portal → always persist (the user asked); inferred → only if unset AND non-default.
-    existing_portal = _env_value("HERMES_DASHBOARD_PORTAL_URL")
-    should_write_portal = (
-        existing_portal != portal_base_url
-        if custom_portal_supplied
-        else not existing_portal and portal_base_url.rstrip("/") != _DEFAULT_PORTAL)
-    wrote_portal_url = should_write_portal and _save_env_quietly("HERMES_DASHBOARD_PORTAL_URL", portal_base_url)
-    # Public URL from --redirect-uri: written when supplied and different; never localhost-only.
-    public_url = _public_url_from_redirect(custom_redirect_uri)
-    wrote_public_url = bool(
-        public_url
-        and _env_value("HERMES_DASHBOARD_PUBLIC_URL") != public_url
-        and _save_env_quietly("HERMES_DASHBOARD_PUBLIC_URL", public_url))
-    _print_post_register_hint(
-        client_id=client_id, portal_base_url=portal_base_url, custom_redirect_uri=custom_redirect_uri,
-        wrote_portal_url=wrote_portal_url, public_url=public_url if wrote_public_url else "")

@@ -137,9 +137,6 @@ export function toggleSimpleMode() {
 /** What a policy may look at when its answer depends on the install. */
 export interface ModeContext {
   connectionCount: number
-  /** A signed-out free-tier user with no setup in progress: the statusbar's
-   *  Sign in chip is their standing way to sign in. */
-  freeTierSignInOpen: boolean
   /** The first-run onboarding is open; its account and download progress live in the statusbar. */
   onboardingOpen: boolean
   profileCount: number
@@ -184,7 +181,7 @@ const SIMPLE_POLICY: PolicyTable = {
   sidebarRowMeta: ['preview', 'updated'],
   // The bar carries the free tier's Sign in chip, the one standing way in to a
   // sign-in, and onboarding's account progress. It rests hidden otherwise.
-  statusbarVisible: context => context.freeTierSignInOpen || context.onboardingOpen,
+  statusbarVisible: context => context.onboardingOpen,
   terminalOpen: false,
   // Product summaries; the technical payload view is the instrumentation itself.
   toolViewMode: 'product'
@@ -205,7 +202,6 @@ const shadows = (key: ModePolicyKey, mode: InterfaceMode) => key in POLICY[mode]
 // dragging the session graph in.
 export const $modeContext = atom<ModeContext>({
   connectionCount: 1,
-  freeTierSignInOpen: false,
   onboardingOpen: false,
   profileCount: 1
 })

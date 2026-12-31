@@ -1677,7 +1677,7 @@ def resolve_provider(
     except ImportError:
         pass  # boto3 not installed
     raise AuthError(no_provider_message_for_profile() or (
-        "Hermes is not connected to any AI provider yet. Run `hermes model` to pick one, type `/login` in chat, "
+        "Hermes is not connected to any AI provider yet. Run `hermes model` to pick one, "
         f"or add a key with `hermes auth add <provider>`. (Advanced: put an API key such as OPENROUTER_API_KEY in "
         f"{display_hermes_home()}/.env.)"),
         code="no_provider_configured")
@@ -2310,13 +2310,6 @@ def _reset_config_provider() -> Path:
                 model["base_url"] = OPENROUTER_BASE_URL
         atomic_config_replace(config_path, config)
     return config_path
-
-
-def login_command(args) -> None:
-    """Deprecated: use 'hermes model' or 'hermes setup' instead."""
-    print("The 'hermes login' command has been removed.\nUse 'hermes auth' to manage credentials,\n"
-          "'hermes model' to select a provider, or 'hermes setup' for full setup.")
-    raise SystemExit(0)
 
 
 def get_minimax_oauth_auth_status() -> dict[str, Any]:

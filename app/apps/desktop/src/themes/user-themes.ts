@@ -10,7 +10,7 @@
  * React mounts) can resolve a user theme synchronously, same as built-ins.
  */
 
-import { atom, computed } from 'nanostores'
+import { atom } from 'nanostores'
 
 import { registry } from '@/contrib/registry'
 import { writeJson } from '@/lib/storage'
@@ -20,11 +20,6 @@ import { BUILTIN_THEMES } from './presets'
 import { type DesktopTheme, isValidTheme } from './types'
 
 const USER_THEMES_KEY = 'hermes-desktop-user-themes-v1'
-
-// Marketplace imports stamp their description "VS Code · <publisher.extension>"
-// (see `convertVscodeColorTheme`). This is the one place that convention is read
-// back out, so every install surface can tell what's already installed.
-const MARKETPLACE_DESC_PREFIX = 'VS Code · '
 
 function readStored(): Record<string, DesktopTheme> {
   try {
@@ -96,32 +91,6 @@ export function removeUserTheme(name: string): void {
 }
 
 export const isUserTheme = (name: string): boolean => Boolean($userThemes.get()[name])
-
-/** The Marketplace extension id an installed theme came from, or null. */
-export function marketplaceIdOf(theme: DesktopTheme): string | null {
-  return theme.description.startsWith(MARKETPLACE_DESC_PREFIX)
-    ? theme.description.slice(MARKETPLACE_DESC_PREFIX.length)
-    : null
-}
-
-/**
- * Reactive `extensionId → installed theme` map, so the install UIs can mark
- * Marketplace rows you already have (and re-activate them without re-downloading)
- * from one memoized source instead of re-deriving the set on every render.
- */
-export const $marketplaceInstalls = computed($userThemes, themes => {
-  const map = new Map<string, DesktopTheme>()
-
-  for (const theme of Object.values(themes)) {
-    const id = marketplaceIdOf(theme)
-
-    if (id) {
-      map.set(id, theme)
-    }
-  }
-
-  return map
-})
 
 // ── Contributed themes — the `themes` registry area ─────────────────────────
 // A data contribution IS a DesktopTheme. Same validity bar as an installed

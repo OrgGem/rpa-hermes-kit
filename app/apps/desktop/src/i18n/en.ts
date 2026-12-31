@@ -1180,7 +1180,7 @@ export const en: Translations = {
       technicalDesc: 'Include raw tool args/results and low-level details.',
       themeTitle: 'Theme',
       themeDesc: 'Desktop palettes only. The selected mode is applied on top.',
-      themeSearchPlaceholder: 'Search your themes or the VS Code Marketplace…',
+      themeSearchPlaceholder: 'Search your themes…',
       themeProfileNote: profile => `Saved for the ${profile} profile — each profile keeps its own theme.`,
       installTitle: 'Install from VS Code',
       installDesc:
@@ -2239,10 +2239,10 @@ export const en: Translations = {
   skillDeepLink: enSkillDeepLink,
   skills: {
     inventoryScopeHint:
-      'Installations are scoped to the selected agent and machine. Agent-specific tool enablement and overrides live in Agent settings. Hosted connector accounts are shared by agents using the same Nous account.',
+      'Installations are scoped to the selected agent and machine. Agent-specific tool enablement and overrides live in Agent settings.',
     agentScopeHint: 'Changes apply only to this agent. Existing conversations keep their current tools.',
     toolSecretsHint:
-      'API keys, endpoints and providers used by this agent. Provider sign-ins can be shared across agents; hosted connector accounts are shared by agents using the same Nous account.',
+      'API keys, endpoints and providers used by this agent. Provider sign-ins can be shared across agents.',
     openAgentSettings: 'Profile settings',
     openToolLibrary: 'Browse the tool library',
     remotePluginHint:
@@ -3676,11 +3676,11 @@ export const en: Translations = {
     voiceEngine: 'Voice chat engine',
     voiceEngineChained: 'Speech-to-text + Hermes voice',
     voiceEngineLive: 'GPT-Live (full-duplex, delegates to Hermes)',
-    voiceEngineLiveNeedsKey: 'GPT-Live: sign in to Nous or ChatGPT, or add an OpenAI API key',
+    voiceEngineLiveNeedsKey: 'GPT-Live: sign in to ChatGPT, or add an OpenAI API key',
     voiceEngineGeminiLive: 'Gemini Live (full-duplex, delegates to Hermes)',
     voiceEngineGeminiLiveNeedsKey: 'Gemini Live: add a Gemini API key',
     voiceEngineNotInNous: 'GPT-Live runs on your Nous account (paid access), your ChatGPT sign-in or an OpenAI key; the other live voices run on your own xAI, Google or ElevenLabs account. Speech-to-text + Hermes voice works with Nous.',
-    voiceAccessDescription: 'Live voices run on your subscription sign-in, your own API key or (GPT-Live) your Nous account. Under Auto your own sign-in goes first, then your API key, then Nous credits, each used when the one before can\'t take the call.',
+    voiceAccessDescription: 'Live voices run on your subscription sign-in or your own API key. Under Auto your sign-in goes first, then your API key when the sign-in can\'t take the call.',
     voiceAccessUse: engine => `${engine} runs on`,
     voiceAccessAuto: 'Subscription first, then API key',
     voiceAccessAutoNous: 'Subscription first, then API key, then Nous',

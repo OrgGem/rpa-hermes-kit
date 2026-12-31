@@ -100,9 +100,6 @@ export function VoiceEngineRows({ disabled }: { disabled: boolean }) {
           {ENGINE_COPY[mode](c).needsKey}
         </DropdownMenuItem>
       ))}
-      {missing.length === 0 ? null : (
-        <p className="text-muted-foreground max-w-72 px-2 pb-1.5 text-xs">{c.voiceEngineNotInNous}</p>
-      )}
       {signIns.map(({ account, provider }) => (
         <DropdownMenuItem
           className={dropdownMenuRow}

@@ -6,7 +6,6 @@ export const SETTINGS_VIEWS: readonly SettingsView[] = [
   ...SECTIONS.map(s => `config:${s.id}` as SettingsView),
   'providers',
   'gateway',
-  'web-access',
   // Legacy alias: the Connections page merged into Gateways. Kept in the enum
   // so saved `?tab=connections` deep links still resolve (redirected in index.tsx).
   'connections',
@@ -14,7 +13,6 @@ export const SETTINGS_VIEWS: readonly SettingsView[] = [
   'keys',
   'vault',
   'notifications',
-  'billing',
   'usage',
   'system',
   'sessions',
@@ -26,11 +24,10 @@ export function isSettingsView(value: string | null): value is SettingsView {
   return value !== null && (SETTINGS_VIEWS as readonly string[]).includes(value)
 }
 
-/** Sub-view enums keyed by their owning Settings tab (mirrored by providers/keys/billing). */
+/** Sub-view enums keyed by their owning Settings tab (mirrored by providers/keys). */
 export const TAB_SUBVIEWS: Partial<
-  Record<SettingsView, { allowed: readonly string[]; key: 'bview' | 'kview' | 'pview' }>
+  Record<SettingsView, { allowed: readonly string[]; key: 'kview' | 'pview' }>
 > = {
-  billing: { allowed: ['overview', 'plans'], key: 'bview' },
   keys: { allowed: ['tools', 'settings', 'custom'], key: 'kview' },
   providers: { allowed: ['accounts', 'keys', 'custom-endpoints'], key: 'pview' }
 }

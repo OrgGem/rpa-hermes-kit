@@ -1,8 +1,6 @@
 import { atom } from 'nanostores'
 import { parsePath } from 'react-router'
 
-import { hostHas } from '@/lib/host-capabilities'
-import { $connection } from '@/store/session'
 import { $portalShell } from '@/store/shell-variant'
 
 import { SETTINGS_ROUTE } from '../routes'
@@ -41,11 +39,6 @@ export function settingsDestination(search: string): string | null {
   // and redirects a hand-typed `?tab=system` there, so restoring one would bounce the user out of
   // Settings entirely.
   if ((tab === 'usage' || tab === 'system') && !$portalShell.get()) {
-    return null
-  }
-
-  // The nav offers Web Access only where this host can serve the app from this machine.
-  if (tab === 'web-access' && (!hostHas('webAccessHost') || $connection.get()?.mode === 'remote')) {
     return null
   }
 

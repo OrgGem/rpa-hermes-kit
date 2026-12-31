@@ -31,7 +31,7 @@ export const isRetiredSlashCommand = (command: string, catalog: null | SlashCata
   retiredSlashNotice(command, catalog) !== undefined
 
 /** On the shared gateway Ink runs a registry command only when it handles the bare command itself
- *  (`findLocal`: the Ink slash registry, minus a handler that `forwardsBare` to slash.exec) or the
+ *  (`findLocal`: the Ink slash registry) or the
  *  owner's slash.exec does (`commands.catalog` `slash_exec`), so completion and /help offer nothing
  *  else: `/handoff` is the classic CLI's, `/pause` a messaging chat's. A name the catalog marks
  *  nothing for (a skill, plugin, quick command or widget app) is always offered. `findLocal` is a
@@ -40,7 +40,7 @@ export const isRetiredSlashCommand = (command: string, catalog: null | SlashCata
 export function tuiOffersSlashCommand(
   command: string,
   catalog: null | SlashCatalog,
-  findLocal: (name: string) => Pick<SlashCommand, 'forwardsBare'> | undefined
+  findLocal: (name: string) => SlashCommand | undefined
 ): boolean {
   const name = commandName(command)
 
@@ -48,9 +48,7 @@ export function tuiOffersSlashCommand(
     return false
   }
 
-  const local = findLocal(name)
-
-  return (local !== undefined && !local.forwardsBare) || catalog?.commands?.[`/${name}`]?.slash_exec !== false
+  return findLocal(name) !== undefined || catalog?.commands?.[`/${name}`]?.slash_exec !== false
 }
 
 /** True when `command` is a registry command or alias (the catalog's `commands` names every one,

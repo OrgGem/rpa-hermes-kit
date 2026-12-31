@@ -74,8 +74,6 @@ export const HOST_CAPABILITIES = Object.freeze({
   urlTokenAuth: 'native',
   /** A remote agent may run commands on this computer (Settings ▸ Your computer); Electron main is its authority. */
   userDeviceExecution: 'native',
-  /** This machine can serve the Webapp (Settings → Web access). */
-  webAccessHost: 'native',
   /** User-facing copy names the Webapp. */
   webappCopy: 'browser',
   /** The preview pane can mount an Electron `<webview>`; otherwise it uses an iframe. */

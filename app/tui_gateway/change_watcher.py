@@ -1,4 +1,4 @@
-"""Skin + config-change watcher: on-disk signatures for skin/pet/cron/sessions/platforms/
+"""Skin + config-change watcher: on-disk signatures for skin/cron/sessions/platforms/
 pairing/bot-relay state and the broadcast loop that pushes *.changed events. Bodies are
 rebound onto server.py's globals at install time (method_ctx.bind_module)."""
 
@@ -409,39 +409,6 @@ def _broadcast_skin_if_changed() -> None:
     live_secondary_keys = {str(r) for r in secondary} | {str(_resolve_path_cached(h)) for h in roots}
     for stale in [h for h in list(_skin_sig_by_home) if h not in live_secondary_keys]:
         _skin_sig_by_home.pop(stale, None)
-
-
-def _active_pet():
-    """(pet, scale) when an enabled pet with an existing sheet is selected, else None."""
-    enabled, pet, scale = _pet_active_selection()
-    return (pet, scale) if enabled and pet is not None and pet.exists else None
-
-
-def _pet_sig() -> tuple:
-    """(slug, spritesheet revision, scale) of the active pet — ("off",) when none."""
-    display = _load_cfg().get("display") or {}
-    pet_cfg = display.get("pet") if isinstance(display.get("pet"), dict) else {}
-    if not pet_cfg or not is_truthy_value(pet_cfg.get("enabled"), default=False):
-        return ("off",)
-    try:
-        if active := _active_pet():
-            pet, scale = active
-            return (pet.slug, _pet_sheet_revision(pet.spritesheet), scale)
-    except Exception:
-        pass
-    return ("off",)
-
-
-def _pet_changed_payload() -> dict:
-    """``pet.info.meta``-shaped payload so the renderer can decide whether to refetch sprites."""
-    try:
-        if active := _active_pet():
-            pet, scale = active
-            return {"enabled": True, "slug": pet.slug, "displayName": pet.display_name,
-                    "scale": scale, "spritesheetRevision": _pet_sheet_revision(pet.spritesheet)}
-    except Exception:
-        pass
-    return {"enabled": False}
 
 
 # path -> ((file identity, database/WAL mtime), signature, whether that is a fallback). The
@@ -980,7 +947,6 @@ def _new_scope_moved_since_publish(scope, sig) -> bool:
 # moves on edits AND scheduler ticks; gateway_state.json is where the messaging gateway
 # persists platform connect/disconnect/health (the Messaging page's status signal).
 _CHANGE_WATCHES: dict[str, tuple[float, Any, Any] | tuple[float, Any, Any, Any]] = {
-    "pet.changed": (2.0, _pet_sig, _pet_changed_payload),
     "cron.changed": (1.0, lambda: _home_mtime_ns("cron", "jobs.json"), dict),
     "sessions.changed": (0.5, _sessions_sig, dict, _sessions_changed_payload),
     # Projects created/switched by CLI or agent tooling write projects.db without any

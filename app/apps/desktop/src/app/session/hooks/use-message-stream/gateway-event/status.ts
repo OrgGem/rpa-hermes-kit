@@ -29,7 +29,6 @@ import {
   notifyError
 } from '@/store/notifications'
 import { requestDesktopOnboarding } from '@/store/onboarding'
-import { flashPetActivity, setPetActivity } from '@/store/pet'
 import { clearAllPrompts } from '@/store/prompts'
 import { setTurnStartedAt } from '@/store/session'
 import { clearActiveSessionTodos } from '@/store/todos'
@@ -469,11 +468,6 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
       clearActiveSessionTodos(sessionId)
       reconcileSessionCompacting(sessionId, 'terminal')
       compactedTurnRef.current.delete(sessionId)
-    }
-
-    if (isActiveEvent) {
-      setPetActivity({ reasoning: false, toolRunning: false })
-      flashPetActivity({ error: true })
     }
 
     // Every session failing on the same full disk describes one problem, so the

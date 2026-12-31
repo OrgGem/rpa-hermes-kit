@@ -30,18 +30,15 @@ class CliHandlers:
     cmd_console: Callable
     cmd_cron: Callable
     cmd_dashboard: Callable
-    cmd_dashboard_register: Callable
     cmd_debug: Callable
     cmd_doctor: Callable
     cmd_dump: Callable
     cmd_gateway: Callable
-    cmd_gateway_enroll: Callable
     cmd_gui: Callable
     cmd_hooks: Callable
     cmd_import: Callable
     cmd_insights: Callable
     cmd_kanban: Callable
-    cmd_login: Callable
     cmd_logout: Callable
     cmd_logs: Callable
     cmd_mcp: Callable
@@ -136,7 +133,7 @@ def _reg_gateway(sp, _p, h: CliHandlers) -> None:
     from hermes_cli.subcommands.gateway import build_gateway_parser
 
     build_gateway_parser(
-        sp, cmd_gateway=h.cmd_gateway, cmd_proxy=h.cmd_proxy, cmd_gateway_enroll=h.cmd_gateway_enroll
+        sp, cmd_gateway=h.cmd_gateway, cmd_proxy=h.cmd_proxy
     )
 
 
@@ -179,12 +176,6 @@ def _reg_send(sp, _p, _h: CliHandlers) -> None:
     register_send_subparser(sp)
 
 
-def _reg_login(sp, _p, h: CliHandlers) -> None:
-    from hermes_cli.subcommands.login import build_login_parser
-
-    build_login_parser(sp, cmd_login=h.cmd_login)
-
-
 def _reg_logout(sp, _p, h: CliHandlers) -> None:
     from hermes_cli.subcommands.logout import build_logout_parser
 
@@ -225,12 +216,6 @@ def _reg_peer(sp, _p, _h: CliHandlers) -> None:
     from hermes_cli.subcommands.peer import build_peer_parser
 
     build_peer_parser(sp)
-
-
-def _reg_portal(sp, _p, _h: CliHandlers) -> None:
-    from hermes_cli.portal_cli import add_parser
-
-    add_parser(sp)
 
 
 def _reg_kanban(sp, _p, h: CliHandlers) -> None:
@@ -305,12 +290,6 @@ def _reg_import(sp, _p, h: CliHandlers) -> None:
     build_import_cmd_parser(sp, cmd_import=h.cmd_import)
 
 
-def _reg_cloud(sp, _p, _h: CliHandlers) -> None:
-    from hermes_cli.subcommands.cloud import build_cloud_parser
-
-    build_cloud_parser(sp)
-
-
 def _reg_config(sp, _p, h: CliHandlers) -> None:
     from hermes_cli.subcommands.config import build_config_parser
 
@@ -365,12 +344,6 @@ def _reg_curator(sp, _p, _h: CliHandlers) -> None:
     build_curator_parser(sp)
 
 
-def _reg_pets(sp, _p, _h: CliHandlers) -> None:
-    from hermes_cli.subcommands.pets import build_pets_parser
-
-    build_pets_parser(sp)
-
-
 def _reg_clipboard(sp, _p, _h: CliHandlers) -> None:
     from hermes_cli.subcommands.clipboard import build_clipboard_parser
 
@@ -405,12 +378,6 @@ def _reg_mcp(sp, _p, h: CliHandlers) -> None:
     from hermes_cli.subcommands.mcp import build_mcp_parser
 
     build_mcp_parser(sp, cmd_mcp=h.cmd_mcp)
-
-
-def _reg_connectors(sp, _p, _h: CliHandlers) -> None:
-    from hermes_cli.subcommands.connectors import build_connectors_parser
-
-    build_connectors_parser(sp)
 
 
 def _reg_sessions(sp, _p, _h: CliHandlers) -> None:
@@ -476,7 +443,7 @@ def _reg_completion(sp, parser, h: CliHandlers) -> None:
 def _reg_dashboard(sp, _p, h: CliHandlers) -> None:
     from hermes_cli.subcommands.dashboard import build_dashboard_parser
 
-    build_dashboard_parser(sp, cmd_dashboard=h.cmd_dashboard, cmd_dashboard_register=h.cmd_dashboard_register)
+    build_dashboard_parser(sp, cmd_dashboard=h.cmd_dashboard)
 
 
 def _reg_webapp(sp, _p, h: CliHandlers) -> None:
@@ -517,7 +484,6 @@ SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("gateway", "proxy"), _reg_gateway),
     SubcommandEntry(("lsp",), _reg_lsp),
     SubcommandEntry(("setup",), _reg_setup),
-    SubcommandEntry(("login",), _reg_login),
     SubcommandEntry(("logout",), _reg_logout),
     SubcommandEntry(("auth",), _reg_auth),
     SubcommandEntry(("status",), _reg_status),
@@ -536,7 +502,6 @@ SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("backup",), _reg_backup),
     SubcommandEntry(("checkpoints",), _reg_checkpoints),
     SubcommandEntry(("import",), _reg_import),
-    SubcommandEntry(("cloud",), _reg_cloud),
     SubcommandEntry(("config",), _reg_config),
     SubcommandEntry(("skin",), _reg_skin),
     SubcommandEntry(("console",), _reg_console),
@@ -546,14 +511,12 @@ SUBCOMMAND_ENTRIES: tuple[SubcommandEntry, ...] = (
     SubcommandEntry(("machines",), _reg_machines),
     SubcommandEntry(("plugins",), _reg_plugins),
     SubcommandEntry(("curator",), _reg_curator),
-    SubcommandEntry(("pets",), _reg_pets),
     SubcommandEntry(("clipboard",), _reg_clipboard),
     SubcommandEntry(("journey", "learning", "memory-graph"), _reg_journey),
     SubcommandEntry(("memory",), _reg_memory),
     SubcommandEntry(("tools",), _reg_tools),
     SubcommandEntry(("computer-use",), _reg_computer_use),
     SubcommandEntry(("mcp",), _reg_mcp),
-    SubcommandEntry(("connectors", "connector-transfer"), _reg_connectors),
     SubcommandEntry(("sessions",), _reg_sessions),
     SubcommandEntry(("insights",), _reg_insights),
     SubcommandEntry(("usage",), _reg_usage),

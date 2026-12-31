@@ -3,488 +3,6 @@
 // tests/tui_gateway/contracts/test_generated.py fails when this file is stale.
 /* eslint-disable */
 // ── Types ──
-/** Any method the desktop may route to a named profile (``requestGatewayForProfile`` adds ``profile``). */
-export interface ProfileParams {
-  profile?: string | null
-}
-/** ``_serialize_usage_model`` — also embedded as ``usage`` in the billing / subscription states, where the fail-open form is a bare ``{available: false}`` (no ``ok``). */
-export interface UsageModel {
-  ok?: boolean | null
-  available: boolean
-  status?: string | null
-  plan_name?: string | null
-  renews_at?: string | null
-  renews_display?: string | null
-  subscription_remaining_display?: string | null
-  topup_remaining_display?: string | null
-  total_spendable_display?: string | null
-  has_topup?: boolean | null
-  plan_bar?: UsageBar | null
-  topup_bar?: UsageBar | null
-}
-/** ``_serialize_usage_bar``: one bar, magnitudes pre-formatted; ``pct_used`` only for ``plan``. */
-export interface UsageBar {
-  kind: UsageBarKind
-  remaining_display: string
-  total_display: string
-  spent_display: string
-  pct_used?: number | null
-  fill_fraction: number
-}
-export type UsageBarKind = 'plan' | 'topup'
-/** ``_serialize_billing_state`` (money as strings); the ``except`` fallback emits only ``ok / logged_in / free_tier_account / error``, so everything else is optional. */
-export interface BillingStateResult {
-  ok: boolean
-  logged_in: boolean
-  free_tier_account?: boolean
-  free_tier_model?: string | null
-  org_name?: string | null
-  org_slug?: string | null
-  role?: string | null
-  is_admin?: boolean | null
-  can_change_plan?: boolean | null
-  can_charge?: boolean | null
-  balance_usd?: string | null
-  balance_display?: string | null
-  cli_billing_enabled?: boolean | null
-  charge_presets?: string[] | null
-  charge_presets_display?: string[] | null
-  min_usd?: string | null
-  max_usd?: string | null
-  card?: BillingCardInfo | null
-  payment_method?: BillingPaymentMethod | null
-  monthly_cap?: BillingMonthlyCap | null
-  auto_reload?: BillingAutoReload | null
-  keep_going_on_credits?: boolean | null
-  portal_url?: string | null
-  error?: string | null
-  usage?: UsageModel | null
-  plan_usage?: PlanUsage | null
-}
-export interface BillingCardInfo {
-  brand: string
-  last4: string
-  masked: string
-  display?: string | null
-  resolved_via?: string | null
-}
-/** ``_serialize_payment_method``: each kind emits only its own fields (a ``card`` never carries ``email``; ``unknown`` carries what the server called it in ``raw_kind``). */
-export interface BillingPaymentMethod {
-  kind: PaymentMethodKind
-  brand?: string | null
-  last4?: string | null
-  wallet?: string | null
-  email?: string | null
-  raw_kind?: string | null
-  resolved_via?: string | null
-}
-export type PaymentMethodKind = 'card' | 'link' | 'unknown'
-export interface BillingMonthlyCap {
-  limit_usd?: string | null
-  limit_display: string
-  spent_this_month_usd?: string | null
-  spent_display: string
-  is_default_ceiling: boolean
-}
-export interface BillingAutoReload {
-  enabled: boolean
-  threshold_usd?: string | null
-  threshold_display: string
-  reload_to_usd?: string | null
-  reload_to_display: string
-  card?: BillingAutoReloadCard | null
-}
-/** Only ``distinct`` carries the payment-method identity. */
-export interface BillingAutoReloadCard {
-  kind: AutoReloadCardKind
-  payment_method_id?: string | null
-  brand?: string | null
-  last4?: string | null
-}
-export type AutoReloadCardKind = 'canonical' | 'distinct' | 'none'
-/** ``hermes_cli/model_picker_usage.py::PickerUsage.to_payload`` — usage-window plan chrome. */
-export interface PlanUsage {
-  kind: string
-  plan?: string | null
-  gauges?: PlanUsageGauge[]
-  subscription_model_ids?: string[]
-  featured_model_ids?: string[]
-  paused_reason?: string | null
-  credits_pay?: boolean | null
-}
-/** One server allowance on ``ModelOptionProvider.plan_usage``, in the server's order. ``label`` is the server's id (``day`` / ``week`` / ``month`` / ``top_tier`` have client words; any other id shows ``title``). ``scope``: which models a full one stops (``all`` / ``top_tier``). */
-export interface PlanUsageGauge {
-  label: string
-  left_fraction: number
-  style: string
-  resets_at_ms?: number | null
-  scope?: string
-  title?: string
-}
-/** ``_serialize_subscription_state``; the view's fallback emits only ``ok / logged_in / error``. */
-export interface SubscriptionStateResult {
-  ok: boolean
-  logged_in: boolean
-  paid_plan?: boolean | null
-  is_admin?: boolean | null
-  can_change_plan?: boolean | null
-  org_name?: string | null
-  org_id?: string | null
-  role?: string | null
-  context?: SubscriptionContext | null
-  current?: CurrentSubscription | null
-  tiers?: SubscriptionTierOption[] | null
-  portal_url?: string | null
-  error?: string | null
-  usage?: UsageModel | null
-  plan_usage?: PlanUsage | null
-}
-export type SubscriptionContext = 'personal' | 'team'
-export interface CurrentSubscription {
-  tier_id?: string | null
-  tier_name?: string | null
-  monthly_credits?: string | null
-  credits_remaining?: string | null
-  cycle_ends_at?: string | null
-  pending_downgrade_tier_name?: string | null
-  pending_downgrade_at?: string | null
-  pending_downgrade_display?: string | null
-  cancel_at_period_end: boolean
-  cancellation_effective_at?: string | null
-  cancellation_effective_display?: string | null
-}
-export interface SubscriptionTierOption {
-  tier_id: string
-  name: string
-  tier_order: number
-  dollars_per_month_display: string
-  monthly_credits?: string | null
-  is_current: boolean
-  is_enabled: boolean
-}
-export interface SubscriptionPreviewParams {
-  profile?: string | null
-  subscription_type_id?: string | null
-}
-/** ``_serialize_subscription_preview`` on success; ``effect`` drives the confirm copy. */
-export interface SubscriptionPreviewResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-  effect?: SubscriptionChangeEffect | null
-  reason?: string | null
-  current_tier_id?: string | null
-  current_tier_name?: string | null
-  target_tier_id?: string | null
-  target_tier_name?: string | null
-  monthly_credits_delta?: string | null
-  amount_due_now_cents?: number | null
-  effective_at?: string | null
-}
-export type SubscriptionChangeEffect = 'charge_now' | 'scheduled' | 'no_op' | 'blocked'
-/** Either a target tier (downgrade / same-price change) or ``cancel`` (period-end cancellation). */
-export interface SubscriptionChangeParams {
-  profile?: string | null
-  subscription_type_id?: string | null
-  cancel?: boolean
-}
-/** ``_billing_pending_change``: ``message`` + the raw NAS body in ``payload`` on success. */
-export interface BillingPendingChangeResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-}
-export interface SubscriptionUpgradeParams {
-  profile?: string | null
-  subscription_type_id?: string | null
-  idempotency_key?: string | null
-}
-/** The money route: ``status`` separates a completed upgrade from an SCA / decline that must finish in the portal at ``recovery_url``; ``idempotency_key`` is echoed (also on error) so a retry reuses it. */
-export interface SubscriptionUpgradeResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-  status?: string | null
-  target_tier_name?: string | null
-  recovery_url?: string | null
-  reason?: string | null
-  idempotency_key?: string | null
-}
-export interface BillingChargeParams {
-  profile?: string | null
-  amount_usd?: number | string | null
-  idempotency_key?: string | null
-}
-/** ``202 {chargeId}`` — money is not confirmed yet; poll ``billing.charge_status``. */
-export interface BillingChargeResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-  charge_id?: string | null
-  idempotency_key?: string | null
-}
-export interface BillingChargeStatusParams {
-  profile?: string | null
-  charge_id?: string | null
-}
-/** Single status read (pending | settled | failed); the caller drives the poll cadence. */
-export interface BillingChargeStatusResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-  status?: string | null
-  amount_usd?: string | number | null
-  settled_at?: string | null
-  reason?: string | null
-}
-export interface BillingAutoReloadParams {
-  profile?: string | null
-  enabled?: boolean
-  threshold?: number | string | null
-  top_up_amount?: number | string | null
-}
-/** A write with no success payload beyond ``ok``. */
-export interface BillingMutationResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-}
-export interface BillingKeepGoingOnCreditsParams {
-  profile?: string | null
-  enabled?: boolean
-}
-export interface BillingStepUpParams {
-  profile?: string | null
-  session_id?: string | null
-}
-/** ``granted`` false when the server downscopes (also on every error envelope). */
-export interface BillingStepUpResult {
-  ok: boolean
-  error?: string | null
-  message?: string | null
-  portal_url?: string | null
-  retry_after?: number | null
-  payload?: Record<string, unknown> | null
-  actor?: string | null
-  code?: string | null
-  recovery?: string | null
-  granted?: boolean | null
-}
-export interface DelegationStatusResult {
-  active: ActiveSubagent[]
-  paused: boolean
-  max_spawn_depth: number
-  max_concurrent_children: number
-}
-/** One live child from ``agent/subagents/registry.py::list_active_subagents`` (the record is extended by the child runner — ``missed_steer`` etc. — so it stays open). */
-export interface ActiveSubagent {
-  subagent_id: string
-  parent_id?: string | null
-  depth?: number | null
-  goal?: string | null
-  delegation_id?: string | null
-  model?: string | null
-  started_at?: number | null
-  status?: string | null
-  tool_count?: number | null
-  owner_agent_session_id?: string | null
-  [key: string]: unknown
-}
-export interface DelegationPauseParams {
-  profile?: string | null
-  paused?: boolean
-}
-export interface DelegationPauseResult {
-  paused: boolean
-}
-export interface SubagentSteerParams {
-  session_id: string
-  profile?: string | null
-  subagent_id: string
-  text: string
-}
-/** ``queued`` is not ``delivered``: a child past its final tool batch surfaces ``missed_steer``. */
-export interface SubagentSteerResult {
-  status: SteerStatus
-  subagent_id: string
-  text: string
-}
-export type SteerStatus = 'queued' | 'rejected'
-export interface HandoffRequestParams {
-  session_id: string
-  profile?: string | null
-  platform: string
-}
-export interface HandoffRequestResult {
-  queued: boolean
-  session_key: string
-  platform: string
-  home_name: string
-}
-/** Any method addressed at one live session. */
-export interface SessionParams {
-  session_id: string
-  profile?: string | null
-}
-/** ``state`` is pending | running | completed | failed, or '' when nothing was requested. */
-export interface HandoffStateResult {
-  state: string
-  platform: string
-  error: string
-}
-export interface HandoffFailParams {
-  session_id: string
-  profile?: string | null
-  error?: string | null
-}
-/** ``failed`` false when the watcher already claimed the row; ``state`` is what it is now. */
-export interface HandoffFailResult {
-  failed: boolean
-  state: string
-}
-/** ``row_id`` is ``messages.id``; a not-yet-persisted live message names ``newest_role`` instead. ``emoji`` null clears; the same emoji again retracts. */
-export interface MessageReactParams {
-  session_id: string
-  profile?: string | null
-  row_id?: number | null
-  newest_role?: string | null
-  emoji?: string | null
-  author?: ReactionAuthor | null
-}
-export type ReactionAuthor = 'user' | 'agent'
-export interface MessageReactResult {
-  row_id: number
-  reactions: MessageReaction[]
-}
-/** One persisted reaction row (``MessageRepository.set_reaction``); ``seen`` is stamped once announced. */
-export interface MessageReaction {
-  emoji: string
-  author: string
-  at?: number | null
-  seen?: boolean | null
-  [key: string]: unknown
-}
-export interface PetCancelParams {
-  profile?: string | null
-  token?: string | null
-}
-export interface PetCancelResult {
-  ok: boolean
-}
-export interface PetGenerateStatusResult {
-  available: boolean
-  providers: PetGenProvider[]
-}
-/** ``agent/pet/generate/imagegen.py::list_sprite_providers`` row. */
-export interface PetGenProvider {
-  name: string
-  label: string
-  default: boolean
-}
-/** ``prompt`` or a ``referenceImage`` data URL is required (the handler answers 4004 without one). */
-export interface PetGenerateParams {
-  profile?: string | null
-  prompt?: string | null
-  referenceImage?: string | null
-  count?: number | null
-  style?: string | null
-  provider?: string | null
-}
-export interface PetGenerateResult {
-  ok: boolean
-  token: string
-  drafts: PetDraft[]
-}
-export interface PetDraft {
-  index: number
-  dataUri: string
-}
-export interface PetHatchParams {
-  profile?: string | null
-  token: string
-  name: string
-  cancelToken?: string | null
-  index?: number | null
-  description?: string | null
-  prompt?: string | null
-  style?: string | null
-  provider?: string | null
-}
-/** The hatched pet is installed but NOT active (``pet.select`` adopts, ``pet.remove`` discards). */
-export interface PetHatchResult {
-  ok: boolean
-  slug: string
-  displayName: string
-  warnings?: unknown[]
-  pet: PetSpritePayload
-}
-export interface PetSpritePayload {
-  slug?: string | null
-  displayName?: string | null
-  mime?: string | null
-  spritesheetBase64?: string | null
-  spritesheetRevision?: string | null
-  frameW?: number | null
-  frameH?: number | null
-  framesPerState?: number | null
-  framesByState?: Record<string, number> | null
-  framesByRow?: Record<string, number> | null
-  loopMs?: number | null
-  scale?: number | null
-  stateRows?: string[] | null
-}
-export interface ProjectFactsParams {
-  profile?: string | null
-  cwd?: string | null
-}
-/** ``facts`` null outside a workspace (or when detection failed). */
-export interface ProjectFactsResult {
-  facts?: ProjectFacts | null
-}
-/** ``agent/coding_context.py::project_facts_for`` — the system prompt's coding-context detection. */
-export interface ProjectFacts {
-  root: string
-  manifests: string[]
-  packageManagers: string[]
-  verifyCommands: string[]
-  contextFiles: string[]
-}
 /** ``key`` selects one getter from ``_CONFIG_GETTERS``; ``cwd`` feeds the ``project`` getter, ``session_id`` lets ``reasoning`` / ``fast`` answer with the session's live pin. */
 export interface ConfigGetParams {
   profile?: string | null
@@ -656,6 +174,10 @@ export interface McpServerStatus {
   error?: string | null
   [key: string]: unknown
 }
+/** Any method the desktop may route to a named profile (``requestGatewayForProfile`` adds ``profile``). */
+export interface ProfileParams {
+  profile?: string | null
+}
 /** ``provider_configured`` is the loose answer; the boot record's fields (``ready``, ``free_tier_account``, ``free_tier_route``, ``other_providers``, ``inference_provider``) ride along on the launch profile. An unknown ``profile`` answers ``ok=False`` + ``error``. */
 export interface SetupStatusResult {
   provider_configured?: boolean | null
@@ -698,82 +220,6 @@ export interface DiagnosticsShareNousResult {
   upload_id?: string | null
   expires_at?: string | null
   error?: string | null
-}
-/** ``available`` = an identity exists AND the tier is on; whether inference runs on it is ``setup.runtime_check.free_tier_route``'s question. */
-export interface FreeTierStatusResult {
-  has_guest: boolean
-  enabled: boolean
-  available: boolean
-  notice_pending: boolean
-  model: string
-  label: string
-  error?: string | null
-  error_code?: string | null
-  retryable?: boolean | null
-  retry_after?: number | null
-  challenge?: FreeTierChallengePayload | null
-  nudge_due_in?: number | null
-  connector_nudge_due_in?: number | null
-  notices?: FreeTierNotice[] | null
-}
-/** ``hermes_cli/anon_challenge.py::BrowserChallenge.as_payload``: the ``free_tier.challenge`` event, and ``free_tier.status``'s ``challenge`` field for a client that connected after it. */
-export interface FreeTierChallengePayload {
-  type: 'browser'
-  url: string
-  required: boolean
-  expires_in: number
-  message: string
-  attempt?: number
-  [key: string]: unknown
-}
-/** One backend-authored free-tier announcement (trial heads-up, trial ended, payment confirmed). Desktop drops a malformed entry and any link off the Portal origin. */
-export interface FreeTierNotice {
-  id: string
-  placement: FreeTierNoticePlacement
-  title: string
-  body?: string | null
-  compact_title?: string | null
-  compact_body?: string | null
-  badge?: string | null
-  tone?: FreeTierNoticeTone | null
-  cta_label?: string | null
-  cta_url?: string | null
-  secondary_cta_label?: string | null
-  secondary_cta_url?: string | null
-  dismissible?: boolean | null
-  expires_at?: number | null
-  experiment?: string | null
-  experiment_variant?: string | null
-}
-/** Where Desktop draws a free-tier notice: the rail's Notifications popover, or in the composer's place on a chat owned by the connection that sent it. */
-export type FreeTierNoticePlacement = 'limit_card' | 'tray'
-export type FreeTierNoticeTone = 'neutral' | 'warning' | 'danger' | 'success'
-export interface FreeTierChallengeResultParams {
-  profile?: string | null
-  url: string
-  attempt?: number
-  outcome: 'done' | 'failed' | 'closed' | 'timeout' | 'refused' | 'error' | 'unsupported'
-}
-export interface FreeTierChallengeResult {
-  accepted: boolean
-}
-export interface FreeTierProvisionResult {
-  has_guest: boolean
-  enabled: boolean
-  error?: string | null
-  error_code?: string | null
-  retryable?: boolean | null
-  retry_after?: number | null
-}
-export interface FreeTierAckNoticeResult {
-  acked: boolean
-}
-export interface FreeTierClaimNudgeParams {
-  profile?: string | null
-  kind?: 'trial' | 'connector'
-}
-export interface FreeTierClaimNudgeResult {
-  claimed: boolean
 }
 /** The focused profile's ``telemetry.shared_metrics`` opt-ins. ``send`` is never true while ``enabled`` is false; ``decided`` = either key is written in config.yaml (the shipped defaults are not an answer) and it is not a ``reask``: an "off" from before the type-ahead fix, offered once more with the reason. */
 export interface SharedMetricsConsentResult {
@@ -987,6 +433,25 @@ export interface ModelPricing {
   discount_percent?: number | null
   was_input?: string | null
   was_output?: string | null
+}
+/** ``hermes_cli/model_picker_usage.py::PickerUsage.to_payload`` — usage-window plan chrome. */
+export interface PlanUsage {
+  kind: string
+  plan?: string | null
+  gauges?: PlanUsageGauge[]
+  subscription_model_ids?: string[]
+  featured_model_ids?: string[]
+  paused_reason?: string | null
+  credits_pay?: boolean | null
+}
+/** One server allowance on ``ModelOptionProvider.plan_usage``, in the server's order. ``label`` is the server's id (``day`` / ``week`` / ``month`` / ``top_tier`` have client words; any other id shows ``title``). ``scope``: which models a full one stops (``all`` / ``top_tier``). */
+export interface PlanUsageGauge {
+  label: string
+  left_fraction: number
+  style: string
+  resets_at_ms?: number | null
+  scope?: string
+  title?: string
 }
 /** ``hermes_cli/inventory.py::_apply_limits`` — ``account``: the whole login is rate-limited until ``resets_at`` (ISO, absent when unknown); ``models``: only these models are, each until its time. */
 export interface ProviderLimit {
@@ -1542,6 +1007,116 @@ export interface ConnectorChange {
 export interface ConnectorPolicySetResult {
   revision: string
   effective: ConnectorPolicyEffectiveUnrestricted | ConnectorPolicyEffectiveDenyAll | ConnectorPolicyEffectiveAllow | ConnectorPolicyEffectiveDeny
+}
+export interface DelegationStatusResult {
+  active: ActiveSubagent[]
+  paused: boolean
+  max_spawn_depth: number
+  max_concurrent_children: number
+}
+/** One live child from ``agent/subagents/registry.py::list_active_subagents`` (the record is extended by the child runner — ``missed_steer`` etc. — so it stays open). */
+export interface ActiveSubagent {
+  subagent_id: string
+  parent_id?: string | null
+  depth?: number | null
+  goal?: string | null
+  delegation_id?: string | null
+  model?: string | null
+  started_at?: number | null
+  status?: string | null
+  tool_count?: number | null
+  owner_agent_session_id?: string | null
+  [key: string]: unknown
+}
+export interface DelegationPauseParams {
+  profile?: string | null
+  paused?: boolean
+}
+export interface DelegationPauseResult {
+  paused: boolean
+}
+export interface SubagentSteerParams {
+  session_id: string
+  profile?: string | null
+  subagent_id: string
+  text: string
+}
+/** ``queued`` is not ``delivered``: a child past its final tool batch surfaces ``missed_steer``. */
+export interface SubagentSteerResult {
+  status: SteerStatus
+  subagent_id: string
+  text: string
+}
+export type SteerStatus = 'queued' | 'rejected'
+export interface HandoffRequestParams {
+  session_id: string
+  profile?: string | null
+  platform: string
+}
+export interface HandoffRequestResult {
+  queued: boolean
+  session_key: string
+  platform: string
+  home_name: string
+}
+/** Any method addressed at one live session. */
+export interface SessionParams {
+  session_id: string
+  profile?: string | null
+}
+/** ``state`` is pending | running | completed | failed, or '' when nothing was requested. */
+export interface HandoffStateResult {
+  state: string
+  platform: string
+  error: string
+}
+export interface HandoffFailParams {
+  session_id: string
+  profile?: string | null
+  error?: string | null
+}
+/** ``failed`` false when the watcher already claimed the row; ``state`` is what it is now. */
+export interface HandoffFailResult {
+  failed: boolean
+  state: string
+}
+/** ``row_id`` is ``messages.id``; a not-yet-persisted live message names ``newest_role`` instead. ``emoji`` null clears; the same emoji again retracts. */
+export interface MessageReactParams {
+  session_id: string
+  profile?: string | null
+  row_id?: number | null
+  newest_role?: string | null
+  emoji?: string | null
+  author?: ReactionAuthor | null
+}
+export type ReactionAuthor = 'user' | 'agent'
+export interface MessageReactResult {
+  row_id: number
+  reactions: MessageReaction[]
+}
+/** One persisted reaction row (``MessageRepository.set_reaction``); ``seen`` is stamped once announced. */
+export interface MessageReaction {
+  emoji: string
+  author: string
+  at?: number | null
+  seen?: boolean | null
+  [key: string]: unknown
+}
+export interface ProjectFactsParams {
+  profile?: string | null
+  cwd?: string | null
+}
+/** ``facts`` null outside a workspace (or when detection failed). */
+export interface ProjectFactsResult {
+  facts?: ProjectFacts | null
+}
+/** ``agent/coding_context.py::project_facts_for`` — the system prompt's coding-context detection. */
+export interface ProjectFacts {
+  root: string
+  manifests: string[]
+  packageManagers: string[]
+  verifyCommands: string[]
+  contextFiles: string[]
 }
 /** ``bots/desktop/runtime.py::DesktopStatus`` plus the lease and the profile it speaks for. */
 export interface DisplayStatus {
@@ -3119,116 +2694,6 @@ export interface ProjectsProjectSessionsParams {
 }
 export interface ProjectsProjectSessionsResult {
   project?: ProjectTreeNode | null
-}
-/** ``knownRevision``: the spritesheet revision the caller already holds (send-once bytes). */
-export interface PetInfoParams {
-  profile?: string | null
-  knownRevision?: string | null
-}
-/** ``server._pet_sprite_payload`` behind ``enabled``; every sprite field is absent when the pet display is off, ``spritesheetBase64`` is elided when ``spritesheetUnchanged``. */
-export interface PetInfoResult {
-  enabled: boolean
-  slug?: string | null
-  displayName?: string | null
-  mime?: string | null
-  spritesheetBase64?: string | null
-  spritesheetRevision?: string | null
-  spritesheetUnchanged?: boolean | null
-  frameW?: number | null
-  frameH?: number | null
-  framesPerState?: number | null
-  framesByState?: Record<string, number> | null
-  framesByRow?: Record<string, number> | null
-  loopMs?: number | null
-  scale?: number | null
-  stateRows?: string[] | null
-  [key: string]: unknown
-}
-export interface PetInfoMetaResult {
-  enabled: boolean
-  slug?: string | null
-  displayName?: string | null
-  scale?: number | null
-  spritesheetRevision?: string | null
-}
-/** ``graphics`` opts into the kitty payload when the TTY speaks it; ``cols`` overrides the width. */
-export interface PetCellsParams {
-  profile?: string | null
-  state?: string | null
-  cols?: number | null
-  graphics?: boolean
-  terminal?: 'kitty' | 'unicode'
-}
-/** Unicode: ``frames`` is frame → row → cell ``[tr,tg,tb,ta, br,bg,bb,ba]``; kitty (``graphics`` set): ``frames`` are transmit escapes and ``placeholder`` the text grid. */
-export interface PetCellsResult {
-  enabled: boolean
-  slug?: string | null
-  displayName?: string | null
-  state?: string | null
-  cols?: number | null
-  frameMs?: number | null
-  frames?: number[][][][] | string[] | null
-  scale?: number | null
-  graphics?: string | null
-  imageId?: number | null
-  color?: string | null
-  rows?: number | null
-  placeholder?: string[] | null
-}
-export interface PetGalleryParams {
-  profile?: string | null
-  localOnly?: boolean
-}
-export interface PetGalleryResult {
-  enabled: boolean
-  active?: string
-  pets?: PetGalleryEntry[]
-}
-export interface PetGalleryEntry {
-  slug: string
-  displayName: string
-  installed: boolean
-  spritesheetUrl?: string
-  curated?: boolean | null
-  generated?: boolean
-}
-export interface PetSlugParams {
-  profile?: string | null
-  slug: string
-}
-export interface PetSlugResult {
-  ok: boolean
-  slug: string
-  displayName?: string | null
-}
-export interface PetRenameParams {
-  profile?: string | null
-  slug: string
-  name: string
-}
-export interface PetExportResult {
-  ok: boolean
-  filename: string
-  zipBase64: string
-}
-/** ``url``: spritesheet source for a not-yet-installed pet. */
-export interface PetThumbParams {
-  profile?: string | null
-  slug: string
-  url?: string | null
-}
-export interface PetThumbResult {
-  ok: boolean
-  slug: string
-  dataUri?: string | null
-}
-export interface PetScaleParams {
-  profile?: string | null
-  scale?: unknown
-}
-export interface PetScaleResult {
-  ok: boolean
-  scale: number
 }
 /** ``text`` is normally a string; the relay / hosted paths may hand a structured (parts list) payload, and the busy path renders it. Truncation (rewind / edit / regenerate) needs explicit consent: ``confirm_truncate`` plus one durable target (``truncate_before_row_id`` preferred, ``truncate_before_message_id``, or the legacy ``truncate_before_user_ordinal``). */
 export interface PromptSubmitParams {
@@ -7135,11 +6600,6 @@ export interface ApprovalCancelledPayload {
 export interface SessionControlUpdatePayload {
   control: SessionControlSnapshot
 }
-/** ``methods_session`` billing.step_up on_verification. */
-export interface BillingStepUpVerificationPayload {
-  verification_url: string
-  user_code: string
-}
 /** ``methods_prompt._spawn_side_agent``: ``{task_id, **extra, text}``; btw adds ``question``. */
 export interface SideAgentCompletePayload {
   task_id: string
@@ -7265,33 +6725,7 @@ export interface WakeDetectedPayload {
   profile?: string | null
   start_new_session: boolean
 }
-/** ``change_watcher._pet_changed_payload`` — ``pet.info.meta``-shaped; ``{enabled: false}`` when off. */
-export interface PetChangedPayload {
-  enabled: boolean
-  slug?: string | null
-  displayName?: string | null
-  scale?: number | null
-  spritesheetRevision?: string | null
-  [key: string]: unknown
-}
-/** ``methods_session`` pet.generate: token-only init frame, then one per draft. */
-export interface PetGenerateProgressPayload {
-  token: string
-  count: number
-  index?: number | null
-  dataUri?: string | null
-  [key: string]: unknown
-}
-/** ``methods_session`` pet.hatch ``_on_progress``: ``{event, detail}`` or the parsed row form. */
-export interface PetHatchProgressPayload {
-  event: string
-  detail?: string | null
-  state?: string | null
-  done?: string | null
-  total?: string | null
-  [key: string]: unknown
-}
-/** ``change_watcher._CHANGE_WATCHES`` payload fn — ``{}`` for every watch except pet/groups/sessions/projects. */
+/** ``change_watcher._CHANGE_WATCHES`` payload fn — ``{}`` for every watch except groups/sessions/projects. */
 export type ChangeSignalPayload = Record<string, unknown>
 /** ``change_watcher._sessions_changed_payload``: names affected profile(s), monotonic per-profile ``seq``, and changed/deleted ``session_id``s (or ``full_refresh: true`` when rows cannot be attributed individually). All fields are optional so legacy empty ``{}`` payloads remain valid in both directions. */
 export interface SessionsChangedPayload {
@@ -7338,18 +6772,6 @@ export interface RpcMethods {
   'approval.respond': { params: ApprovalRespondParams; result: ApprovalRespondResult }
   /** Save an expired approval's proposed rule for next time; never runs the expired action. */
   'approval.save_rule': { params: ApprovalSaveRuleParams; result: ApprovalSaveRuleResult }
-  /** Enable/disable auto top-up with its threshold and reload amount (billing:manage). */
-  'billing.auto_reload': { params: BillingAutoReloadParams; result: BillingMutationResult }
-  /** Start a one-off top-up charge (billing:manage, idempotent). */
-  'billing.charge': { params: BillingChargeParams; result: BillingChargeResult }
-  /** Poll one charge by id. */
-  'billing.charge_status': { params: BillingChargeStatusParams; result: BillingChargeStatusResult }
-  /** Window plans: turn 'Keep going on credits' on/off (billing:manage). */
-  'billing.keep_going_on_credits': { params: BillingKeepGoingOnCreditsParams; result: BillingMutationResult }
-  /** Read-only billing view (no scope); the Nous free tier is answered locally without a portal call. */
-  'billing.state': { params: ProfileParams; result: BillingStateResult }
-  /** Run the billing:manage device flow; the URL/code arrive via billing.step_up.verification. */
-  'billing.step_up': { params: BillingStepUpParams; result: BillingStepUpResult }
   /** Read-only: this bot's unsettled message_agent deliveries to local teammates, newest first. */
   'bot_delivery.list': { params: BotDeliveryListParams; result: BotDeliveryListResult }
   /** Forward an identified DM to the target profile's authority and return its delivery receipt. */
@@ -7440,16 +6862,6 @@ export interface RpcMethods {
   'display.thumbnail': { params: ProfileParams; result: DisplayThumbnailResult }
   /** Stage a non-image file into the session workspace and hand back its @file: ref. */
   'file.attach': { params: FileAttachParams; result: FileAttachResult }
-  /** Mark the one-time availability notice as shown on the free-tier identity. */
-  'free_tier.ack_notice': { params: ProfileParams; result: FreeTierAckNoticeResult }
-  /** Report a browser window outcome for the matching pending attempt; mint remains authoritative. */
-  'free_tier.challenge_result': { params: FreeTierChallengeResultParams; result: FreeTierChallengeResult }
-  /** Claim the due sign-in offer; true for exactly one caller each time an offer comes due. */
-  'free_tier.claim_nudge': { params: FreeTierClaimNudgeParams; result: FreeTierClaimNudgeResult }
-  /** Explicit retry of the free-tier identity mint when the boot bootstrap could not create it. */
-  'free_tier.provision': { params: ProfileParams; result: FreeTierProvisionResult }
-  /** Pure read of the focused profile's free-tier identity state (no network, no side effects). */
-  'free_tier.status': { params: ProfileParams; result: FreeTierStatusResult }
   /** What THIS build enforces (a client withholds a feature unless advertised). */
   'gateway.capabilities': { params: PingParams; result: GatewayCapabilitiesResult }
   /** Resolve one exact pending approval raised by a local or peer room member. */
@@ -7590,36 +7002,6 @@ export interface RpcMethods {
   'paste.collapse': { params: PasteCollapseParams; result: PasteCollapseResult }
   /** Render a PDF's pages to PNG and queue them as images for the next turn. */
   'pdf.attach': { params: PdfAttachParams; result: PdfAttachResult }
-  /** Stop an in-flight pet generate/hatch by token (idempotent). */
-  'pet.cancel': { params: PetCancelParams; result: PetCancelResult }
-  /** Half-block cell frames (or a kitty placement) for one pet state. */
-  'pet.cells': { params: PetCellsParams; result: PetCellsResult }
-  /** Turn the pet display off from the desktop picker. */
-  'pet.disable': { params: ProfileParams; result: OkResult }
-  /** Export an installed pet as a re-importable .zip. */
-  'pet.export': { params: PetSlugParams; result: PetExportResult }
-  /** Petdex gallery + local install state (installed-only offline); localOnly skips the remote manifest. */
-  'pet.gallery': { params: PetGalleryParams; result: PetGalleryResult }
-  /** Candidate base looks for a new pet (draft step); drafts also stream via pet.generate.progress. */
-  'pet.generate': { params: PetGenerateParams; result: PetGenerateResult }
-  /** Whether pet generation is possible (a reference-capable image backend) and which providers. */
-  'pet.generate.status': { params: ProfileParams; result: PetGenerateStatusResult }
-  /** Turn a base draft into a full spritesheet pet; progress streams via pet.hatch.progress. */
-  'pet.hatch': { params: PetHatchParams; result: PetHatchResult }
-  /** Active pet for sprite renderers: spritesheet (base64) + frame geometry + state-row taxonomy. */
-  'pet.info': { params: PetInfoParams; result: PetInfoResult }
-  /** Cheap active-pet metadata used to avoid full payload refreshes. */
-  'pet.info.meta': { params: ProfileParams; result: PetInfoMetaResult }
-  /** Uninstall a pet (delete its directory); if it was active, turn the display off. */
-  'pet.remove': { params: PetSlugParams; result: PetSlugResult }
-  /** Rename a pet's display name + realign its slug/dir; follows the active slug in config. */
-  'pet.rename': { params: PetRenameParams; result: PetSlugResult }
-  /** Persist display.pet.scale (clamped to engine bounds) from the desktop slider. */
-  'pet.scale': { params: PetScaleParams; result: PetScaleResult }
-  /** Adopt a pet: install (if needed) + activate; writes display.pet.* to config. */
-  'pet.select': { params: PetSlugParams; result: PetSlugResult }
-  /** Idle-frame PNG data URI for the picker (desktop CSP breaks CDN <img>). */
-  'pet.thumb': { params: PetThumbParams; result: PetThumbResult }
   /** Cheapest liveness probe; answered on the WS reader thread even while every agent is mid-turn. */
   ping: { params: PingParams; result: PingResult }
   /** One curated plugin-catalog entry by name, from the backend's live catalog (cached, with the in-tree fallback and kill list); backs hermes://plugin/install?catalog= deep links. */
@@ -7822,16 +7204,6 @@ export interface RpcMethods {
   'subagent.steer': { params: SubagentSteerParams; result: SubagentSteerResult }
   /** Last 16KB of an owned child's live transcript. */
   'subagent.tail': { params: SubagentIdParams; result: SubagentTailResult }
-  /** Schedule a downgrade / same-price change or a period-end cancellation. */
-  'subscription.change': { params: SubscriptionChangeParams; result: BillingPendingChangeResult }
-  /** Chargeless quote of what a plan change would do (billing:manage). */
-  'subscription.preview': { params: SubscriptionPreviewParams; result: SubscriptionPreviewResult }
-  /** Clear a scheduled downgrade / cancellation (re-enables recurring spend). */
-  'subscription.resume': { params: ProfileParams; result: BillingPendingChangeResult }
-  /** Current plan, tier catalog and usage for the picker; fail-open when logged out. */
-  'subscription.state': { params: ProfileParams; result: SubscriptionStateResult }
-  /** Prorate, charge and flip the plan (billing:manage, idempotent). */
-  'subscription.upgrade': { params: SubscriptionUpgradeParams; result: SubscriptionUpgradeResult }
   /** Host battery for the status bar; always resolves, ``available: false`` when unreadable. */
   'system.battery': { params: SystemBatteryParams; result: SystemBatteryResult }
   /** Record the client's column width for server-side rendering. */
@@ -7844,8 +7216,6 @@ export interface RpcMethods {
   'tools.show': { params: _SessionScoped; result: ToolsShowResult }
   /** Toolset summaries (no tool names) for the desktop Toolsets tab. */
   'toolsets.list': { params: _SessionScoped; result: ToolsetsListResult }
-  /** Two-bar dollar usage view shared by /usage, /topup and /subscription; fail-open to unavailable. */
-  'usage.bars': { params: ProfileParams; result: UsageModel }
   /** Add a login / payment / address item to the local vault. */
   'vault.add': { params: VaultAddParams; result: VaultAddResult }
   /** Metadata-only listing across the local vault and every unlocked password manager. */
@@ -7892,12 +7262,6 @@ export const RPC_METHODS = [
   'approval.received',
   'approval.respond',
   'approval.save_rule',
-  'billing.auto_reload',
-  'billing.charge',
-  'billing.charge_status',
-  'billing.keep_going_on_credits',
-  'billing.state',
-  'billing.step_up',
   'bot_delivery.list',
   'bot_relay.deliver',
   'bot_relay.outbox.drain',
@@ -7943,11 +7307,6 @@ export const RPC_METHODS = [
   'display.switchSandboxImage',
   'display.thumbnail',
   'file.attach',
-  'free_tier.ack_notice',
-  'free_tier.challenge_result',
-  'free_tier.claim_nudge',
-  'free_tier.provision',
-  'free_tier.status',
   'gateway.capabilities',
   'groups.approve',
   'groups.attachment.download',
@@ -8018,21 +7377,6 @@ export const RPC_METHODS = [
   'onboarding.state',
   'paste.collapse',
   'pdf.attach',
-  'pet.cancel',
-  'pet.cells',
-  'pet.disable',
-  'pet.export',
-  'pet.gallery',
-  'pet.generate',
-  'pet.generate.status',
-  'pet.hatch',
-  'pet.info',
-  'pet.info.meta',
-  'pet.remove',
-  'pet.rename',
-  'pet.scale',
-  'pet.select',
-  'pet.thumb',
   'ping',
   'plugins.catalog.lookup',
   'plugins.list',
@@ -8134,18 +7478,12 @@ export const RPC_METHODS = [
   'subagent.roster',
   'subagent.steer',
   'subagent.tail',
-  'subscription.change',
-  'subscription.preview',
-  'subscription.resume',
-  'subscription.state',
-  'subscription.upgrade',
   'system.battery',
   'terminal.resize',
   'tools.configure',
   'tools.list',
   'tools.show',
   'toolsets.list',
-  'usage.bars',
   'vault.add',
   'vault.list',
   'vault.lock',
@@ -8451,8 +7789,6 @@ export interface BackendGatewayEventMap {
   'approval.cancelled': ApprovalCancelledPayload
   /** A /background side agent finished. */
   'background.complete': SideAgentCompletePayload
-  /** Device-flow URL + code for the billing scope step-up; the client opens the browser. */
-  'billing.step_up.verification': BillingStepUpVerificationPayload
   /** A bot-relay outbox envelope is queued; drain it. */
   'bot_relay.outbox.pending': ChangeSignalPayload
   /** Browser (CDP) connect / install progress line. */
@@ -8475,8 +7811,6 @@ export interface BackendGatewayEventMap {
   'display.status': DisplayStatusPayload
   /** A session-level failure outside a turn (agent init, model switch, compression, resume). */
   error: ErrorPayload
-  /** The account service wants a browser challenge cleared before the free-tier token exchange (broadcast); the desktop loads ``url`` in a hidden window. */
-  'free_tier.challenge': FreeTierChallengePayload
   /** First frame of a connection: the resolved skin, the change-event capability and the replay epoch. */
   'gateway.ready': GatewayReadyPayload
   /** A Group Chat log, task or live status moved; an open room re-reads its log delta and groups.state. */
@@ -8513,12 +7847,6 @@ export interface BackendGatewayEventMap {
   'pairing.changed': ChangeSignalPayload
   /** Focus / reveal a named desktop pane. */
   'pane.reveal': PaneRevealPayload
-  /** The active pet / its spritesheet changed (watcher). */
-  'pet.changed': PetChangedPayload
-  /** Pet base-draft generation progress. */
-  'pet.generate.progress': PetGenerateProgressPayload
-  /** Pet hatch (row drawing) progress. */
-  'pet.hatch.progress': PetHatchProgressPayload
   /** gateway_state.json moved; refetch platform status. */
   'platforms.changed': ChangeSignalPayload
   /** A plugin posted a card into the session (a note, no model turn). */
@@ -8563,7 +7891,7 @@ export interface BackendGatewayEventMap {
   'session.usage': SessionUsagePayload
   /** state.db moved; names affected profile(s) and changed chat ids (empty {} = legacy full refresh). */
   'sessions.changed': SessionsChangedPayload
-  /** The free-tier bootstrap finished (broadcast); the desktop's setup gate reads the record. */
+  /** The setup bootstrap finished (broadcast); the desktop's setup gate reads the record. */
   'setup.ready': SetupReadyPayload
   /** A skill root moved (installed/removed elsewhere); refetch commands.catalog from the gateway. */
   'skills.changed': ChangeSignalPayload
@@ -8620,7 +7948,6 @@ export const GATEWAY_EVENT_TYPES = [
   'agent.terminal.output',
   'approval.cancelled',
   'background.complete',
-  'billing.step_up.verification',
   'bot_relay.outbox.pending',
   'browser.progress',
   'btw.complete',
@@ -8632,7 +7959,6 @@ export const GATEWAY_EVENT_TYPES = [
   'display.lease',
   'display.status',
   'error',
-  'free_tier.challenge',
   'gateway.ready',
   'groups.changed',
   'message.complete',
@@ -8651,9 +7977,6 @@ export const GATEWAY_EVENT_TYPES = [
   'onboarding.ended',
   'pairing.changed',
   'pane.reveal',
-  'pet.changed',
-  'pet.generate.progress',
-  'pet.hatch.progress',
   'platforms.changed',
   'plugin.card',
   'preview.close',

@@ -2,7 +2,6 @@ import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
-import { HandoffResult } from '@/components/free-tier/sign-in-dialog'
 import { ModelPickerDialog } from '@/components/model-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,7 +23,6 @@ import {
   copyExternalCommand,
   type OnboardingContext,
   type OnboardingFlow,
-  type OnboardingSignedIn,
   recheckExternalSignin,
   reopenCliSignInPage,
   retryFailedSignIn,
@@ -441,8 +439,6 @@ function ConfirmingModelPanel({
         </div>
       </div>
 
-      {flow.signedIn ? <SignedInLines leaving={leaving} signedIn={flow.signedIn} /> : null}
-
       <div className="flex items-center justify-between gap-3 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-tertiary)/40 px-4 py-3">
         <div className="grid min-w-0 gap-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -538,27 +534,6 @@ function ConfirmingModelPanel({
         profile={ctx.profile}
         request={ctx.requestGateway}
       />
-    </div>
-  )
-}
-
-/** Which account the sign-in landed on and what moved: the free-tier result's own lines. */
-function SignedInLines({ leaving, signedIn: { email, handoff } }: { leaving: boolean; signedIn: OnboardingSignedIn }) {
-  const { t } = useI18n()
-
-  return (
-    <div
-      className={cn(
-        'grid gap-1.5 transition duration-200 ease-out',
-        leaving ? 'opacity-0' : 'opacity-100'
-      )}
-    >
-      {email ? (
-        <p className="text-sm text-muted-foreground">
-          {t.freeTier.signedInAsLabel} <span className="font-medium text-foreground">{email}</span>
-        </p>
-      ) : null}
-      {handoff ? <HandoffResult handoff={handoff} /> : null}
     </div>
   )
 }

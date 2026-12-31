@@ -91,7 +91,6 @@ function SharedMetricsConsentDialogForOwner({ connectionId, enabled, profile }: 
   const onboardingSettled =
     (onboarding.configured === true || onboarding.firstRunSkipped) &&
     !onboarding.manual &&
-    !onboarding.freeTierReady &&
     surfaceClear &&
     !tourActive
 

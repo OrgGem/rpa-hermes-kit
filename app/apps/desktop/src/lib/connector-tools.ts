@@ -42,15 +42,6 @@ export interface ConnectorRow {
   statusReason?: string
 }
 
-/** The vendor's public logo for a toolkit, keyed by its slug (the gateway slug is the vendor slug; checked
- *  for every lead-order pick). Served as an SVG with no CORS header, so it is only ever an `<img src>`.
- *  An app the logo host files under another slug (ChatGPT is `openai`; `chatgpt` answers its placeholder)
- *  maps through `ICON_SLUGS`. */
-const ICON_SLUGS: Readonly<Record<string, string>> = { chatgpt: 'openai' }
-
-export const connectorIconUrl = (slug: string): string =>
-  `https://logos.composio.dev/api/${Object.hasOwn(ICON_SLUGS, slug) ? ICON_SLUGS[slug] : slug}`
-
 export function connectorText(value: ToolCallMessagePart['result']): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
@@ -103,7 +94,6 @@ export function connectorTitle(slug: string): string {
 
 /** The identity every connector row and summary renders from. */
 export const connectorSubject = (slug: string) => ({
-  iconUrl: connectorIconUrl(slug),
   name: slug,
   title: connectorTitle(slug)
 })

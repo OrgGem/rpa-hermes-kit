@@ -19,13 +19,7 @@ export interface SlashRunCtx extends SlashHandlerContext {
 
 export interface SlashCommand {
   aliases?: string[]
-  /** The bare command is the owner's: the handler forwards it to slash.exec (`/pet` toggles the pet
-   *  there; only `/pet list` is Ink's own), so it is offered only where the owner runs it. */
-  forwardsBare?: boolean
   help?: string
-  /** With `forwardsBare`: the first arguments Ink runs itself (`/pet list`), the only ones completion
-   *  offers where the owner refuses the command (every other `/pet` form, `hatch` included). */
-  localArgs?: readonly string[]
   name: string
   run: (arg: string, ctx: SlashRunCtx, cmd: string) => void
   usage?: string

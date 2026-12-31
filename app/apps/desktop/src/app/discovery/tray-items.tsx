@@ -3,7 +3,6 @@ import { computed } from 'nanostores'
 import { type ComponentType, createContext, use, useId } from 'react'
 import { useNavigate } from 'react-router'
 
-import { FreeTierNoticePill } from '@/components/free-tier/notice-pill'
 import { Button } from '@/components/ui/button'
 import { PixelIcon } from '@/components/ui/pixel-icon'
 import { HOVERABLE_TIP_DELAY_MS, Tip } from '@/components/ui/tooltip'
@@ -22,13 +21,6 @@ import {
   sanitizeEditorialNoticeUrl
 } from '@/store/editorial-notices'
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
-import {
-  $trayFreeTierNotice,
-  dismissFreeTierNotice,
-  type FreeTierNoticeTone,
-  sanitizePortalNoticeUrl
-} from '@/store/free-tier-notices'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $newVersionReady } from '@/store/new-version'
 import { createNotificationTray, type TrayItemSource } from '@/store/notification-tray'
 import { $renameSplashReopenable, reopenRenameSplash } from '@/store/rename-splash'
@@ -94,7 +86,6 @@ export interface TrayCardData {
   /** An external publication or author credit, kept apart from the sent date. */
   sourceLabel?: string
   publishedAt?: string
-  badge?: { label: string; tone: FreeTierNoticeTone }
   cta?: { label: string; run: () => void; emphasis?: TrayCtaEmphasis; external?: boolean }
   /** Optional second action beside the primary CTA (e.g. Hermes Cloud transfer on mobile promo). */
   secondaryCta?: { label: string; run: () => void; emphasis?: TrayCtaEmphasis; external?: boolean }
@@ -125,11 +116,9 @@ function ctaEmphasis(data: TrayCardData, unseen: boolean): TrayCtaEmphasis {
 }
 
 function TrayCardHeading({
-  badge,
   headline,
   unseen
 }: {
-  badge: TrayCardData['badge']
   headline: string
   unseen: boolean
 }) {
@@ -141,7 +130,6 @@ function TrayCardHeading({
         {headline}
         {unseen && <span className="sr-only">{copy.tray.unread}</span>}
       </h3>
-      {badge && <FreeTierNoticePill tone={badge.tone ?? 'neutral'}>{badge.label}</FreeTierNoticePill>}
     </div>
   )
 }
@@ -219,14 +207,13 @@ export function TrayCard({ data, onRead, unseen }: { data: TrayCardData; onRead?
       className="discovery-tray-card"
       data-category={data.category}
       data-slot="tray-card"
-      data-tone={data.badge?.tone}
       data-unread={unseen || undefined}
     >
       <span aria-hidden className="discovery-tray-card-tile" data-slot="tray-card-tile">
         <PixelIcon name={editorialNoticeGlyph(data.category)} />
       </span>
       <div className="discovery-tray-card-content">
-        <TrayCardHeading badge={data.badge} headline={data.headline} unseen={unseen} />
+        <TrayCardHeading headline={data.headline} unseen={unseen} />
         <TrayCardLines sourceLabel={data.sourceLabel} summary={data.summary} />
         <TrayCardFoot
           cta={data.cta}
@@ -526,64 +513,6 @@ function UsageStatsCard({ close, dismiss, unseen }: TrayCardProps) {
   )
 }
 
-/** An optional free-tier notice the backend attached to its status read (Figma 666:1406 §4.1,
- *  4.2d, 4.4): a Cloud Agent card whose recovery action stays loud for as long as the condition is
- *  live. The row is news while the notice is active; its × records the notice as dismissed
- *  everywhere, and a `dismissible: false` notice has no × at all (HADESK-1076, #167739). */
-const $freeTierNoticeItem = computed($trayFreeTierNotice, notice => (notice ? { news: notice.id } : null))
-
-function FreePlanNoticeCard({ close, dismiss, unseen }: TrayCardProps) {
-  const notice = useStore($trayFreeTierNotice)
-  const copy = useDiscoveryCopy()
-  const { t } = useI18n()
-
-  if (!notice) {
-    return null
-  }
-
-  const tone = notice.tone ?? 'neutral'
-  const ctaUrl = sanitizePortalNoticeUrl(notice.ctaUrl)
-  const pinned = notice.dismissible === false
-
-  return (
-    <TrayCard
-      data={{
-        badge: notice.badge ? { label: notice.badge, tone } : undefined,
-        category: 'cloud',
-        cta: {
-          external: Boolean(ctaUrl),
-          label: notice.ctaLabel ?? t.common.continue,
-          run: () => {
-            close()
-
-            if (ctaUrl) {
-              openExternalLink(ctaUrl)
-
-              return
-            }
-
-            openFreeTierSignIn()
-          }
-        },
-        dismiss: pinned
-          ? undefined
-          : {
-              label: copy.tray.dismissNotification,
-              run: () => {
-                dismissFreeTierNotice(notice)
-                dismiss()
-              }
-            },
-        dismissible: !pinned,
-        headline: notice.title,
-        strongWhenRead: pinned,
-        summary: notice.body
-      }}
-      unseen={unseen}
-    />
-  )
-}
-
 /** The newest routine run with a result to show (routine-model.ts): silent ticks never reach it. */
 const $routineResult = computed($cronJobs, jobs => latestRoutineResult(jobs))
 
@@ -688,7 +617,6 @@ export const TRAY_ITEMS: readonly TrayItemDefinition[] = [
   { Card: AppUpdateCard, $state: $pendingUpdate, id: 'app-update', section: 'app-updates' },
   { Card: BackendUpdateWaitCard, $state: $backendUpdateWaitItem, id: 'backend-update-wait', section: 'app-updates' },
   { Card: UsageStatsCard, $state: $usageStatsItem, id: 'usage-stats', section: 'from-hermes' },
-  { Card: FreePlanNoticeCard, $state: $freeTierNoticeItem, id: 'free-tier-notice', section: 'from-hermes' },
   {
     Card: NewVersionCard,
     $state: computed($newVersionReady, ready => (ready ? { news: 'ready' } : null)),

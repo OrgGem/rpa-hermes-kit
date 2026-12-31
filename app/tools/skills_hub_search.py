@@ -23,7 +23,7 @@ from tools.skills_hub_github import GitHubAuth, GitHubSource, _filter_results_by
 from tools.skills_hub_models import SkillMeta, SkillSource, TRUST_RANK, _dedupe_by_trust, hub
 from tools.skills_hub_official import HermesIndexSource, OptionalSkillSource
 from tools.skills_hub_skillssh import SkillsShSource
-from tools.skills_hub_sources import BrowseShSource, LobeHubSource, UrlSource, WellKnownSkillSource
+from tools.skills_hub_sources import LobeHubSource, UrlSource, WellKnownSkillSource
 from utils import atomic_json_write, atomic_write_bytes, read_json_or_empty
 
 # Log-record parity with the origin module.
@@ -181,6 +181,7 @@ _UNSEARCHED_REGISTRIES = {
     ClawHubSource.SOURCE_ID: ("ClawHub", "clawhub/<slug>"),
     "github": ("GitHub", "<owner>/<repo>/<skill>"),
     LobeHubSource.SOURCE_ID: ("LobeHub", "lobehub/<slug>"),
+    "browse-sh": ("browse.sh", "browse-sh/<slug>"),
 }
 # External API sources the centralized index already covers (coverage only, not
 # policy: see _UNSEARCHED_REGISTRIES); skipped when the
@@ -267,7 +268,8 @@ def _registry_prefixes() -> tuple[tuple[str, str], ...]:
     it was meant for. Bare owner/repo/path stays unresolved, ``github/<repo>/<skill>`` included:
     ``github`` is a GitHub account there."""
     return (
-        *((f"{cls.SOURCE_ID}/", cls.SOURCE_ID) for cls in (OptionalSkillSource, ClawHubSource, LobeHubSource, BrowseShSource)),
+        *((f"{cls.SOURCE_ID}/", cls.SOURCE_ID) for cls in (OptionalSkillSource, ClawHubSource, LobeHubSource)),
+        ("browse-sh/", "browse-sh"),
         *((prefix, SkillsShSource.SOURCE_ID) for prefix in SkillsShSource._ID_PREFIX_ALIASES),
         (f"{WellKnownSkillSource.SOURCE_ID}:", WellKnownSkillSource.SOURCE_ID),
         ("http://", UrlSource.SOURCE_ID), ("https://", UrlSource.SOURCE_ID),
@@ -306,12 +308,11 @@ def lookup_sources(sources: list[SkillSource], identifier: str) -> list[SkillSou
 
 
 def create_source_router(auth: Optional[GitHubAuth] = None) -> list[SkillSource]:
-    """All configured source adapters, in priority order. The GitHub-backed ones (official, the index,
-    skills.sh, GitHub taps, LobeHub) are left out: this kit runs where GitHub cannot be reached."""
+    """Adapters for skills at a web address. Search belongs to the skill registry
+    (``hermes_cli/skill_catalog``): this kit runs where the public registries cannot be reached."""
     return [
         WellKnownSkillSource(),
         UrlSource(),                      # direct HTTP(S) URL to a SKILL.md
-        BrowseShSource(),                 # browse.sh site-specific browser skills
     ]
 
 

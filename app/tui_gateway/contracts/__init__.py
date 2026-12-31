@@ -2,11 +2,11 @@
 module is listed here so the generator and the runtime see the same catalog."""
 
 from . import (
-    billing_delegation_pets,
     common,
     config_free_tier_control,
     connectors,
     connectors_operation,
+    delegation,
     display,
     events,
     groups_bot_relay,
@@ -14,7 +14,7 @@ from . import (
     liveness,
     machine,
     profiles_vault_complete_foreign_subagents,
-    projects_pets,
+    projects,
     prompt_voice,
     provider_auth,
     server_requests,

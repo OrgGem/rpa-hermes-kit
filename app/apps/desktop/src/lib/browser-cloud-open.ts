@@ -7,9 +7,10 @@ import {
   CloudSignInRequiredError,
   isMachineAsleep
 } from '@/lib/browser-transport'
-import { cloudSignInAnswered } from '@/lib/cloud-signin'
+import { clearCloudSignInRefused, cloudSignInNoticeId } from '@/lib/cloud-signin-refusal'
 import { wakingWhile } from '@/lib/cloud-waking'
 import { CLOUD_WAKE_TIMEOUT_MS } from '@/lib/with-timeout'
+import { dismissNotification } from '@/store/notifications'
 
 /**
  * A user's open of a Hermes Cloud machine from the Webapp, before its socket is dialed: one relayed
@@ -78,7 +79,8 @@ async function reachOnce(relays: BrowserSavedConnections, connectionId: string, 
       label,
       browserApi(relays.bootstrapFor(connectionId), { path: '/api/status', timeoutMs: CLOUD_WAKE_TIMEOUT_MS })
     )
-    cloudSignInAnswered(connectionId)
+    clearCloudSignInRefused(connectionId)
+    dismissNotification(cloudSignInNoticeId(connectionId))
   } catch (error) {
     if (stopsTheOpen(error)) {
       throw error

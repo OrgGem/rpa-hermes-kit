@@ -215,8 +215,6 @@ async def http_lifespan(app: FastAPI):
     """The gateway already owns schema, rooms, scheduler and model services."""
     from contextlib import AsyncExitStack
 
-    from hermes_cli.cloud_agents import machines
-    from hermes_cli.pool_claim import is_pool_unclaimed
     from hermes_cli.web_server import _dashboard_selftest_loop
     from hermes_cli.web_server_chat import PTY_REGISTRY
     from hermes_cli.web_server_surface import policy
@@ -230,9 +228,6 @@ async def http_lifespan(app: FastAPI):
         asyncio.create_task(run_reaper(PTY_REGISTRY), name="gateway-api-pty-reaper"),
         asyncio.create_task(_dashboard_selftest_loop(), name="gateway-api-selftest"),
     ]
-    # A warm slot mounts this listener before sign-in. apply_claim must start owner services too.
-    if not is_pool_unclaimed():
-        machines.start_discovery("cloud-list-at-boot")
     try:
         async with AsyncExitStack() as surface:
             await surface.enter_async_context(_host_terminals(app))

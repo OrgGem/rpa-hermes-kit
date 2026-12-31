@@ -1,6 +1,6 @@
 import type { ConnectorLogoSubject } from '@/components/ui/connector-logo'
 import { currentRuntimeLocale, translateNow } from '@/i18n'
-import { connectorIconUrl, connectorTitle, connectorToolName, toolLabels } from '@/lib/connector-tools'
+import { connectorTitle, connectorToolName, toolLabels } from '@/lib/connector-tools'
 import { type McpServerLogoInfo, mcpServerLogoKey } from '@/store/mcp-server-logos'
 
 /** Parse an MCP tool name (`mcp__<server>__<tool>`), mirroring `connectorToolName`. */
@@ -440,7 +440,6 @@ export function toolServiceSubject(
 
   if (connector) {
     return {
-      iconUrl: connectorIconUrl(connector.connector),
       name: connector.connector,
       title: connectorTitle(connector.connector)
     }

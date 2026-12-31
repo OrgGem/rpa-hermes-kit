@@ -608,8 +608,8 @@ def _gated_note(host: str) -> str | None:
     if not should_require_auth(host):
         return None
     return (f"webapp.host {host} reaches beyond this machine, so the gateway serves the Webapp only behind "
-            "sign-in, and keeps it off without a sign-in provider. Register Nous Portal sign-in with "
-            "hermes webapp register, set a password with hermes webapp password, or keep 127.0.0.1 "
+            "sign-in, and keeps it off without a sign-in provider. "
+            "Set a password with hermes webapp password, or keep 127.0.0.1 "
             "and use an SSH tunnel.")
 
 

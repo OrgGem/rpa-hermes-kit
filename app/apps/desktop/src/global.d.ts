@@ -25,12 +25,6 @@ import type { DesktopSyncReceipt } from './lib/sync-receipt'
 import type { UiPreferencesBridge } from './lib/ui-preferences/sync'
 import type { WakeIndicatorState } from './lib/wake-indicator'
 import type {
-  PetOverlayBounds,
-  PetOverlayControl,
-  PetOverlayOpenRequest,
-  PetOverlayStatePayload
-} from './store/pet-overlay'
-import type {
   QuickEntryStatePush,
   QuickEntryStatus,
   QuickEntrySubmitPayload,
@@ -170,20 +164,6 @@ declare global {
       }
       chatOnboarding?: {
         size: (mode: WindowSizeMode) => void
-      }
-      // The pop-out pet overlay: a transparent always-on-top window hosting only
-      // the mascot. The main renderer drives it (open/close/drag + state push);
-      // the overlay sends control messages back (pop-in, composer submit).
-      petOverlay?: {
-        open: (request: PetOverlayOpenRequest) => Promise<{ ok: boolean; bounds?: PetOverlayBounds }>
-        close: () => Promise<{ ok: boolean }>
-        setBounds: (bounds: PetOverlayBounds) => void
-        setIgnoreMouse: (ignore: boolean) => void
-        setFocusable: (focusable: boolean) => void
-        pushState: (payload: PetOverlayStatePayload) => void
-        control: (payload: PetOverlayControl) => void
-        onState: (callback: (payload: PetOverlayStatePayload) => void) => () => void
-        onControl: (callback: (payload: PetOverlayControl) => void) => () => void
       }
       // HUD mode: the chrome-free floating chat. A FULL app renderer with its
       // own gateway (like an instance window), sized and skinned as a floating
@@ -978,14 +958,6 @@ declare global {
         run: (mode: DesktopUninstallMode) => Promise<DesktopUninstallResult>
         openAppsSettings: () => Promise<void>
       }
-      themes: {
-        // Download a VS Code Marketplace extension and return the raw color
-        // theme files it contributes. The renderer converts + persists them.
-        fetchMarketplace: (id: string) => Promise<DesktopMarketplaceThemeResult>
-        // Search the Marketplace for color-theme extensions. An empty query
-        // returns the most-installed themes.
-        searchMarketplace: (query: string) => Promise<DesktopMarketplaceSearchItem[]>
-      }
       // Find-in-page: delegates to Electron's webContents.findInPage on the
       // IPC sender's window so Cmd+F from a secondary session window
       // searches that window (not the primary). `onFoundInPage` returns the
@@ -1012,28 +984,6 @@ export interface HermesPluginFolderGrant {
 export type HermesPluginFilesResult<T extends object = Record<string, unknown>> =
   | ({ ok: true } & T)
   | { ok: false; error: string; message: string }
-
-export interface DesktopMarketplaceSearchItem {
-  extensionId: string
-  displayName: string
-  publisher: string
-  description: string
-  installs: number
-}
-
-export interface DesktopMarketplaceThemeFile {
-  label: string
-  /** VS Code's `uiTheme` for this entry (vs-dark / vs / hc-black). */
-  uiTheme?: string
-  /** Raw theme JSON (JSONC) text, parsed + converted by the renderer. */
-  contents: string
-}
-
-export interface DesktopMarketplaceThemeResult {
-  extensionId: string
-  displayName: string
-  themes: DesktopMarketplaceThemeFile[]
-}
 
 export type HermesTerminalState = 'open' | 'reconnecting' | 'disconnected'
 

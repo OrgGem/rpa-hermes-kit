@@ -17,12 +17,10 @@ import {
   noteGatewayReady,
   notifyCronChanged,
   notifyPairingChanged,
-  notifyPetChanged,
   notifyPlatformsChanged,
   notifyProjectsChanged,
   notifySessionsChanged,
   notifySetupReady,
-  type PetChangeMeta,
   setChangeEventsAvailable
 } from '@/store/live-sync'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
@@ -200,7 +198,6 @@ const CHANGE_NOTICES: Partial<Record<GatewayEventName, (ctx: GatewayEventContext
     void queryClient.cancelQueries(filters).then(() => queryClient.invalidateQueries(filters))
   },
   'pairing.changed': () => notifyPairingChanged(),
-  'pet.changed': ({ payload }) => notifyPetChanged(payload as PetChangeMeta | undefined),
   'platforms.changed': () => notifyPlatformsChanged()
 }
 

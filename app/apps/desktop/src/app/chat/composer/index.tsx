@@ -133,7 +133,7 @@ import {
 import { useComposerScope, useComposerSurfaceId } from './scope'
 import { SendTargetHint } from './send-target-hint'
 import { ComposerStatusStack } from './status-stack'
-import { SessionStatusDrawer, StatusDrawerToggle } from './status-stack/drawer'
+import { StatusDrawerContent, StatusDrawerToggle } from './status-stack/drawer'
 import { useStatusBinding } from './status-stack/durable-status'
 import { extractClipboardImageBlobs, openDirectiveScope } from './text-utils'
 import { composerTextEntryProps, touchTapFocusHandlers } from './touch-text-entry'
@@ -1713,7 +1713,7 @@ export const ChatBar = memo(function ChatBar({
               queue). An in-flow dock child: the dock is bottom-anchored, so it
               grows upward over the thread and the dock's own measurement covers
               it. Collapses to nothing when every status is empty. */}
-          <SessionStatusDrawer collapsed={statusDrawerCollapsed} id={statusDrawerId} sessionId={statusSessionId}>
+          <StatusDrawerContent collapsed={statusDrawerCollapsed} id={statusDrawerId}>
             <ComposerStatusStack
               onSubmit={onSubmit}
               queue={renderComposerQueueSlot({
@@ -1734,7 +1734,7 @@ export const ChatBar = memo(function ChatBar({
               })}
               sessionId={statusSessionId}
             />
-          </SessionStatusDrawer>
+          </StatusDrawerContent>
           <ComposerReplyBar sessionKey={replySessionKey} />
           <PortalProjectTab
             busy={busy}

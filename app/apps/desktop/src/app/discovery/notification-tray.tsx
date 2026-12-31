@@ -11,11 +11,6 @@ import { HOVERABLE_TIP_DELAY_MS, Tip } from '@/components/ui/tooltip'
 import { X } from '@/lib/icons'
 import { $editorialListed, $editorialUnseen, markAllEditorialSeen } from '@/store/editorial-notices'
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
-import {
-  $pendingTrayNoticeExperiment,
-  clearFailedFreeTierNoticeExperiments,
-  evaluateFreeTierNoticeExperiments
-} from '@/store/free-tier-notices'
 import { $globalNavEffectiveWidth, globalNavProgress } from '@/store/global-nav'
 import { $renameSplashReopenable, reopenRenameSplash } from '@/store/rename-splash'
 
@@ -56,12 +51,6 @@ export function NotificationBell() {
   const [openTip, setOpenTip] = useState<null | string>(null)
   const collisionPadding = useRailMenuCollisionPadding()
   useEffect(() => setOpen(false), [pathname, search])
-  const pendingTrayExperiment = useStore($pendingTrayNoticeExperiment)
-  useEffect(() => {
-    if (open && pendingTrayExperiment) {
-      void evaluateFreeTierNoticeExperiments('tray')
-    }
-  }, [open, pendingTrayExperiment])
   // Escape closes whichever tip is open (the header's or a card's) before the tray. Radix
   // dismisses only the highest layer, but its listener sits on the document capture phase; this
   // one runs on window first, so a tip-open Escape never reaches the popover underneath.
@@ -101,7 +90,6 @@ export function NotificationBell() {
 
   const onOpenChange = (next: boolean) => {
     if (next) {
-      clearFailedFreeTierNoticeExperiments()
       // Every opening starts with a clean slate, so the same count reached again is announced
       // again by the live region instead of reading as unchanged text.
       setAnnouncement('')

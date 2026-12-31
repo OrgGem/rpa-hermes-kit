@@ -20,11 +20,10 @@ import { useSettingsGatewayRequest } from '../settings/settings-owner-request'
 
 import { joinLocalServers } from './connectors/data/join'
 import { useProviderApps } from './connectors/data/provider-apps'
-import { useConnectorsListQuery, usePluginServers } from './connectors/data/queries'
-import { isConnectorReason } from './connectors/data/rpc'
+import { usePluginServers } from './connectors/data/queries'
 import { deriveCards } from './connectors/derive'
 import { isConnectedCard } from './connectors/redesign/taxonomy'
-import type { HostedConnectorInput, LocalServerInput } from './connectors/types'
+import type { LocalServerInput } from './connectors/types'
 
 // Tab and sub-nav counts for the two capabilities whose lists are not one query (Skills and Tools
 // count their own list queries). Each reads the same cache or store its page reads, so a count never
@@ -41,36 +40,22 @@ export interface CapabilityCount {
  *  `isConnectedCard` predicate as the Connections page so badge and list never drift. `providerApps`:
  *  the page also lists model provider apps (ChatGPT), so a signed-in one counts. */
 export function useConnectorsCount(scope: ProfileScope, enabled = true, providerApps = false): CapabilityCount {
-  const list = useConnectorsListQuery(scope, enabled)
   const providers = useProviderApps(scope, enabled && providerApps)
   const config = useHermesConfigRecord(scope ?? undefined, enabled)
   const pluginServers = usePluginServers(scope, enabled)
 
   const retry = () => {
-    void list.refetch()
     void config.refetch()
     providers.refetch()
   }
 
-  // Signed out is an answer, not a failed read: the count is then the local connections alone.
-  const signedOut = list.isError && isConnectorReason(list.error, 'NEEDS_NOUS_AUTH')
-
-  if ((!list.data && list.isError && !signedOut) || (!config.data && config.isError) || providers.failed) {
+  if ((!config.data && config.isError) || providers.failed) {
     return { failed: true, retry }
   }
 
-  if (!config.data || (!list.data && list.failureCount === 0) || providers.pending) {
+  if (!config.data || providers.pending) {
     return { failed: false, retry }
   }
-
-  const hosted: HostedConnectorInput[] =
-    signedOut || !list.data || list.data.available === false
-      ? []
-      : list.data.connectors.map((row, index) => ({
-          connected: row.connected,
-          enabled: row.enabled !== false,
-          slug: row.connector || `hosted-${index}`
-        }))
 
   const rawServers = getServers(config.data)
   const localStatus: Record<string, 'ok' | 'off'> = {}
@@ -84,7 +69,7 @@ export function useConnectorsCount(scope: ProfileScope, enabled = true, provider
     status: localStatus
   })
 
-  const cards = [...deriveCards({ hosted, local: [...configServers, ...pluginServers] }), ...providers.cards]
+  const cards = [...deriveCards({ hosted: [], local: [...configServers, ...pluginServers] }), ...providers.cards]
 
   return { value: cards.filter(isConnectedCard).length, failed: false, retry }
 }

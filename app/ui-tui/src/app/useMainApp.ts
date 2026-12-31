@@ -60,7 +60,7 @@ import { type GatewayRpc, type SlashHandler, type StateSetter, type TranscriptRo
 import { applyLiveSessionRoster, requestLiveSessions } from './liveSessions.js'
 import { applyControlSnapshot } from './loopStatus.js'
 import { $overlayState, capturePromptResponseGuard, hasSensitivePrompt, patchOverlayState } from './overlayStore.js'
-import { $goodVibesTick } from './petFlashStore.js'
+import { $goodVibesTick } from './goodVibesStore.js'
 import { applyProcessSnapshot, type ProcessEntry } from './processRoster.js'
 import { scrollWithSelectionBy } from './scroll.js'
 import { respondToServerRequest } from './serverRequestStore.js'

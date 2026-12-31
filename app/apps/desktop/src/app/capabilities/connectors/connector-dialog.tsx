@@ -7,7 +7,6 @@ import { ConnectorLogo } from '@/components/ui/connector-logo'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
-import { connectorIconUrl } from '@/lib/connector-tools'
 import { X } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
@@ -118,13 +117,12 @@ type PartProps = Omit<ConnectorDialogProps, 'accounts' | 'onEscape' | 'onOpenCha
 function Header({ card, titleRef, ...rest }: PartProps & { titleRef: RefObject<HTMLHeadingElement | null> }) {
   const { t } = useI18n()
   const copy = t.connectorsPage.card
-  const local = card.residency === 'local'
 
   return (
     <header className="flex shrink-0 items-center gap-2.5 border-b border-(--ui-stroke-tertiary) px-5 py-3">
       <ConnectorLogo
         className="size-9 shrink-0 rounded-[9px]"
-        connector={{ iconUrl: local ? undefined : connectorIconUrl(card.slug), name: card.slug, title: card.name }}
+        connector={{ name: card.slug, title: card.name }}
       />
 
       <div className="grid min-w-0 flex-1 gap-0.5">

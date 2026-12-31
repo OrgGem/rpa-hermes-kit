@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 import { PanelEmpty } from '@/app/overlays/panel'
 import { Button } from '@/components/ui/button'
@@ -27,7 +27,6 @@ interface AgentConnectorsProps {
   selectedKey: null | string
   loading: boolean
   hostedFailed: boolean
-  notices: ReactNode
   addDisabled: boolean
   onAddServer: () => void
   onOpen: (card: ConnectorCardModel) => void
@@ -56,7 +55,6 @@ export function AgentConnectors({
   selectedKey,
   loading,
   hostedFailed,
-  notices,
   addDisabled,
   onAddServer,
   onOpen,
@@ -100,7 +98,6 @@ export function AgentConnectors({
           value={filter.query}
         />
       )}
-      {notices}
       {hostedFailed && (
         <ErrorBanner className="items-center">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">

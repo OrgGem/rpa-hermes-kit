@@ -36,18 +36,6 @@ export const $platformsChangeTick = atom(0)
 export const $projectsChangeTick = atom(0)
 export const $pairingChangeTick = atom(0)
 
-/** `pet.info.meta`-shaped payload carried on `pet.changed` — lets the pet skip
- *  the heavy sprite refetch when the broadcast already says enabled=false. */
-export interface PetChangeMeta {
-  enabled: boolean
-  slug?: string
-  displayName?: string
-  scale?: number
-  spritesheetRevision?: string
-}
-
-export const $petChange = atom<{ meta?: PetChangeMeta; tick: number }>({ tick: 0 })
-
 /** `setup.ready` — the boot bootstrap (free-tier identity + provider resolution)
  *  finished, so inference readiness and the free-tier verdict may have just
  *  changed. One-shot: the status snapshot re-reads both legs once instead of
@@ -324,10 +312,6 @@ export function changeEventsAvailableForConnection(connectionId: null | string |
   }
 
   return changeEventsByConn.size === 0 ? $changeEventsAvailable.get() : false
-}
-
-export function notifyPetChanged(meta?: PetChangeMeta): void {
-  $petChange.set({ meta, tick: $petChange.get().tick + 1 })
 }
 
 export function notifyCronChanged(): void {

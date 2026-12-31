@@ -36,7 +36,6 @@ import {
   Clock,
   Cpu,
   Download,
-  Egg,
   GitBranch,
   type IconComponent,
   Layers3,
@@ -45,7 +44,6 @@ import {
   Moon,
   Package,
   Palette,
-  PawPrint,
   Pin,
   Plug,
   Plus,
@@ -76,7 +74,6 @@ import { themeModePick } from '@/store/ia-metrics-contract'
 import { $interfaceMode, type InterfaceMode } from '@/store/interface-mode'
 import { $bindings, bindingsFor } from '@/store/keybinds'
 import { $dismissedAutoProjectIds, $pinnedSessionIds, filterVisibleProjects } from '@/store/layout'
-import { openPetGenerate } from '@/store/pet-generate'
 import { toggleBrowserTab } from '@/store/preview'
 import { $activeGatewayProfile, requestFreshSession } from '@/store/profile'
 import {
@@ -129,9 +126,7 @@ import { useWithAskHermes } from './ask-hermes'
 import { type PaletteContributionRow, usePaletteContributions } from './contrib'
 import { HighlightWatcher } from './highlight-watcher'
 import { interfaceModePaletteRow } from './interface-mode-rows'
-import { MarketplaceThemePage } from './marketplace-theme-page'
 import { useOldNameRows } from './old-name-rows'
-import { PetInlineToggle, PetPalettePage } from './pet-palette-page'
 import { settingsDestinationItems } from './settings-destinations'
 import { useTopRow } from './use-top-row'
 import { useUpdateRowLabel } from './use-update-row-label'
@@ -224,10 +219,6 @@ function recordPaletteModePick(next: ThemeMode, current: ThemeMode, setMode: (mo
     recordIaAction(pick, 'palette')
   }
 }
-
-// Nested page → its parent, so Back / Esc step up one level instead of closing
-// the palette. Pages absent here go straight back to the root list.
-const PAGE_PARENTS: Record<string, string> = { 'install-theme': 'theme' }
 
 /** A nested page reachable from a root item via `to`. */
 interface PalettePage {
@@ -869,7 +860,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
   // Search/sub-page are local to a mount, and this component remounts per open
   // (keyed by open count), so each open starts clean without a reset effect.
 
-  // Deep-link into a nested page (e.g. `/pet list` → pets picker).
+  // Deep-link into a nested page (e.g. a store opening `theme`).
   useEffect(() => {
     if (pendingPage) {
       setPage(pendingPage)
@@ -904,11 +895,10 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
     [navigate]
   )
 
-  // Step up one nested page (or back to the root list), clearing the filter so
-  // the parent page doesn't reopen mid-search.
+  // Back to the root list, clearing the filter so it doesn't reopen mid-search.
   const goBack = useCallback(() => {
     setSearch('')
-    setPage(prev => (prev ? (PAGE_PARENTS[prev] ?? null) : null))
+    setPage(null)
   }, [])
 
   // Running a keepOpen row (a toggle) changes state the rows themselves report,
@@ -1172,20 +1162,6 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             keywords: ['appearance', 'color mode', 'brightness', 'dark', 'light', 'system'],
             label: cc.changeColorMode,
             to: 'color-mode'
-          },
-          {
-            icon: PawPrint,
-            id: 'appearance-pets',
-            keywords: ['pet', 'petdex', 'mascot', 'pets', '/pet', 'paw'],
-            label: cc.pets.title,
-            to: 'pets'
-          },
-          {
-            icon: Egg,
-            id: 'appearance-generate-pet',
-            keywords: ['pet', 'generate', 'create', 'make', 'new pet', 'mascot', 'hatch', 'ai'],
-            label: cc.generatePet.title,
-            run: () => openPetGenerate()
           }
         ]
       },
@@ -1571,18 +1547,6 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
         title: t.settings.appearance.themeTitle,
         placeholder: t.settings.appearance.themeDesc,
         groups: [
-          // Pinned at the top: drills into the Marketplace browser.
-          {
-            items: [
-              {
-                icon: Download,
-                id: 'theme-install',
-                keywords: ['install', 'marketplace', 'vscode', 'vs code', 'download', 'new', 'color'],
-                label: t.commandCenter.installTheme.title,
-                to: 'install-theme'
-              }
-            ]
-          },
           // Brightness lives with the palettes: one mode toggle for the whole
           // list instead of splitting every theme across a Light and a Dark group.
           {
@@ -1648,19 +1612,6 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             }))
           }
         ]
-      },
-      // Server-driven page: browse petdex gallery, adopt/switch, toggle off.
-      pets: {
-        title: t.commandCenter.pets.title,
-        placeholder: t.commandCenter.pets.placeholder,
-        groups: []
-      },
-      // Server-driven page: items come from the Marketplace, rendered by
-      // <MarketplaceThemePage> (loader + live search + per-row install).
-      'install-theme': {
-        title: t.commandCenter.installTheme.pageTitle,
-        placeholder: t.commandCenter.installTheme.placeholder,
-        groups: []
       },
       // Settings-scoped search (⌘K while the Settings overlay is up, or the
       // search pill beside its close button).
@@ -1838,32 +1789,18 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             onValueChange={setSearch}
             placeholder={activePage ? activePage.placeholder : t.commandCenter.searchPlaceholder}
             ref={inputRef}
-            right={page === 'pets' ? <PetInlineToggle /> : undefined}
             value={search}
           />
           <CommandList className="dt-portal-scrollbar max-h-[min(20rem,56vh)]">
-            {/* Server-driven pages render their own list; the rest show groups. */}
-            {page === 'pets' ? (
-              <PetPalettePage
-                onGenerate={() => {
-                  closeCommandPalette()
-                  openPetGenerate()
-                }}
-                search={search}
-              />
-            ) : page === 'install-theme' ? (
-              <MarketplaceThemePage onPickTheme={setTheme} search={search} />
-            ) : (
-              <PaletteGroups
-                bindings={bindings}
-                groups={visibleGroups}
-                modHeld={modHeld}
-                noResultsLabel={t.commandCenter.noResults}
-                onSelectItem={handleSelect}
-                onSelectMods={noteSelectMods}
-                {...rows}
-              />
-            )}
+            <PaletteGroups
+              bindings={bindings}
+              groups={visibleGroups}
+              modHeld={modHeld}
+              noResultsLabel={t.commandCenter.noResults}
+              onSelectItem={handleSelect}
+              onSelectMods={noteSelectMods}
+              {...rows}
+            />
           </CommandList>
         </Command>
       </DialogPrimitive.Content>

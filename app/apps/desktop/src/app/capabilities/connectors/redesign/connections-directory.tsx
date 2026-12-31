@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { ConnectorLogo } from '@/components/ui/connector-logo'
 import { useI18n } from '@/i18n'
-import { connectorIconUrl } from '@/lib/connector-tools'
 import { cn } from '@/lib/utils'
 
 import { PageStickyControls } from '../../../page-search-shell'
@@ -80,7 +79,6 @@ export const ConnectorAppRow = memo(function ConnectorAppRow({
           <ConnectorLogo
             className="conn-logo-mark"
             connector={{
-              iconUrl: card.residency === 'local' ? undefined : connectorIconUrl(card.slug),
               name: card.slug,
               title: card.name
             }}

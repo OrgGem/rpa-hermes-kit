@@ -32,26 +32,16 @@ import {
   isCurrentCliAttempt
 } from '@/store/cli-sign-in-attempt'
 import { otherMachineName } from '@/store/connection-names'
-import {
-  $freeTierStatus,
-  ackFreeTierNotice,
-  freeTierReadyPending,
-  refreshFreeTierStatus,
-  setFreeTierRoute
-} from '@/store/free-tier'
-import { followHandoff, handoffStillMoving } from '@/store/free-tier-sign-in'
 import { $primaryGatewayRoute } from '@/store/gateway-primary-route'
 import { $gatewayBootGeneration } from '@/store/live-sync'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { setMainModelAssignment } from '@/store/model-assignment'
 import { dismissNotification, jsonStringDetail, notify, notifyError } from '@/store/notifications'
-import { $setupGuidePhase } from '@/store/onboarding-phase'
 import { afterOnboardingSurfaceClear, onboardingSurfaceOpen } from '@/store/onboarding-presence'
 import { captureOnboardingScope, type OnboardingScope } from '@/store/onboarding-scope'
 import { requestRoute } from '@/store/recovery-requests'
 import { $connection, setModelPickerOpen } from '@/store/session'
-import { $setupGuideOnboarding } from '@/store/shell-policy'
-import type { AppHandoffStatus, OAuthPollResponse, OAuthProvider, OAuthStartResponse } from '@/types/hermes'
+import type { OAuthPollResponse, OAuthProvider, OAuthStartResponse } from '@/types/hermes'
 
 type PkceStart = Extract<OAuthStartResponse, { flow: 'pkce' }>
 type DeviceStart = Extract<OAuthStartResponse, { flow: 'device_code' }>
@@ -69,20 +59,6 @@ export interface CliLoginFlow {
 }
 
 export type OnboardingMode = 'apikey' | 'oauth'
-
-export interface OnboardingSignedIn {
-  email: null | string
-  handoff: AppHandoffStatus | null
-}
-
-function signedInFrom(
-  result: Pick<OAuthPollResponse, 'account_email' | 'handoff_status'>
-): OnboardingSignedIn | undefined {
-  const email = result.account_email ?? null
-  const handoff = result.handoff_status ?? null
-
-  return email || handoff ? { email, handoff } : undefined
-}
 
 export type OnboardingFlow =
   | { status: 'idle' }
@@ -114,7 +90,6 @@ export type OnboardingFlow =
       savedModel?: boolean
       saving: boolean
       // A Nous sign-in's account and what the free tier's apps did, shown on the screen it happened on.
-      signedIn?: OnboardingSignedIn
       status: 'confirming_model'
     }
   | { detail?: string; message: string; provider?: OAuthProvider; start?: OAuthStartResponse; status: 'error' }
@@ -152,7 +127,6 @@ export interface DesktopOnboardingState {
    *  overlay show its "Hermes is ready" screen once even though the app is
    *  configured. The backend's `notice_pending` flag is the only source of
    *  truth — there is no renderer latch — so an ack clears it everywhere. */
-  freeTierReady: boolean
 }
 
 export interface OnboardingContext {
@@ -217,8 +191,7 @@ const INITIAL: DesktopOnboardingState = {
   requested: false,
   firstRunSkipped: readCachedSkipped(),
   manual: false,
-  localEndpoint: false,
-  freeTierReady: false
+  localEndpoint: false
 }
 
 export const $desktopOnboarding = atom<DesktopOnboardingState>(INITIAL)
@@ -612,8 +585,7 @@ async function completeWithModelConfirm(
   // When true, a failing runtime check no longer blocks progression — the
   // user is allowed through onboarding regardless. Used by the API-key path,
   // where we intentionally don't validate the key (it blocked too many users).
-  ignoreRuntimeGate = false,
-  signedIn?: OnboardingSignedIn
+  ignoreRuntimeGate = false
 ) {
   const generation = flowGeneration
 
@@ -706,36 +678,8 @@ async function completeWithModelConfirm(
     // A saved model names its own provider: the card's provider may be the login it replaced.
     label: defaults.label ?? providerLabel,
     savedModel: defaultsFrom === SAVED_MODEL,
-    saving: false,
-    signedIn
+    saving: false
   })
-
-  void followSignedInMove(signedIn, generation, ctx.scope)
-}
-
-// Keep the confirm screen's line about the moving apps current until the move settles or the screen goes.
-async function followSignedInMove(signedIn: OnboardingSignedIn | undefined, generation: number, scope?: ProfileScope) {
-  const moving = signedIn?.handoff
-
-  if (!signedIn || !moving || !handoffStillMoving(moving)) {
-    return
-  }
-
-  const shown = () => {
-    const { flow } = $desktopOnboarding.get()
-
-    return generation === flowGeneration && flow.status === 'confirming_model' ? flow : null
-  }
-
-  const publish = (handoff: AppHandoffStatus) => {
-    const flow = shown()
-
-    if (flow) {
-      setFlow({ ...flow, signedIn: { email: signedIn.email, handoff } })
-    }
-  }
-
-  await followHandoff(moving, () => shown() !== null, publish, scope)
 }
 
 function providerResolutionFailure(reason: null | string) {
@@ -848,7 +792,6 @@ export function startManualOnboarding(
     requested: true,
     localEndpoint: false,
     // The picker replaces the free-tier ready screen when the user asked for it.
-    freeTierReady: false,
     // `null` opts out of the prompt banner entirely (e.g. when the user already
     // picked a specific provider and we auto-start its sign-in).
     reason: reason ? reason.trim() || DEFAULT_ONBOARDING_REASON : null,
@@ -902,22 +845,6 @@ export function startManualProviderOAuth(providerId: string, profile?: ProfileSc
   }
 }
 
-/** Where a Hermes Cloud sign-in lands: the Nous login is the install's (one grant every profile
- *  shares), held by the gateway that owns Cloud machines -- this computer's on Desktop, the serving
- *  one in the Webapp -- under its default profile, whichever connection the window shows. `authHost`:
- *  that default is this machine's own even under a remote override for it, the one the pass mint reads. */
-export const CLOUD_NOUS_SIGN_IN_SCOPE = {
-  authHost: true,
-  connectionId: LOCAL_CONNECTION_ID,
-  profile: 'default'
-} as const
-
-/** Sign in to Nous again for Hermes Cloud (a login the portal refuses machines to). Its success is
- *  heard like every Nous sign-in's (lib/cloud-signin.ts). */
-export function startCloudNousSignIn() {
-  startManualProviderOAuth('nous', CLOUD_NOUS_SIGN_IN_SCOPE)
-}
-
 // Read the pending provider id without clearing it. The overlay only clears it
 // (via clearPendingProviderOAuth) once it has actually launched that provider,
 // so a transient empty/failed provider fetch doesn't drop the hand-off and the
@@ -943,7 +870,6 @@ export function closeManualOnboarding() {
     manual: false,
     requested: false,
     localEndpoint: false,
-    freeTierReady: false,
     flow: { status: 'idle' }
   })
 }
@@ -973,8 +899,7 @@ export function completeDesktopOnboarding(connected = false) {
     requested: false,
     firstRunSkipped: connected ? false : readCachedSkipped(),
     manual: false,
-    localEndpoint: false,
-    freeTierReady: false
+    localEndpoint: false
   })
 }
 
@@ -992,7 +917,6 @@ export function dismissFirstRunOnboarding() {
     requested: false,
     manual: false,
     localEndpoint: false,
-    freeTierReady: false,
     flow: { status: 'idle' }
   })
 }
@@ -1029,7 +953,6 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
 
   if (runtime.ready) {
     completeDesktopOnboarding()
-    await applyFreeTierIntro(ctx, runtime)
     ctx.onCompleted?.()
 
     return true
@@ -1084,46 +1007,6 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
   await refreshProviders()
 
   return false
-}
-
-/**
- * Ask the backend whether the one-time free-tier introduction is still owed,
- * and if so which shape it takes. Pull-based on purpose: the flag lives on the
- * identity, so a second window (or a reinstall against the same home) shows the
- * intro exactly once between them.
- *
- * The runtime check's route flag picks the shape. When the free tier is the
- * route inference runs on, the overlay stays up on a ready screen — this is
- * their first launch and they have nothing else. When a provider of their own
- * carries inference, the overlay is not warranted: the composer strip (keyed on
- * the same notice flag) offers the free models without interrupting.
- */
-async function applyFreeTierIntro(ctx: OnboardingContext, runtime: RuntimeReadinessResult) {
-  setFreeTierRoute(runtime.freeTier)
-  await refreshFreeTierStatus(ctx.requestGateway)
-
-  // Setup itself introduces the model. Completed/skipped guides must not reopen a second welcome overlay.
-  afterOnboardingSurfaceClear(() => {
-    if (
-      (!$setupGuideOnboarding.get() || !['done', 'skipped'].includes($setupGuidePhase.get())) &&
-      freeTierReadyPending($freeTierStatus.get(), runtime.freeTier ?? null)
-    ) {
-      patch({ freeTierReady: true })
-    }
-  })
-}
-
-/** "Begin" / "Sign in instead" / "Other providers" all consume the notice — the
- *  user has seen it. Returns whether the backend recorded it: on a failed write
- *  the ready screen stays up, because the flag it is keyed on is still pending. */
-export async function ackFreeTierIntro(ctx: OnboardingContext): Promise<boolean> {
-  return ackFreeTierNotice(ctx.requestGateway)
-}
-
-/** Take the ready screen down. Separate from the ack because the overlay plays
- *  its exit BEFORE unmounting — clearing the flag up front would cut the fade. */
-export function clearFreeTierIntro() {
-  patch({ freeTierReady: false })
 }
 
 // Open a sign-in URL via the desktop bridge, falling back to window.open
@@ -1271,9 +1154,7 @@ async function pollSession(
           ctx,
           provider.name,
           [provider.id],
-          reason => setFlow({ status: 'error', provider, message: providerResolutionFailure(reason) }),
-          false,
-          signedInFrom(result)
+          reason => setFlow({ status: 'error', provider, message: providerResolutionFailure(reason) })
         )
 
         return
@@ -1352,9 +1233,7 @@ export async function submitOnboardingCode(ctx: OnboardingContext) {
             status: 'error',
             provider,
             message: providerResolutionFailure(reason)
-          }),
-        false,
-        signedInFrom({ account_email: resp.account_email ?? null })
+          })
       )
     } else {
       setFlow({ status: 'error', provider, start, ...signInDidNotFinish(provider, resp.message) })

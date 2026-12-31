@@ -19,7 +19,6 @@ import type { RedesignNavigationCopy } from '../settings/redesign-navigation-cop
 /** Standalone Settings destinations, the ones that are not config sections. */
 type SettingsDestinationKey =
   | 'archivedChats'
-  | 'billing'
   | 'gateway'
   | 'keysCustom'
   | 'keysSettings'
@@ -40,12 +39,6 @@ interface SettingsDestination {
 }
 
 const DESTINATIONS: readonly SettingsDestination[] = [
-  {
-    icon: BarChart3,
-    keywords: ['account', 'plan', 'subscription', 'credits', 'upgrade', 'usage', 'account & plan'],
-    key: 'billing',
-    tab: 'billing'
-  },
   {
     icon: Zap,
     keywords: ['accounts', 'sign in', 'oauth', 'login', 'subscription', 'models', 'anthropic', 'openai'],
@@ -110,7 +103,6 @@ const DESTINATIONS: readonly SettingsDestination[] = [
 /** Redesign destinations whose classic name differs; the rail's own label table supplies the words. */
 const REDESIGN_SECTIONS: Partial<Record<SettingsDestinationKey, RedesignSettingsSection>> = {
   archivedChats: 'sessions',
-  billing: 'billing',
   gateway: 'gateway',
   system: 'system',
   usage: 'usage'

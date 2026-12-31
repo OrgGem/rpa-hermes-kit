@@ -6,9 +6,7 @@ import type { SettingsSubpage } from './subpages'
 // Gateways page is just its serving host (see WebappGatewaySettings).
 export const nativeHostOnly = () => hostHas('gatewayManagement')
 
-// Pages with separate tasks expose content-only subpages. Billing keeps its
-// existing capability-gated bview=overview|plans flow rather than adding a
-// second route parameter that could disagree with a pending financial action.
+// Pages with separate tasks expose content-only subpages.
 export const OTHER_SUBPAGES: Record<string, SettingsSubpage[]> = {
   gateway: [
     { id: 'connection', labelKey: 'gatewayConnection', available: nativeHostOnly },

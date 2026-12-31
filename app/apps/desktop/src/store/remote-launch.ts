@@ -52,7 +52,7 @@ let cleanups: Array<() => void> = []
 const provisionalIds = new Set<string>()
 const endProvisional = (): void => { $remoteLaunchActive.set(false); $remoteLaunchPicture.set(null); provisionalIds.clear() }
 
-const HELPER_WINS = new Set(['overlay', 'quick', 'wake'])
+const HELPER_WINS = new Set(['quick', 'wake'])
 const isMainNativeWindow = (): boolean =>
   typeof window !== 'undefined' &&
   isMainWindow() &&

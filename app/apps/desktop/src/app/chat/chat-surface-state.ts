@@ -34,11 +34,6 @@ export function composerShowsEmpty(messagesEmpty: boolean, routedHasHistory: boo
   return messagesEmpty && !routedHasHistory && !loadingSession
 }
 
-/** A drop target exists only on a mounted, writable composer. */
-export function composerAcceptsDrops(showing: boolean, readOnly: boolean): boolean {
-  return showing && !readOnly
-}
-
 /** Edges and tab strips own the drag visual. Subscribe to the derived booleans, not every
  *  pointer crossing in `$dropHint`: a chat surface renders its whole tile. */
 export function useDropOverlayKind(dragKind: DragKind): DragKind {

@@ -125,8 +125,6 @@ _BRANCH_COPY_KEYS = ("content", "tool_calls", "tool_call_id", "reasoning", "reas
                      "codex_reasoning_items", "codex_message_items", "timestamp", "data_use")
 
 # /hatch progress event -> catalog key (``cli.commands.hatch.*``).
-_HATCH_PROGRESS = {"compose": "hatch.progress_compose", "save": "hatch.progress_save"}
-
 # /diff argument -> mode (anything else is a path; --stat/stat is the stat flag).
 _DIFF_MODES = {
     "staged": "staged", "--staged": "staged", "cached": "staged", "--cached": "staged",
@@ -187,7 +185,7 @@ def _without_session_meta(messages) -> list:
 
 
 def _print_side_result_panel(cli, *, header_lines, body, title_suffix, empty_note, console=None) -> None:
-    """Print a worker-thread result (/bg, /btw, /login) into the scrollback: accent rules around
+    """Print a worker-thread result (/bg, /btw) into the scrollback: accent rules around
     ``header_lines``, then ``body`` in a skinned Rich panel (or ``empty_note``).
     Forces a TUI refresh first so the spinner/status bar don't overlap the output."""
     from cli import ChatConsole, _accent_hex, _maybe_remap_for_light_mode, _render_final_assistant_content
@@ -901,7 +899,7 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
         _pr(f"  {_t('worktree.ready', path=wt_info['path'])}",
             f"  {_t('worktree.branch', branch=wt_info['branch'])}", f"  {_t('worktree.tools_in_worktree')}")
 
-    # ---- /personality, /pet, /hatch -------------------------------------------------------
+    # ---- /personality -------------------------------------------------------
     def _handle_personality_command(self, cmd: str):
         """Handle /personality [name] — list or set a predefined personality. All resolution and
         persistence goes through hermes_cli.personality, the single owner of personality state."""
@@ -946,90 +944,6 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
             _retire_agent(self)  # Force re-init
             _pr(_t("personality.set_to", face=face, name=name, scope=scope),
                 f"  \"{_ellipsize(personality_prompt, 60)}\"")
-
-    def _handle_pet_command(self, cmd: str):
-        """Handle /pet [toggle|list|scale <n>|off|hatch <description>|<slug>] — the petdex mascot. Writes
-        ``display.pet.*`` to config; pet surfaces pick it up on their next poll."""
-        from agent.pet import store
-        from agent.pet.manifest import ManifestError
-        from hermes_cli.pets import (
-            _set_active, _set_enabled, print_pet_gallery, set_pet_scale, toggle_pet_display)
-        arg = _command_arg(cmd)
-        low = arg.lower()
-        if not arg or low == "toggle":
-            enabled, name, err = toggle_pet_display()
-            print(_t("pet.error", error=err) if err else _t("pet.is_out", name=name) if enabled
-                  else _t("pet.put_away_named", name=name) if name else _t("pet.put_away"))
-        elif low in ("list", "gallery", "browse", "all"):
-            print_pet_gallery()
-        elif low == "scale" or low.startswith("scale "):
-            value = arg[len("scale"):].strip()
-            if not value:
-                return print(_t("pet.usage_scale"))
-            scale, err = set_pet_scale(value)
-            print(_t("pet.error", error=err) if err else _t("pet.scale_set", scale=f"{scale:g}"))
-        elif low == "off":
-            _set_enabled(False)
-            print(_t("pet.put_away"))
-        elif low.split(None, 1)[0] == "hatch":
-            return self._handle_hatch_command(f"/hatch {arg[len('hatch'):].strip()}".strip())
-        else:
-            print(_t("pet.fetching", name=arg))
-            try:
-                pet = store.install_pet(arg)
-            except (store.PetStoreError, ManifestError) as exc:
-                return print(_t("pet.adopt_failed", name=arg, error=exc))
-            _set_active(arg)
-            print(_t("pet.is_out", name=pet.display_name))
-
-    def _handle_hatch_command(self, cmd: str):
-        """Generate ("hatch") a new petdex pet from a description: base look, one animation row
-        per state, spritesheet, then adopt. Progress streams inline (~a minute of image calls).
-        The desktop app opens a richer overlay for this command instead."""
-        from agent.pet import store
-        from agent.pet.generate import orchestrate
-        from agent.pet.generate.imagegen import GenerationError
-        from hermes_cli.pets import _set_active
-        concept = _command_arg(cmd)
-        if not concept:
-            # Bare /hatch is dispatched from the process_loop daemon thread while prompt_toolkit owns stdin
-            # — a raw input() here types into a prompt that never renders and swallows the next keystrokes
-            # (same class as #23185; found in the Aug 2026 full-surface CLI QA sweep: bare /hatch left the
-            # session eating input until Ctrl+C). Route through the thread-aware prompt helper, which uses
-            # run_in_terminal on the main thread and cancels cleanly (None) when prompting isn't safe.
-            prompt_helper = getattr(self, "_prompt_text_input", None)
-            try:
-                concept = ((prompt_helper or input)(_t("hatch.describe_prompt")) or "").strip()
-            except (EOFError, KeyboardInterrupt):
-                return print()
-        if not concept:
-            return print(_t("hatch.usage"))
-        # A short, friendly display name from the first few words of the concept.
-        display_name = (" ".join(w.capitalize() for w in concept.split()[:3])[:28].strip()
-                        or _t("hatch.default_name"))
-        slug = store.slugify(display_name) or store.slugify(concept) or "pet"
-        print(_t("hatch.designing", concept=concept))
-        try:
-            drafts = orchestrate.generate_base_drafts(concept, n=1)
-        except GenerationError as exc:
-            return print(_t("hatch.base_failed", error=exc))
-        if not drafts:
-            return print(_t("hatch.no_base_draft"))
-
-        def _progress(event: str, detail: str) -> None:
-            if event == "row":  # detail is "<state>:<done>:<total>"; show the state name.
-                print(f"  {_t('hatch.progress_drawing', state=detail.split(':', 1)[0])}")
-            elif event in _HATCH_PROGRESS:
-                print(f"  {_t(_HATCH_PROGRESS[event])}")
-
-        try:
-            result = orchestrate.hatch_pet(
-                base_image=drafts[0], slug=slug, display_name=display_name, concept=concept,
-                on_progress=_progress)
-        except GenerationError as exc:
-            return print(_t("hatch.failed", error=exc))
-        _set_active(result.slug)
-        print(_t("hatch.hatched", name=result.display_name))
 
     # ---- /cron ----------------------------------------------------------------------------
     def _handle_cron_command(self, cmd: str):
@@ -1280,7 +1194,7 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
 
     def _side_worker(self, produce, *, name, fail_label, header_lines, title_suffix, empty_note,
                      bell=False, on_done=None, console=None) -> threading.Thread:
-        """Daemon thread for /bg, /btw and /login: ``produce()`` returns the body to print in a side-result
+        """Daemon thread for /bg and /btw: ``produce()`` returns the body to print in a side-result
         panel; failures print ``fail_label`` failed; the TUI is always re-invalidated afterwards."""
         def run():
             try:
@@ -1305,49 +1219,6 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
                     self._invalidate(min_interval=0)
 
         return threading.Thread(target=run, daemon=True, name=name)
-
-    def _handle_login_command(self, cmd_original: str) -> None:
-        """Start an in-chat sign-in without blocking the input loop while approval is pending."""
-        from hermes_cli import anon_auth
-        # Pin the output target now. Under the live TUI ``self.console`` writes straight to
-        # patch_stdout's StdoutProxy, which mangles Rich's escapes — there ``None`` keeps the
-        # panel on the ``_cprint`` path. Only the slash worker (``_app`` is None) swaps the console.
-        console = None if getattr(self, "_app", None) else getattr(self, "console", None)
-        _cp(f"  {anon_auth.LOGIN_STARTING}")
-        gen = anon_auth.run_sign_in(timeout_seconds=8.0)
-        try:
-            first = next(gen, None)
-        except KeyboardInterrupt:
-            with suppress(Exception):
-                gen.close()
-            return _cp(anon_auth.UPGRADE_CANCELLED)
-        if first is None:
-            return
-        if first.terminal:
-            return _cp(f"  {first.copy}")
-        anon_auth.render_sign_in_cli_code(first, chat=True, printer=_cp)
-
-        def _settle_session_model(state) -> None:
-            """A completed sign-in moved this profile onto the account: the welcome host is gone and
-            the portal serves ``nous/welcome`` as a paid model, so a session still carrying it must
-            move too — the CLI counterpart of the gateway's on-``Completed`` sweep. Only the free
-            tier's own model is replaced; a model the user picked while the sign-in was pending
-            stands. Writing ``self.model`` is enough: ``chat()`` compares the turn-route signature
-            and rebuilds the agent on the next turn, so a turn already in flight keeps the agent it
-            started with. ``getattr``: tests drive this handler with minimal shells.
-            """
-            if state.kind != "completed" or not getattr(state, "model_changed", False):
-                return
-            if str(getattr(self, "model", "") or "") == anon_auth.GUEST_MODEL:
-                # "" when the settle cleared the default: _ensure_runtime_credentials then applies
-                # the provider's silent default, which is what settle_after_upgrade documents.
-                self.model = state.model or ""
-
-        thread = self._side_worker(
-            lambda: anon_auth.drain_sign_in_copy(gen, chat=True, on_terminal=_settle_session_model),
-            name="login", fail_label=_t("login.label"), header_lines=[f"  {_t('login.label')}"],
-            title_suffix=_t("login.title_suffix"), empty_note=f"  {_t('login.no_result')}", console=console)
-        thread.start()
 
     def _handle_btw_command(self, cmd: str):
         """Handle /btw <question> — answer a side question about this conversation from a

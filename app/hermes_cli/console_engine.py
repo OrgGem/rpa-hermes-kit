@@ -307,7 +307,6 @@ _CLI_FAMILIES: dict[str, tuple[_CliSurface, str]] = {
         "list, show, info, *create, *use, *describe, *rename, *delete, *export, *import, "
         "*install, *update"),
     "cron": (_sub("cron", "build_cron_parser", "cmd_cron"), "*create, *edit, *remove, *tick"),
-    "portal": (_CliSurface("adder", "hermes_cli.portal_cli", "add_parser"), "info, tools"),
     "project": (
         _CliSurface("builder", "hermes_cli.projects_cmd", "build_parser", "cmd_project"),
         "list, show, *create, *add-folder, *remove-folder, *rename, *set-primary, *use, "
@@ -324,7 +323,6 @@ _CLI_FAMILIES: dict[str, tuple[_CliSurface, str]] = {
         _reg("curator"),
         "status, *run, *pause, *resume, *pin, *unpin, *restore, list-archived, *archive, *prune, "
         "*backup, *rollback"),
-    "pets": (_reg("pets"), "list, *install, *select, show, *off, *scale, *remove, doctor"),
 }
 
 # Only extracted/registered families skip nested prompts after console confirmation
@@ -351,15 +349,13 @@ def _register_command_family(
 
 
 _BLOCKED_TOP = frozenset(
-    "acp chat claw completion dashboard desktop fallback gateway gui login logout model moa "
+    "acp chat claw completion dashboard desktop fallback gateway gui logout model moa "
     "oneshot proxy serve setup uninstall update whatsapp whatsapp-cloud".split())
 
 _BLOCKED_PAIRS = {
     ("config", "edit"): "`config edit` opens an editor and is not available in Hermes Console.",
     ("profile", "alias"): "`profile alias` creates shell wrappers and is not available in Hermes Console.",
     ("skills", "config"): "`skills config` is interactive and is not available in Hermes Console.",
-    ("portal", "login"): "`portal login` is interactive and is not available in Hermes Console.",
-    ("portal", "open"): "`portal open` opens a browser and is not available in Hermes Console.",
     ("kanban", "tail"): "`kanban tail` streams output and is not available in Hermes Console.",
     ("kanban", "watch"): "`kanban watch` streams output and is not available in Hermes Console.",
     ("kanban", "daemon"): "`kanban daemon` starts a service and is not available in Hermes Console.",

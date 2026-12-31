@@ -28,8 +28,6 @@ from hermes_constants import get_hermes_home, profile_name_for_home
 from tools.connectors.contract import Actor, SettleReason, TargetState
 from tools.connectors.mcp import _fail, _move
 from tools.connectors.operation import ConnectionOperation, IllegalTransition, Target
-from tools.skill_revocation import (SkillRevoked, installed_notice, match_installed, refresh, refuse_install,
-                                    revocations)
 
 logger = logging.getLogger(__name__)
 
@@ -101,82 +99,32 @@ class HostInstaller:
             return dashboard_install_plugin("", force=force, enable=enable, catalog_name=name, ref=ref, on_step=on_step)
 
     def skill_meta(self, identifier: str) -> Optional[dict[str, Any]]:
-        """The first hub source that may look up and knows the identifier; metadata only, no bundle download.
-        Raises with the full identifier when a short name only names a skill of an unsearched registry."""
-        from hermes_cli.skills_hub import _exact_name_hits, _sources  # health: allow PLC0415 -- the skills hub (~100 ms) loads for skill rows only
-        from tools.skills_hub import skills_hub_http_session
-        from tools.skills_hub_search import (  # health: allow PLC0415 -- same
-            is_short_name, short_name_refusal, unsearched_short_name_refusal,
-        )
+        """What the skill registry says about ``identifier``; None when it has no such skill."""
+        from hermes_cli.skills_hub import inspect_skill  # health: allow PLC0415 -- loads for skill rows only
 
-        refuse_install(identifier)  # before an excluded registry's "not found"
-        by_name = is_short_name(identifier)
-        refused = ""
-        with skills_hub_http_session():
-            sources = _sources(identifier)
-            for source in sources:
-                try:
-                    meta = source.inspect(identifier)
-                except SkillRevoked:
-                    raise  # the row shows the reason, not "not found"
-                except Exception:
-                    continue
-                if meta is not None:
-                    if by_name and (refusal := short_name_refusal(meta)):
-                        refused = refused or refusal
-                        continue
-                    return {"name": meta.name, "description": meta.description, "source": meta.source,
-                            "identifier": meta.identifier or identifier}
-            if by_name:
-                from tools.skills_hub_search import unified_search  # health: allow PLC0415 -- short-name fallback
-                hits = _exact_name_hits(unified_search(identifier, sources, limit=20), identifier)
-                if len(hits) == 1 and not short_name_refusal(hits[0]):
-                    meta = hits[0]
-                    return {"name": meta.name, "description": meta.description, "source": meta.source,
-                            "identifier": meta.identifier or identifier}
-                if refused or (refusal := unsearched_short_name_refusal(identifier, sources)):
-                    raise LookupError(refused or refusal)
-        return None
+        return inspect_skill(identifier)
 
     def install_skill(self, identifier: str, *, force: bool, source: Optional[str] = None) -> dict[str, Any]:
-        """Install headless; ``{name, already_installed}``. ``do_install`` reports only by printing, so
-        success is read from the hub lock file and failure from its last line. A skill that is already
-        installed (force off) is left as it is and reported so. ``source`` is the hub source that
-        resolved ``identifier``; the lock records a ClawHub skill as ``@owner/slug``, so a ClawHub
-        hit's bare slug is read back through its ``clawhub/<slug>`` card id."""
+        """Install headless; ``{name, already_installed}``. A skill whose security scan asks for the user's
+        consent is refused with that reason: the card has no place to read the findings."""
         from rich.console import Console
 
+        from hermes_cli.skill_catalog import cli
         from hermes_cli.skills_hub import do_install
-        from tools.skills_hub import HubLockFile, installed_entry
 
-        def entry() -> Optional[dict[str, Any]]:
-            return installed_entry(HubLockFile().by_identifier(), identifier, source)
-
-        before = entry()
-        if before is not None:
-            refresh()  # "already installed" would skip do_install, which refreshes
-        if before is not None and (listed := match_installed(before, revocations())):
-            raise RuntimeError(installed_notice(str(before["name"]), listed))  # it may have run: warn
-        if before is not None and not force:
-            return {"name": str(before["name"]), "already_installed": True, **_upstream_of(before)}
-
+        if (before := cli.find_installed(identifier)) is not None:
+            return {"name": str(before["name"]), "already_installed": True}
         out = io.StringIO()
         with install_origin("agent"):
-            verdict = do_install(identifier, force=force, skip_confirm=True,
+            verdict = do_install(identifier, skip_confirm=True,
                                  console=Console(file=out, width=200, no_color=True, highlight=False))
-        after = entry()
+        if (after := cli.find_installed(identifier)) is not None:
+            return {"name": str(after["name"]), "already_installed": False}
         from tools.skills_sync_bundled_ops import bundled_skill_for_install
-        if after is None and verdict is not False and (builtin := bundled_skill_for_install(identifier)):
-            return {"name": builtin, "already_installed": verdict is None}  # shipped skill, no hub lock entry
-        if after is None or (before is not None and after.get("updated_at") == before.get("updated_at")):
-            lines = [line.strip() for line in out.getvalue().splitlines() if line.strip()]
-            raise RuntimeError(lines[-1] if lines else "the skill was not installed")
-        return {"name": str(after["name"]), "already_installed": False, **_upstream_of(after)}
-
-
-def _upstream_of(lock_entry: dict[str, Any]) -> dict[str, str]:
-    repo = (lock_entry.get("metadata") or {}).get("upstream_repo") if lock_entry.get("source") == "official" else None
-    return {"upstream_repo": str(repo)} if repo else {}
+        if verdict is not False and (builtin := bundled_skill_for_install(identifier)):
+            return {"name": builtin, "already_installed": verdict is None}  # shipped skill
+        lines = [line.strip() for line in out.getvalue().splitlines() if line.strip()]
+        raise RuntimeError(lines[-1] if lines else "the skill was not installed")
 
 
 @dataclass

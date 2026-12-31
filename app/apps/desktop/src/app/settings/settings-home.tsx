@@ -5,20 +5,17 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
-import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import {
   Activity,
   Archive,
   BarChart3,
   Bell,
-  CloudUpload,
   Cpu,
   ExternalLink,
   Gateway,
   Keyboard,
   Palette,
   Settings2,
-  Users,
   Zap
 } from '@/lib/icons'
 import type { IconComponent } from '@/lib/icons'
@@ -134,9 +131,6 @@ export function SettingsHome() {
   const activeProfile = useStore($activeGatewayProfile)
   const pluginEntries = usePluginSettingsEntries()
   const navigate = useNavigate()
-  // A Webapp Hermes Cloud serves is backup only: that tab IS a cloud agent (settings/index.tsx).
-  const cloudServed = servedByHermesCloud()
-  const backupLabel = cloudServed ? t.settings.nav.backupOnly : t.settings.nav.backup
 
   const openTab = (tab: string) => void navigate(`${SETTINGS_ROUTE}?tab=${tab}`)
   const openProviders = () =>
@@ -157,13 +151,6 @@ export function SettingsHome() {
       description: copy.sections.account.description,
       rows: [
         {
-          id: 'billing',
-          label: labels.billing,
-          description: copy.rows.billing,
-          icon: Users,
-          onSelect: () => openTab('billing')
-        },
-        {
           id: 'usage',
           label: labels.usage,
           description: copy.rows.usage,
@@ -179,9 +166,9 @@ export function SettingsHome() {
         },
         {
           id: 'backup',
-          label: backupLabel,
+          label: t.settings.nav.backupOnly,
           description: copy.rows.backup,
-          icon: cloudServed ? Archive : CloudUpload,
+          icon: Archive,
           onSelect: () => openTab('backup')
         }
       ]

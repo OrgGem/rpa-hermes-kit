@@ -18,7 +18,6 @@ import { ConnectorLogo } from '@/components/ui/connector-logo'
 import { useI18n } from '@/i18n'
 import {
   connectorAuthorizationUrl,
-  connectorIconUrl,
   connectorText,
   connectorTitle,
   recordOf,
@@ -217,7 +216,7 @@ export function ConnectorDirectoryReceipt({ result }: { result: unknown }) {
             {added.map(name => (
               <ConnectorLogo
                 className="size-4 rounded-[0.25rem]"
-                connector={{ iconUrl: connectorIconUrl(name), name, title: connectorTitle(name) }}
+                connector={{ name, title: connectorTitle(name) }}
                 key={name}
               />
             ))}
@@ -376,7 +375,6 @@ export function ConnectorOffer({ owner, request }: ConnectorOfferProps) {
           return (
             <ConnectorSummary
               connector={{
-                iconUrl: connectorIconUrl(target.name),
                 name: target.name,
                 title: connectorTitle(target.name)
               }}
@@ -430,7 +428,6 @@ export function ConnectorOffer({ owner, request }: ConnectorOfferProps) {
             <ConnectorRow
               action={action}
               connector={{
-                iconUrl: connectorIconUrl(target.name),
                 name: target.name,
                 title: connectorTitle(target.name)
               }}

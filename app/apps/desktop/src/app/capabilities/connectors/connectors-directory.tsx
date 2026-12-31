@@ -21,7 +21,6 @@ export interface ConnectorsDirectoryProps {
   filter: ConnectorsFilter
   hostedFailed?: boolean
   loading?: boolean
-  notices?: ReactNode
   onFilterChange: (next: ConnectorsFilter) => void
   onOpen: (card: ConnectorCardModel) => void
   onPrefetch?: (card: ConnectorCardModel) => void
@@ -40,7 +39,6 @@ export function ConnectorsDirectory({
   filter,
   hostedFailed = false,
   loading = false,
-  notices,
   onFilterChange,
   onOpen,
   onPrefetch,
@@ -106,7 +104,6 @@ export function ConnectorsDirectory({
         </>
       )}
 
-      {notices ? <div className="mt-(--capabilities-gap-controls) shrink-0 empty:hidden">{notices}</div> : null}
 
       {hostedFailed && onRetryHosted ? (
         <ErrorBanner className="mt-(--capabilities-gap-controls) shrink-0 items-center">

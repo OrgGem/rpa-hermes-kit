@@ -1405,9 +1405,9 @@ del _name, _fn, _keys
 
 
 def _skills_search(rid, params, query):
-    search, gh = _tools_mod("tools.skills_hub_search"), _tools_mod("tools.skills_hub_github")
-    raw = search.unified_search(query, search.create_source_router(gh.GitHubAuth()), source_filter="all", limit=20) or []
-    return _ok(rid, {"results": [{"name": r.name, "description": r.describe()} for r in raw]})
+    cli = _tools_mod("hermes_cli.skill_catalog.cli")
+    return _ok(rid, {"results": [{"name": cli.short(skill.identifier), "description": skill.description}
+                                 for skill in cli.search(query, 20)]})
 
 
 def _skills_install(rid, params, query):
@@ -1461,7 +1461,7 @@ def _run_action(rid, params: dict, table: dict, label: str, *extra) -> dict:
 
 @_scoped_rpc("skills.manage")
 def _(rid, params: dict) -> dict:
-    """list/install use the scoped profile's skills dir; search/browse/inspect hit the shared hub."""
+    """list/install use the scoped profile's skills dir; search/browse/inspect ask the skill registry."""
     return _run_action(rid, params, _SKILLS_ACTIONS, "skills", params.get("query", ""))
 
 

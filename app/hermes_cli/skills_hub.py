@@ -4,7 +4,6 @@
 import json
 import logging
 import re
-import shutil
 import sys
 from copy import copy
 from datetime import datetime, timezone, UTC
@@ -25,29 +24,12 @@ _console = Console()
 _VALID_NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 _VALID_CATEGORY_RE = re.compile(r"^[a-z][a-z0-9_/-]*$")
 _TRUST_STYLE = {"builtin": "bright_cyan", "trusted": "green", "community": "yellow", "local": "dim"}
-_TRUST_RANK = {"builtin": 3, "trusted": 2, "community": 1}
-# Browse per-source limits. With the centralized index available, parallel_search_sources
-# serves everything from "hermes-index", so that entry MUST exceed the whole catalog or browse
-# silently caps the hub (50 and 5000 both truncated). The index is disk-cached and browse
-# paginates client-side. The external limits only apply when the index is unavailable.
-_BROWSE_LIMITS = {
-    "hermes-index": 1000000, "official": 200, "well-known": 50,
-    "github": 200, "lobehub": 500, "browse-sh": 500}
-# Programmatic (TUI gateway) browse keeps its own, lower caps.
-_BROWSE_API_LIMITS = {
-    "hermes-index": 5000, "official": 100, "well-known": 25,
-    "github": 100, "lobehub": 50, "browse-sh": 500}
 _EXTRA_META_LABELS = (
     ("repo_url", "Repo"), ("detail_url", "Detail Page"), ("index_url", "Index"),
     ("endpoint", "Endpoint"), ("install_command", "Install Command"),
     ("installs", "Installs"), ("weekly_installs", "Weekly Installs"))
 
 # --- Small shared helpers ---
-
-def _display_source(r) -> str:
-    """Source label for a result row: GitHub-tap rows surface their per-tap provider label."""
-    return ((r.extra or {}).get("provider") if r.source == "github" else None) or r.source
-
 
 def _trust_cell(trust_level: str, source: str, official_label: str = "official") -> str:
     """Rich-styled trust cell; official-source rows show `official_label` instead of the level."""
@@ -58,10 +40,6 @@ def _trust_cell(trust_level: str, source: str, official_label: str = "official")
 def _row(r, *fields) -> dict:
     """`{field: getattr(r, field)}` projection of a result/meta object, in the given order."""
     return {f: getattr(r, f) for f in fields}
-
-
-def _truncate(text: str, width: int) -> str:
-    return text[:width] + ("..." if len(text) > width else "")
 
 
 def _ident_col(style: str) -> tuple:
@@ -93,11 +71,10 @@ def _try(fn, *args):
 
 
 def _sources(identifier: str = ""):
-    """Source router over all registries (authenticated GitHub when available), or only the adapters
+    """Adapters for skills at a web address, or only those
     that may look ``identifier`` up as given."""
-    from tools.skills_hub_github import GitHubAuth
     from tools.skills_hub_search import create_source_router, lookup_sources
-    sources = create_source_router(GitHubAuth())
+    sources = create_source_router()
     return lookup_sources(sources, identifier) if identifier else sources
 
 
@@ -414,160 +391,53 @@ def _prompt_for_category(c: Console, existing: list[str]) -> str:
 
 # --- search / browse / inspect ---
 
-def _refuse_unsearched_source(c: Console, source: str, as_json: bool = False) -> bool:
-    """True after telling the user that Hermes does not search ``source``. Like any search without
-    results this is no failure; ``--json`` keeps stdout an (empty) array and explains on stderr."""
-    from tools.skills_hub_search import unsearched_source_notice
-    notice = unsearched_source_notice(source)
-    if not notice:
+def _catalog(c: Console, run) -> Any:
+    """``run()`` on the skill registry; a refusal is printed and reads as False."""
+    from hermes_cli.skill_catalog import cli
+    try:
+        return run()
+    except cli.CatalogError as exc:
+        return cli.error(c, exc)
+
+
+def _asks(console: Optional[Console], skip_confirm: bool) -> Any:
+    """The prompt for a registry change, None where nobody can answer one."""
+    from hermes_cli.skill_catalog import cli
+    return _confirm if console is None and not skip_confirm and cli.interactive() else None
+
+
+def do_search(query: str, limit: int = 10, console: Optional[Console] = None, as_json: bool = False) -> Optional[bool]:
+    """Search the skill registry -> Rich table, or a clean JSON array (``as_json``) for scripting."""
+    from hermes_cli.skill_catalog import cli
+    c = console or _console
+    if not as_json:
+        return _catalog(c, lambda: cli.do_search(c, query, limit))
+    try:
+        rows, message = [skill.row() for skill in cli.search(query, limit)], ""
+    except cli.CatalogError as exc:
+        rows, message = [], exc.message
+    print(json.dumps(rows, indent=2, ensure_ascii=False))  # stdout stays an array
+    if message:
+        print(message, file=sys.stderr)
         return False
-    if as_json:
-        print(json.dumps([]))
-        print(notice, file=sys.stderr)
-    else:
-        c.print(f"[yellow]{notice}[/]\n", soft_wrap=True)
-    return True
+    return None
 
 
-def do_search(query: str, source: str = "all", limit: int = 10, console: Optional[Console] = None,
-              as_json: bool = False) -> None:
-    """Search registries -> Rich table, or a clean JSON array (``as_json``) for scripting."""
-    from tools.skills_hub_search import unified_search
+def do_browse(page: int = 1, page_size: int = 20, console: Optional[Console] = None) -> Optional[bool]:
+    """Every skill the registry shows this user, paginated."""
+    from hermes_cli.skill_catalog import cli
     c = console or _console
-    if _refuse_unsearched_source(c, source, as_json):
-        return
-    sources = _sources()
-    if as_json:
-        results = unified_search(query, sources, source_filter=source, limit=limit)
-        print(json.dumps([_row(r, "name", "identifier", "source", "trust_level", "description")
-                          for r in results], indent=2))
-        return
-
-    c.print(f"\n[bold]Searching for:[/] {query}")
-    with c.status("[bold]Searching registries..."):
-        results = unified_search(query, sources, source_filter=source, limit=limit)
-    if not results:
-        c.print("[dim]No skills found matching your query.[/]\n")
-        return
-
-    table = _table(("Name", {"style": "bold cyan"}), ("Description", {"max_width": 60}), "Source",
-                   "Trust", _ident_col("dim"), title=f"Skills Hub — {len(results)} result(s)")
-    for r in results:
-        table.add_row(r.name, _truncate(r.description, 60), _display_source(r),
-                      _trust_cell(r.trust_level, r.source), r.identifier)
-    c.print(table)
-    c.print("[dim]Use: hermes skills inspect <identifier> to preview, "
-            "hermes skills install <identifier> to install "
-            "(--json for scripting)[/]\n")
+    return _catalog(c, lambda: cli.do_browse(c, page, page_size))
 
 
-def _rank_and_page(all_results, page: int, page_size: int):
-    """Dedupe by identifier (higher trust wins; names are NOT unique across browse-sh sites),
-    sort official-first, slice one page -> (deduped, page_items, page, total_pages, start)."""
-    rank = lambda r: _TRUST_RANK.get(r.trust_level, 0)
-    seen: dict = {}
-    for r in all_results:
-        if r.identifier not in seen or rank(r) > rank(seen[r.identifier]):
-            seen[r.identifier] = r
-    deduped = sorted(seen.values(),
-                     key=lambda r: (-rank(r), r.source != "official", r.name.lower()))
-    total_pages = max(1, (len(deduped) + page_size - 1) // page_size)
-    page = max(1, min(page, total_pages))
-    start = (page - 1) * page_size
-    return deduped, deduped[start:start + page_size], page, total_pages, start
-
-
-def _fetch_browse_results(c: Console, source: str):
-    """Parallel fetch from all (or filtered) sources with a live per-source progress spinner."""
-    from tools.skills_hub_search import parallel_search_sources
-    with c.status("[bold]Fetching skills from registries...") as status:
-        # parallel_search_sources invokes the callback from the collecting thread as each
-        # source completes; the page itself is rendered once over the final, fully sorted set.
-        _done: list[str] = []
-
-        def _on_source_done(sid: str, count: int) -> None:
-            _done.append(f"{sid} ({count})")
-            status.update(
-                f"[bold]Fetching skills from registries...[/]  [dim]done: {', '.join(_done)}[/]")
-        return parallel_search_sources(
-            _sources(), query="", per_source_limits=_BROWSE_LIMITS, source_filter=source,
-            overall_timeout=30, on_source_done=_on_source_done)
-
-
-def _render_browse_page(c: Console, deduped, page_items, page: int, total_pages: int,
-                        start: int, source: str, source_counts, timed_out) -> None:
-    official_count = sum(1 for r in deduped if r.source == "official")
-    loaded_label = f"{len(deduped)} skills loaded" + (
-        f", {len(timed_out)} source(s) still loading" if timed_out else "")
-    c.print(f"\n[bold]Skills Hub — Browse — {source if source != 'all' else 'all sources'}[/]"
-            f"  [dim]({loaded_label}, page {page}/{total_pages})[/]")
-    if official_count > 0 and page == 1:
-        c.print(f"[bright_cyan]★ {official_count} official optional skill(s) from Nous Research[/]")
-    c.print()
-
-    table = _table(("#", {"style": "dim", "width": 4, "justify": "right"}),
-                   ("Name", {"style": "bold cyan", "max_width": 22}),
-                   ("Description", {"max_width": 44}), ("Source", {"style": "dim", "width": 12}),
-                   ("Trust", {"width": 10}),
-                   _ident_col("dim"), show_header=True, header_style="bold")
-    for i, r in enumerate(page_items, start=start + 1):
-        table.add_row(str(i), r.name, _truncate(r.description, 44), _display_source(r),
-                      _trust_cell(r.trust_level, r.source, official_label="★ official"),
-                      r.identifier)
-    c.print(table)
-
-    nav_parts = ([f"[cyan]--page {page - 1}[/] ← prev"] if page > 1 else []) + (
-        [f"[cyan]--page {page + 1}[/] → next"] if page < total_pages else [])
-    if nav_parts:
-        c.print(f"  {' | '.join(nav_parts)}")
-    if source == "all" and source_counts:
-        c.print(f"  [dim]Sources: {', '.join(f'{sid}: {ct}' for sid, ct in sorted(source_counts.items()))}[/]")
-    if timed_out:
-        c.print(f"  [yellow]⚡ Slow sources skipped: {', '.join(timed_out)} "
-                f"— run again for cached results[/]")
-    c.print("[dim]Tip: 'hermes skills inspect <identifier>' to preview, "
-            "'hermes skills install <identifier>' to install, "
-            "'hermes skills search <query>' to search deeper[/]\n")
-
-
-def do_browse(page: int = 1, page_size: int = 20, source: str = "all",
-              console: Optional[Console] = None) -> None:
-    """Browse all available skills across registries, paginated; official skills first."""
-    page_size = max(1, min(page_size, 100))
-    c = console or _console
-    if _refuse_unsearched_source(c, source):
-        return
-    all_results, source_counts, timed_out = _fetch_browse_results(c, source)
-    from tools.skills_hub_github import _provider_filter_of
-    if not all_results:
-        # Provider narrowing happens inside parallel_search_sources; keep the
-        # provider-specific empty message.
-        if _provider_filter_of(source):
-            c.print(f"[dim]No skills found for provider '{source}'.[/]\n")
-        else:
-            c.print("[dim]No skills found in the Skills Hub.[/]\n")
-        return
-    deduped, page_items, page, total_pages, start = _rank_and_page(all_results, page, page_size)
-    _render_browse_page(c, deduped, page_items, page, total_pages, start, source,
-                        source_counts, timed_out)
-
-
-def browse_skills(page: int = 1, page_size: int = 20, source: str = "all") -> dict:
-    """Paginated hub browse for programmatic callers (e.g. TUI gateway)."""
-    from tools.skills_hub_search import parallel_search_sources
-    page_size = max(1, min(page_size, 100))
-    # The shared parallel walker carries the index-aware source-skip logic — querying
-    # hermes-index AND the external APIs at once would double-count every skill.
-    all_results, _counts, _timed_out = parallel_search_sources(
-        _sources(), query="", per_source_limits=_BROWSE_API_LIMITS,
-        source_filter=source, overall_timeout=30)
-    if not all_results:
-        return {"items": [], "page": 1, "total_pages": 1, "total": 0}
-    deduped, page_items, page, total_pages, _start = _rank_and_page(all_results, page, page_size)
-    return {
-        "items": [{**_row(r, "name", "description", "source"), "trust": r.trust_level,
-                   "identifier": r.identifier} for r in page_items],
-        "page": page, "total_pages": total_pages, "total": len(deduped)}
+def browse_skills(page: int = 1, page_size: int = 20) -> dict:
+    """Paginated registry browse for programmatic callers (e.g. TUI gateway)."""
+    from hermes_cli.skill_catalog import cli
+    skills = cli.search()
+    rows, page, total_pages = cli.page_of(skills, page, page_size)
+    return {"items": [{"name": row.name, "description": row.description, "source": row.label, "trust": "community",
+                       "identifier": cli.short(row.identifier)} for row in rows],
+            "page": page, "total_pages": total_pages, "total": len(skills)}
 
 
 def _revoked_reason(identifier: str, source_id: str = "") -> str:
@@ -581,24 +451,28 @@ def _revoked_reason(identifier: str, source_id: str = "") -> str:
     return ""
 
 
-def do_inspect(identifier: str, console: Optional[Console] = None) -> None:
+def do_inspect(identifier: str, console: Optional[Console] = None) -> Optional[bool]:
     """Preview a skill's SKILL.md content without installing."""
+    from hermes_cli.skill_catalog import cli
+    if not cli.is_link(identifier):
+        c = _literal_console(console)
+        return _catalog(c, lambda: cli.do_inspect(c, identifier))
     from tools.skill_revocation import SkillRevoked
     from tools.skills_hub_search import source_refusal_notice
     c = _literal_console(console)
     if refusal := source_refusal_notice(identifier):
         _print_error(c, _revoked_reason(identifier) or refusal)
-        return
+        return None
     try:
         identifier, meta, bundle, _src = _resolve_identifier(identifier, _sources(), c)
     except SkillRevoked as exc:
         _print_error(c, str(exc))
-        return
+        return None
     if not identifier:
-        return
+        return None
     if not meta:
         _print_error(c, f"Could not find '{_shown_url(identifier)}' in any source.")
-        return
+        return None
     c.print()
     info_lines = [f"[bold]Name:[/] {_display_value(meta.name)}",
                   f"[bold]Description:[/] {_display_value(meta.description)}",
@@ -624,10 +498,22 @@ def do_inspect(identifier: str, console: Optional[Console] = None) -> None:
         for name in other_files:
             c.print(f"  {_display_value(name)}", emoji=False)
     c.print()
+    return None
 
 
 def inspect_skill(identifier: str) -> Optional[dict]:
     """Skill metadata (+ SKILL.md preview) for programmatic callers."""
+    from hermes_cli.skill_catalog import cli
+    if not cli.is_link(identifier):
+        try:
+            skill, text, _files = cli.inspect(identifier)
+        except cli.CatalogError as exc:
+            if exc.code in ("not_found", "invalid_identifier"):
+                return None
+            raise
+        return {"name": skill.name, "description": skill.description, "source": skill.label,
+                "identifier": cli.short(skill.identifier), "tags": list(skill.tags),
+                "skill_md_preview": "\n".join(text.split("\n")[:50])}
     from tools.skill_revocation import SkillRevoked
     try:
         ident, meta, bundle, _ = _resolve_identifier(identifier, _sources(), Console(quiet=True))
@@ -761,47 +647,11 @@ def _pinned_sources(c: Console, sources, source_id: Optional[str], identifier: s
     return None
 
 
-def _hub_rate_limited(sources) -> bool:
-    return any(getattr(src, "is_rate_limited", False)
-               or getattr(getattr(src, "github", None), "is_rate_limited", False)
-               for src in sources)
-
-
-def _hub_rejected_credentials(sources) -> list:
-    """Credentials GitHub refused with 401 (the fetch already fell through past them, #98725)."""
-    return next((r for src in sources
-                 if isinstance(r := getattr(getattr(src, "auth", None), "rejected", None), list) and r), [])
-
-
-def _print_fetch_failure(c: Console, sources, identifier: str, meta=None, source=None) -> str:
-    """Explain a resolved identifier no adapter served; returns the extension-install failure class."""
-    rate_limited = _hub_rate_limited(sources)
-    rejected = _hub_rejected_credentials(sources)
-    # Index hit but files gone: a stale index entry, not a user typo — name it so users stop
-    # re-trying spellings (#3259). Only when no adapter was rate limited or refused a credential:
-    # those fetches also yield meta-without-bundle, and calling that "stale" would send users away
-    # from a skill that exists.
-    if meta is not None and not rate_limited and not rejected:
-        src_id = getattr(source, "source_id", lambda: "the registry")()
-        c.print(f"[bold red]Error:[/] '{_shown_url(identifier)}' is listed in the {src_id} index, "
-                "but its files no longer exist upstream.", emoji=False)
-        c.print("[dim]Stale index entry: the skill was likely renamed or removed by "
-                "its author. Try `hermes skills search` for an alternative.[/]\n")
-        return "stale_index"
+def _print_fetch_failure(c: Console, identifier: str) -> str:
+    """Explain a link no adapter served; returns the extension-install failure class."""
     c.print(f"[bold red]Error:[/] Could not download '{_shown_url(identifier)}'.", emoji=False)
-    if rejected:
-        c.print(f"[yellow]Hint:[/] GitHub rejected {' and '.join(rejected)} (401 Bad credentials). "
-                f"Replace or remove the token in {display_hermes_home()}/.env, or re-run [bold]gh auth login[/].")
-    if rate_limited:
-        c.print("[yellow]Hint:[/] GitHub API rate limit exhausted "
-                "(unauthenticated: 60 requests/hour).\n"
-                "Set [bold]GITHUB_TOKEN[/] in your .env or install the [bold]gh[/] CLI and run "
-                "[bold]gh auth login[/] to raise the limit to 5,000/hr.\n")
-    else:
-        name = _display_value(mask_url_credentials(identifier).rsplit('/', 1)[-1], before_tag=True)
-        c.print(f"Check the name with [bold]hermes skills search {name}[/] "
-                "and check your internet connection. If it keeps failing, run [bold]hermes doctor[/].\n", emoji=False)
-    return "rate_limited" if rate_limited else "auth_rejected" if rejected else "fetch_failed"
+    c.print("Check the address and your network connection.\n")
+    return "fetch_failed"
 
 
 def _untrusted_scan_source(candidate: str, fallback: str = "") -> str:
@@ -942,7 +792,9 @@ def do_install(identifier: str, category: str = "", force: bool = False,
                console: Optional[Console] = None, skip_confirm: bool = False,
                invalidate_cache: bool = True, name_override: str = "",
                source_id: Optional[str] = None, reinstall_existing: bool = False) -> Optional[bool]:
-    """Fetch, quarantine, scan, confirm, and install a skill. ``source_id`` pins resolution to one
+    """Install a skill of the registry, a built-in one, or the skill at a link.
+
+    A link is fetched, quarantined, scanned and confirmed here. ``source_id`` pins resolution to one
     adapter; callers that know the provenance (``do_update``) must pass it so a bare identifier
     cannot resolve to a same-named skill elsewhere. ``reinstall_existing`` lets update flows replace
     an installed copy without ``force``'s Skills Guard override.
@@ -963,6 +815,16 @@ def do_install(identifier: str, category: str = "", force: bool = False,
     from tools.skills_hub import HubLockFile, append_audit_log
     from tools.skills_hub_install import hub_install_lock
 
+    from hermes_cli.skill_catalog import cli
+    from tools.skills_sync_bundled_ops import bundled_skill_for_install
+    if not source_id and not cli.is_link(identifier) and not bundled_skill_for_install(identifier):
+        c = _literal_console(console)
+        if category or name_override:
+            c.print("[dim]--category and --name apply to links only; the registry sets both.[/]")
+        done = _catalog(c, lambda: cli.do_install(c, identifier, force=force, ask=_asks(console, skip_confirm)))
+        if done:
+            _finish_change(c, invalidate_cache, "Skill will be available", "activate")
+        return done
     skill_revocation.refresh()
     if refusal := source_refusal_notice(identifier, source_id or ""):
         if reason := _revoked_reason(identifier, source_id or ""):
@@ -1066,12 +928,6 @@ def _install_skill(identifier: str, category: str, force: bool, c: Console, skip
     with skills_hub_http_session():
         identifier = _full_identifier(identifier, sources, c, attempt, pinned=bool(source_id))
         if not identifier:
-            # Search fans out to every adapter and swallows their errors: a name that resolved to
-            # nothing while GitHub was refusing us is the refusal, not a missing skill.
-            if _hub_rate_limited(sources):
-                attempt["failure_class"] = "rate_limited"
-            elif _hub_rejected_credentials(sources):
-                attempt["failure_class"] = "auth_rejected"
             return None, "failed", False
         refuse_install(identifier, source_id or "")  # before any download
         c.print(f"\n[bold]Fetching:[/] {_shown_url(identifier)}", emoji=False)
@@ -1081,7 +937,7 @@ def _install_skill(identifier: str, category: str, force: bool, c: Console, skip
     elif attempt.get("registry") == "unresolved":
         attempt["registry"] = registry_from_identifier(identifier)
     if not bundle:
-        attempt["failure_class"] = _print_fetch_failure(c, sources, identifier, meta=meta, source=_matched_source)
+        attempt["failure_class"] = _print_fetch_failure(c, identifier)
         return None, "failed", False
     refuse_install(bundle.identifier, bundle.source, bundle.metadata, bundle_content_hash(bundle))
     if not _resolve_url_bundle_name(c, bundle, meta, identifier, name_override, skip_confirm):
@@ -1191,10 +1047,12 @@ def do_list(source_filter: str = "all", enabled_only: bool = False,
     from tools.skills_tool import _skill_catalog
     from agent.skill_utils import TIER_CREATE_DIR, TIER_EXTERNAL, TIER_PROJECT, get_disabled_skill_names
     from agent.skill_commands import skill_command_collision_note
+    from hermes_cli.skill_catalog import cli
     from hermes_cli.skill_catalog.installed import hidden_skill_notes
     c = console or _console
     ensure_hub_dirs()
     hub_installed = {e["name"]: e for e in HubLockFile().list_installed()}
+    hub_installed |= {row["name"]: {"source": "registry"} for row in cli.installed()}
     builtin_names = set(_read_manifest())
     # Rows are what skill_view loads: shadowed copies hidden, same-tier duplicates under their exact path.
     catalog = _skill_catalog(skip_disabled=True, include_hidden_revoked=True)
@@ -1250,20 +1108,27 @@ def _print_revoked(c: Console, rows: list[dict]) -> bool:
     return bool(reasons)
 
 
-def do_check(name: Optional[str] = None, console: Optional[Console] = None) -> None:
-    """Check hub-installed skills for upstream updates."""
+def do_check(name: Optional[str] = None, console: Optional[Console] = None) -> Optional[bool]:
+    """Check installed skills of the registry, and those installed from links, for updates."""
+    from hermes_cli.skill_catalog import cli
     from tools.skills_hub_install import check_for_skill_updates
     c = console or _console
+    listed = _catalog(c, lambda: cli.updates(name))
     results = check_for_skill_updates(name=name)
-    if not results:
-        c.print("[dim]No hub-installed skills to check.[/]\n")
-        return
-    table = _table(("Name", {"style": "bold cyan"}), "Source", "Status", title="Skill Updates")
+    if not results and not listed:
+        if listed is False:
+            return False
+        c.print("[dim]No installed skills to check.[/]\n")
+        return None
+    table = _table(("Name", {"style": "bold cyan"}), "Source", "Installed", "Latest", "Status", title="Skill Updates")
+    for row in listed or []:
+        table.add_row(escape(row["name"]), "registry", row["installed_version"], row["latest_version"] or "", row["state"])
     for entry in results:
-        table.add_row(entry.get("name", ""), entry.get("source", ""), entry.get("status", ""))
+        table.add_row(entry.get("name", ""), entry.get("source", ""), "", "", entry.get("status", ""))
     c.print(table)
-    update_count = sum(1 for entry in results if entry.get("status") == "update_available")
-    c.print(f"[dim]{update_count} update(s) available across {len(results)} checked skill(s)[/]\n")
+    update_count = (sum(1 for row in listed or [] if row["state"] == "update_available")
+                    + sum(1 for entry in results if entry.get("status") == "update_available"))
+    c.print(f"[dim]{update_count} update(s) available across {len(results) + len(listed or [])} checked skill(s)[/]\n")
     _print_revoked(c, results)
     for entry in results:
         if entry.get("status") == "source_unsearched":
@@ -1273,6 +1138,7 @@ def do_check(name: Optional[str] = None, console: Optional[Console] = None) -> N
         c.print(f"[yellow]Orphaned:[/] {', '.join(orphaned)} — lock-file entries whose local "
                 "directory is missing or replaced by a non-directory. For missing directories, "
                 "remove the stale entry with: hermes skills uninstall <name>\n")
+    return False if listed is False else None
 
 
 def _has_local_edits(installed: dict) -> bool:
@@ -1290,7 +1156,18 @@ def _has_local_edits(installed: dict) -> bool:
 
 def do_update(name: Optional[str] = None, console: Optional[Console] = None,
               force: bool = False) -> Optional[bool]:
-    """Update hub-installed skills. Locally edited ones are skipped unless ``force`` — the
+    """Update skills of the registry, then those installed from links. Returns False when any update failed."""
+    from hermes_cli.skill_catalog import cli
+    c = console or _console
+    listed = _catalog(c, lambda: [row for row in cli.updates(name) if row["state"] == "update_available"])
+    registry = False if listed is False else _catalog(
+        c, lambda: cli.do_update(c, listed, force=force, ask=_asks(console, False)))
+    links = _update_links(name, c, force, quiet=bool(listed))
+    return False if False in (registry, links) else None
+
+
+def _update_links(name: Optional[str], c: Console, force: bool, *, quiet: bool) -> Optional[bool]:
+    """Update skills installed from links. Locally edited ones are skipped unless ``force`` — the
     update rmtree-replaces the user's work, so that must be an explicit choice. Returns False
     when any update failed (e.g. the new version is refused by the scan gate), else None.
 
@@ -1303,7 +1180,6 @@ def do_update(name: Optional[str] = None, console: Optional[Console] = None,
     """
     from tools.skills_hub import HubLockFile
     from tools.skills_hub_install import check_for_skill_updates
-    c = console or _console
     lock = HubLockFile()
     checked = check_for_skill_updates(name=name)
     for entry in checked:
@@ -1311,7 +1187,7 @@ def do_update(name: Optional[str] = None, console: Optional[Console] = None,
             c.print(f"[yellow]Not updated:[/] {entry.get('name', '')} — {entry.get('reason', '')}")
     updates = [entry for entry in checked if entry.get("status") == "update_available"]
     if not updates:
-        if not any(entry.get("status") == "source_unsearched" for entry in checked):
+        if not quiet and not any(entry.get("status") == "source_unsearched" for entry in checked):
             c.print("[dim]No updates available.[/]\n")
         return False if _print_revoked(c, checked) else None
 
@@ -1358,7 +1234,10 @@ def do_audit(name: Optional[str] = None, console: Optional[Console] = None,
     from tools.skills_hub import HubLockFile, SKILLS_DIR
     from tools.skills_guard import scan_skill, format_scan_report
     c = _literal_console(console)
-    installed = HubLockFile().list_installed()
+    from hermes_cli.skill_catalog import cli
+    installed = HubLockFile().list_installed() + [
+        {"name": row["name"], "install_path": row["target_relative_path"], "identifier": cli.short(row["identifier"]),
+         "source": "registry"} for row in _catalog(c, cli.installed) or []]
     if not installed:
         c.print("[dim]No hub-installed skills to audit.[/]\n")
         return
@@ -1388,15 +1267,22 @@ def do_audit(name: Optional[str] = None, console: Optional[Console] = None,
 # --- uninstall / reset / bundled-skill management ---
 
 def do_uninstall(name: str, console: Optional[Console] = None, skip_confirm: bool = False,
-                 invalidate_cache: bool = True) -> Optional[bool]:
-    """Remove a hub-installed skill with confirmation. True when removed, False when the removal
+                 invalidate_cache: bool = True, force: bool = False) -> Optional[bool]:
+    """Remove an installed skill with confirmation. True when removed, False when the removal
     was refused (not a hub skill, unsafe path), None when the user declined the prompt."""
+    from hermes_cli.skill_catalog import cli
     from tools.skills_hub_install import uninstall_skill
     c = console or _console
+    row = _catalog(c, lambda: cli.find_installed(name))
     # skip_confirm bypasses the prompt (TUI mode, where input() hangs)
     if not skip_confirm and not _confirm_or_cancel(c, f"\n[bold]Uninstall '{name}'?[/]"):
         return None
-    if not _report_pair(c, *uninstall_skill(name)):
+    if row:
+        # The prompt above, or --yes, answers for the review; losing local edits still asks (or needs --force).
+        done = _catalog(c, lambda: cli.do_uninstall(c, row, force=force, ask=_asks(console, skip_confirm)))
+        if not done:
+            return done
+    elif not _report_pair(c, *uninstall_skill(name)):
         return False
     _finish_change(c, invalidate_cache)
     return True
@@ -1553,7 +1439,7 @@ def do_repair_official(name: str, restore: bool = False, console: Optional[Conso
     _finish_change(c, invalidate_cache, notice=False)
 
 
-# --- taps / publish / snapshot ---
+# --- snapshot ---
 
 def _read_frontmatter(skill_md: str) -> dict:
     """YAML frontmatter of a SKILL.md body ({} when absent/invalid)."""
@@ -1567,10 +1453,12 @@ def _read_frontmatter(skill_md: str) -> dict:
 
 def do_snapshot_export(output_path: str, console: Optional[Console] = None) -> None:
     """Export current hub skill configuration to a portable JSON file."""
-    from tools.skills_hub import HubLockFile, TapsManager
+    from hermes_cli.skill_catalog import cli
+    from tools.skills_hub import HubLockFile
     c = console or _console
-    installed = HubLockFile().list_installed()
-    tap_list = TapsManager().list_taps()
+    installed = HubLockFile().list_installed() + [
+        {"name": row["name"], "source": "registry", "identifier": cli.short(row["identifier"])}
+        for row in _catalog(c, cli.installed) or []]
     snapshot = {
         "hermes_version": "0.1.0",
         "exported_at": datetime.now(UTC).isoformat(),
@@ -1579,22 +1467,20 @@ def do_snapshot_export(output_path: str, console: Optional[Console] = None) -> N
              "identifier": entry.get("identifier", ""),
              "category": (str(Path(entry["install_path"]).parent)
                           if "/" in entry.get("install_path", "") else "")}
-            for entry in installed],
-        "taps": tap_list}
+            for entry in installed]}
     payload = json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n"
     if output_path == "-":
         sys.stdout.write(payload)
         return
     Path(output_path).write_text(payload, encoding="utf-8")
     c.print(f"[bold green]Snapshot exported:[/] {Path(output_path)}")
-    c.print(f"[dim]{len(installed)} skill(s), {len(tap_list)} tap(s)[/]\n")
+    c.print(f"[dim]{len(installed)} skill(s)[/]\n")
 
 
 def do_snapshot_import(input_path: str, force: bool = False,
                        console: Optional[Console] = None) -> Optional[bool]:
     """Re-install skills from a snapshot file. Returns False when the file is unreadable or any
     entry failed to install (e.g. refused by the scan gate), else None — as ``do_update`` does."""
-    from tools.skills_hub import TapsManager
     c = console or _console
     inp = Path(input_path)
     if not inp.exists():
@@ -1605,14 +1491,6 @@ def do_snapshot_import(input_path: str, force: bool = False,
     except json.JSONDecodeError:
         _print_error(c, f"Invalid JSON in {inp}")
         return False
-
-    taps = snapshot.get("taps", [])
-    if taps:
-        mgr = TapsManager()
-        for tap in taps:
-            if tap.get("repo", ""):
-                mgr.add(tap["repo"], tap.get("path", "skills/"))
-        c.print(f"[dim]Restored {len(taps)} tap(s)[/]")
 
     skills = snapshot.get("skills", [])
     if not skills:
@@ -1656,8 +1534,8 @@ def _snapshot_cli(args) -> Optional[bool]:
 # `hermes skills <action>` -> handler(args). Lambdas late-bind the do_* names so
 # tests that patch("hermes_cli.skills_hub.do_install") still intercept.
 _CLI_ACTIONS = {
-    "browse": lambda a: do_browse(page=a.page, page_size=a.size, source=a.source),
-    "search": lambda a: do_search(a.query, source=a.source, limit=a.limit,
+    "browse": lambda a: do_browse(page=a.page, page_size=a.size),
+    "search": lambda a: do_search(a.query, limit=a.limit,
                                   as_json=getattr(a, "json", False)),
     "install": lambda a: do_install(a.identifier, category=a.category, force=a.force,
                                     skip_confirm=getattr(a, "yes", False),
@@ -1668,7 +1546,8 @@ _CLI_ACTIONS = {
     "check": lambda a: do_check(name=getattr(a, "name", None)),
     "update": lambda a: do_update(name=getattr(a, "name", None), force=getattr(a, "force", False)),
     "audit": lambda a: do_audit(name=getattr(a, "name", None), deep=getattr(a, "deep", False)),
-    "uninstall": lambda a: do_uninstall(a.name, skip_confirm=getattr(a, "yes", False)),
+    "uninstall": lambda a: do_uninstall(a.name, skip_confirm=getattr(a, "yes", False),
+                                        force=getattr(a, "force", False)),
     "reset": lambda a: do_reset(a.name, restore=getattr(a, "restore", False),
                                 skip_confirm=getattr(a, "yes", False)),
     "list-modified": lambda a: do_list_modified(as_json=getattr(a, "json", False)),
@@ -1717,20 +1596,17 @@ def _opt_int(args: list[str], flag: str, default: int) -> int:
 
 
 def _slash_search(args, c):
-    source, limit, as_json, query_parts, i = "all", 25, False, [], 0
+    limit, as_json, query_parts, i = 25, False, [], 0
     while i < len(args):
-        flag, value = args[i], args[i + 1] if i + 1 < len(args) else None
-        takes_value = flag in ("--source", "--limit") and value is not None
-        if flag == "--source" and takes_value:
-            source = value
-        elif flag == "--limit" and takes_value:
-            limit = _int_or(value, limit)
-        elif flag == "--json":
+        if args[i] == "--limit" and i + 1 < len(args):
+            limit = _int_or(args[i + 1], limit)
+            i += 1
+        elif args[i] == "--json":
             as_json = True
         else:
-            query_parts.append(flag)
-        i += 2 if takes_value else 1
-    do_search(" ".join(query_parts), source=source, limit=limit, console=c, as_json=as_json)
+            query_parts.append(args[i])
+        i += 1
+    do_search(" ".join(query_parts), limit=limit, console=c, as_json=as_json)
 
 
 def _slash_snapshot(args, c):
@@ -1752,8 +1628,7 @@ def _first_positional(args):
 # prompt cache immediately (costs more money); the default defers to the next session.
 _SLASH_ACTIONS = {
     "browse": lambda args, c: do_browse(
-        page=_opt_int(args, "--page", 1), page_size=_opt_int(args, "--size", 20),
-        source=_opt_value(args, "--source", "all", last=True), console=c),
+        page=_opt_int(args, "--page", 1), page_size=_opt_int(args, "--size", 20), console=c),
     "search": _slash_search,
     "install": lambda args, c: do_install(
         args[0], category=_opt_value(args, "--category", "", last=True),
@@ -1770,7 +1645,8 @@ _SLASH_ACTIONS = {
     "audit": lambda args, c: do_audit(name=_first_positional(args), console=c,
                                       deep="--deep" in args),
     "uninstall": lambda args, c: do_uninstall(
-        args[0], console=c, skip_confirm=True, invalidate_cache="--now" in args),
+        args[0], console=c, skip_confirm=True, invalidate_cache="--now" in args,
+        force="--force" in args),
     "reset": lambda args, c: do_reset(
         args[0], restore="--restore" in args, console=c, skip_confirm=True,
         invalidate_cache="--now" in args),
@@ -1782,10 +1658,10 @@ _SLASH_ACTIONS = {
 
 # Actions that need at least one argument -> usage lines printed when called bare.
 _SLASH_USAGE = {
-    "search": ("[bold red]Usage:[/] /skills search <query> [--source well-known|browse-sh] [--limit N] [--json]\n",),
+    "search": ("[bold red]Usage:[/] /skills search <query> [--limit N] [--json]\n",),
     "install": ("[bold red]Usage:[/] /skills install <identifier-or-url> [--name <name>] [--category <cat>] [--force] [--now]\n",),
     "inspect": ("[bold red]Usage:[/] /skills inspect <identifier>\n",),
-    "uninstall": ("[bold red]Usage:[/] /skills uninstall <name> [--now]\n",),
+    "uninstall": ("[bold red]Usage:[/] /skills uninstall <name> [--force] [--now]\n",),
     "reset": (
         "[bold red]Usage:[/] /skills reset <name> [--restore] [--now]\n",
         "[dim]Clears the bundled-skills manifest entry so future updates stop marking it as user-modified.[/]",
@@ -1820,16 +1696,16 @@ def _print_skills_help(console: Console) -> None:
     """Print help for the /skills slash command."""
     console.print(Panel(
         "[bold]Skills Hub Commands:[/]\n\n"
-        "  [cyan]browse[/] [--source official]   Browse all available skills (paginated)\n"
-        "  [cyan]search[/] <query>              Search registries for skills\n"
+        "  [cyan]browse[/]                      Browse the skill registry (paginated)\n"
+        "  [cyan]search[/] <query>              Search the skill registry\n"
         "  [cyan]install[/] <identifier>        Install a skill (with security scan)\n"
         "  [cyan]inspect[/] <identifier>        Preview a skill without installing\n"
         "  [cyan]list[/] [--source hub|builtin|local] [--enabled-only]\n"
         "       List installed skills; --enabled-only filters to the active profile's live set\n"
-        "  [cyan]check[/] [name]                Check hub skills for upstream updates\n"
-        "  [cyan]update[/] [name]               Update hub skills with upstream changes\n"
-        "  [cyan]audit[/] [name]                Re-scan hub skills for security\n"
-        "  [cyan]uninstall[/] <name>            Remove a hub-installed skill\n"
+        "  [cyan]check[/] [name]                Check installed skills for updates\n"
+        "  [cyan]update[/] [name]               Update installed skills\n"
+        "  [cyan]audit[/] [name]                Re-scan installed skills for security\n"
+        "  [cyan]uninstall[/] <name>            Remove an installed skill\n"
         "  [cyan]list-modified[/]               List bundled skills you've edited (kept by update)\n"
         "  [cyan]diff[/] <name>                 Diff your copy of a bundled skill vs the stock version\n"
         "  [cyan]reset[/] <name> [--restore]    Reset bundled-skill tracking (fix 'user-modified' flag)\n"

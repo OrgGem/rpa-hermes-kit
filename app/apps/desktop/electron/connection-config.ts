@@ -793,11 +793,6 @@ const LOCAL_PRIMARY_SCOPED_ROUTES = new Set([
   'GET /api/dashboard/font',
   'PUT /api/dashboard/font',
   'GET /api/dashboard/plugins',
-  // Web Access: each handler takes `?profile=` and acts on the gateway serving it.
-  'GET /api/webapp-access/status',
-  'POST /api/webapp-access/start',
-  'POST /api/webapp-access/stop',
-  'POST /api/webapp-access/restart',
   // GitHub PR link previews: the lookup runs in the named profile's secret scope (its own tokens).
   'GET /api/git/github-pr',
   // Linear issue link previews: same, with the profile's own Linear credentials.

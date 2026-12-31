@@ -60,8 +60,6 @@ it. New commands land often; `/help` in-session is always authoritative.
 /bundles                 List skill bundles (/<name> loads several skills)
 /learn <source>          Learn a reusable skill from dirs/URLs/this chat
 /memory [pending|approve|reject] Review pending memory writes / approval gate
-/pet [toggle|list|<slug>] Petdex mascot control (CLI)
-/pet hatch <description> Generate a new pet from a description (CLI)
 /cron [sub]              Manage scheduled tasks (CLI)
 /suggestions (/suggest)  Review suggested automations
 /blueprint (/bp) [name]  Set up an automation from a blueprint
@@ -94,7 +92,6 @@ it. New commands land often; `/help` in-session is always authoritative.
 /profile                 Active profile info
 /platforms               Platform connection status
 /journey (/learning)     Learned skills + memories timeline (CLI)
-/billing [topup|upgrade] Nous balance; topup adds credits, upgrade changes plan
 /copy [N]                Copy last response to clipboard (CLI)
 /paste                   Attach clipboard image (CLI)
 /image <path>            Attach a local image file (CLI)

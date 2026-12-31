@@ -350,17 +350,6 @@ def _finalize_routing(agent, api_mode, credential_pool):
     with suppress(Exception):
         agent._get_transport()
 
-    # The Nous agent key lives ~1 h. Without the proactive refresher every agent in the process
-    # discovers expiry reactively, on its own next request, all in the same minute: with 200
-    # in-process subagents that was a 401 storm each hour (620 in one run) and the credential
-    # pool benched the provider for all of them. The gateway and web server start this thread
-    # at boot; the CLI process (and everything spawned inside it) never did. Idempotent,
-    # process-wide, daemon.
-    if agent.provider == "nous":
-        with suppress(Exception):
-            from hermes_cli.nous_auth_keepalive import start_nous_auth_keepalive
-            start_nous_auth_keepalive()
-
     # Nous model policy follows the ROUTE (the welcome host serves one model); a credential-pool
     # swap can change the route later, so ``_swap_credential`` applies the same helper again.
     agent.model = startup_model(agent.provider, agent.base_url, agent.model)

@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/ui/tooltip'
 import { X } from '@/lib/icons'
 import { $firstTimeSplash } from '@/store/first-time-splash'
-import { $freeTierRoute, $freeTierStatus, freeTierStripPending } from '@/store/free-tier'
 import { $renameSplash } from '@/store/rename-splash'
 import type { SharedMetricsChoice } from '@/store/shared-metrics'
 import { $usageStatsOfferPlace, deferUsageStatsOffer, openUsageStatsDetails } from '@/store/usage-stats-offer'
@@ -33,14 +32,12 @@ function landingAfter(card: HTMLElement | null): HTMLElement | null {
  * The usage-stats offer at the foot of the chat sidebar (Figma 1335:32952, 1370:34567): the redesign's
  * place for classic's composer strip, so it shows wherever the sidebar does and nowhere else. Two
  * answers, neither focused; Details opens the short explainer; × puts it in the notifications tray
- * unanswered. One offer at a time: it waits while the free-tier notice is up, as the strip does,
- * while the sidebar's foot asks the visitor to sign up (create-account-card.tsx), and while a splash
+ * unanswered. One offer at a time: it waits while the sidebar's foot asks the visitor to sign up (create-account-card.tsx), and while a splash
  * is open: a click in the navigation closes a splash for good, and this card stands in it.
  */
 export function UsageStatsCard() {
   const copy = useUsageStatsCopy().card
   const place = useStore($usageStatsOfferPlace)
-  const freeTierNotice = freeTierStripPending(useStore($freeTierStatus), useStore($freeTierRoute))
   const signUpRequired = useStore($signUpRequired)
   const welcome = useStore($firstTimeSplash)
   const renamed = useStore($renameSplash)
@@ -48,7 +45,7 @@ export function UsageStatsCard() {
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
 
-  if (place !== 'card' || freeTierNotice || signUpRequired || welcome || renamed) {
+  if (place !== 'card' || signUpRequired || welcome || renamed) {
     return null
   }
 

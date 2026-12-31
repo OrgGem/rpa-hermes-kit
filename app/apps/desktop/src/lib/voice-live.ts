@@ -42,11 +42,9 @@ export type LiveEngineMode = (typeof LIVE_ENGINE_MODES)[number]
 export const LIVE_ENGINE_SIGN_IN: Partial<
   Record<LiveEngineMode, { account: string; authKey: string; nous?: boolean; plan: string; provider: string }>
 > = {
-  // `nous`: the Nous tool gateway also runs GPT-Live on the user's paid Nous credits.
   'gpt-live': {
     account: 'ChatGPT',
     authKey: 'voice.gpt_live.auth',
-    nous: true,
     plan: 'ChatGPT',
     provider: 'openai-codex'
   },
@@ -293,7 +291,6 @@ function parseEngineStatus(raw: unknown): LiveEngineStatus | undefined {
     ...(held && {
       credentials: {
         apiKey: held.api_key === true,
-        ...(typeof held.nous === 'boolean' && { nous: held.nous }),
         subscription: held.subscription === true
       }
     }),
