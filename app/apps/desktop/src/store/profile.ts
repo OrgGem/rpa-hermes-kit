@@ -5,7 +5,7 @@ import type { HermesConnection } from '@/global'
 import { getProfiles, hermesApi, setApiRequestProfile, STARTUP_REQUEST_TIMEOUT_MS } from '@/hermes'
 import { browserDraftOwnerFromHash } from '@/lib/browser-session-url'
 import { hostHas } from '@/lib/host-capabilities'
-import { agentDisplayName, DEFAULT_AGENT_NAME } from '@/lib/machine-label'
+import { agentDisplayName } from '@/lib/machine-label'
 import { persistStore } from '@/lib/persist-store'
 import { initialGatewayProfile } from '@/lib/platform'
 import { sortByProfileOrder as sortProfilesByOrder } from '@/lib/profile-order'
@@ -72,10 +72,6 @@ export function normalizeProfileKey(name: string | null | undefined): string {
 
   return value || 'default'
 }
-
-/** What the canonical `default` profile is called in the UI. The id itself
- *  stays `default` everywhere (RPC, storage, keys). */
-export const DEFAULT_AGENT_DISPLAY_NAME = DEFAULT_AGENT_NAME
 
 /** Presentation-only name for an agent/profile: the default profile reads as the machine's real
  *  name when it has one (e.g. "Spark"), else as `Hermes`. Every other name is returned untouched

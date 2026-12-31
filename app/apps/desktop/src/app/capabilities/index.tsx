@@ -12,6 +12,7 @@ import { type Translations, useI18n } from '@/i18n'
 import { queryClient } from '@/lib/query-client'
 import { invalidateSlashCompletions } from '@/lib/slash-completion-cache'
 import { useStoreSelector } from '@/lib/use-session-slice'
+import { appText } from '@/store/branding'
 import { $gateway, activeGatewayConnectionId } from '@/store/gateway'
 import { OFFICIAL_SKILLS_KEY } from '@/store/hub-actions'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
@@ -604,7 +605,7 @@ function capabilitiesShellMeta({
     // category page; the shell hides its header and tabs while it is open.
     hideHeader: catalogDrilldown,
     pageDescription: presentation.pageTitle && !catalogDrilldown ? description : undefined,
-    pageTitle: presentation.pageTitle && !catalogDrilldown ? 'Hermes Market' : undefined,
+    pageTitle: presentation.pageTitle && !catalogDrilldown ? appText('Hermes Market') : undefined,
     tabs
   }
 }

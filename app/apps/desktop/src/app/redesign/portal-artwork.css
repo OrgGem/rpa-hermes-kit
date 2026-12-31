@@ -261,6 +261,65 @@
   --artwork-h: 1280;
 }
 
+/* The person's own picture (artwork.ts paints its address, size and veil on <html>), on every theme and
+   in both modes: centred and covering the window. The canvas and the panels veil it with their own flat colour as
+   much as Settings › Appearance › Picture visibility says (artwork.ts works out each share). The
+   attribute is doubled to outrank the per-artwork, accent and custom-skin rules around this one. */
+:root[data-shell='portal'][data-brand-background][data-brand-background] {
+  --artwork-image: var(--brand-background);
+  --artwork-unit: max(calc(100vw / var(--brand-background-w)), calc(100vh / var(--brand-background-h)));
+  --artwork-w: var(--brand-background-w);
+  --artwork-h: var(--brand-background-h);
+  --artwork-x: calc(635 - var(--brand-background-w) / 2);
+  --artwork-y: calc(435 - var(--brand-background-h) / 2);
+  --artwork-shift: 0;
+  --artwork-image-blend: normal;
+  --artwork-repeat: no-repeat;
+  --artwork-over: linear-gradient(color-mix(in srgb, var(--portal-surface-canvas) var(--brand-veil-canvas), transparent));
+  --artwork-over-blend: normal;
+  --artwork-over-pos: 0 0;
+  --artwork-panel-noise: linear-gradient(transparent);
+  --artwork-stage-noise: linear-gradient(transparent);
+  --portal-surface-stage-veil: color-mix(in srgb, var(--portal-surface-stage) var(--brand-veil-panel), transparent);
+  --portal-surface-stage-veil-conversation: color-mix(
+    in srgb,
+    var(--portal-surface-stage) var(--brand-veil-conversation),
+    transparent
+  );
+  --portal-sidebar-panel-background: color-mix(
+    in srgb,
+    var(--portal-sidebar-background) var(--brand-veil-panel),
+    transparent
+  );
+}
+
+/* The frame's corner masks (portal-shell.css) are flat canvas, which shows as a chip over a picture:
+   round the zones that reach the frame's corners instead, as the docked sidebar already is. */
+:root[data-shell='portal'][data-brand-background] .portal-layout-tree:is(*, [data-slot='layout-tree'])::before,
+:root[data-shell='portal'][data-brand-background] .portal-layout-tree:is(*, [data-slot='layout-tree'])::after {
+  content: none;
+}
+
+:root[data-shell='portal'][data-brand-background] [data-tree-group] {
+  --frame-inner-radius: calc(var(--portal-radius-frame) - 1px);
+
+  &[data-window-top][data-window-start] {
+    border-start-start-radius: var(--frame-inner-radius);
+  }
+
+  &[data-window-top][data-window-end] {
+    border-start-end-radius: var(--frame-inner-radius);
+  }
+
+  &[data-window-bottom][data-window-start] {
+    border-end-start-radius: var(--frame-inner-radius);
+  }
+
+  &[data-window-bottom][data-window-end] {
+    border-end-end-radius: var(--frame-inner-radius);
+  }
+}
+
 /* Light Vanilla (Light/Wing 16292:23804): the same hatch in black .98 at .05 on #f2f2f2 (the
    02–06 screens; 01 draws it at half that). The white ghost differenced from the ground draws it
    near-black; a canvas veil sets its .049. */
@@ -434,6 +493,13 @@
   background-blend-mode: normal;
 }
 
+/* Over the person's own picture that floor would be a solid bar: frost what passes under it instead. */
+:root[data-shell='portal'][data-brand-background]
+  [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+  background: color-mix(in srgb, var(--portal-surface-stage) 45%, transparent);
+  backdrop-filter: blur(1.5rem);
+}
+
 /* A page's non-scrolling nav panel (Settings 16292:19818) uses the sidebar's veil over the parent
    overlay surface's aligned artwork. */
 :root[data-shell='portal'] [data-page-surface] .page-sidebar-panel {
@@ -545,9 +611,10 @@
 
 /* A flat fill below the pinned bubble cuts a horizontal stripe through the picture. When artwork
    is active, the stationary edge uses the same paint as the stage, at its own window coordinates
-   (plain modes and custom skins keep the flat fill above; :where() preserves Window Glass's later
+   (plain modes, and custom skins without the person's own picture, keep the flat fill above; :where() preserves Window Glass's later
    `background: none` override). */
 :root[data-shell='portal']:where(
+    [data-brand-background],
     :not([data-custom-skin]):is(
       .dark[data-artwork-dark]:not([data-artwork-dark='none']),
       :not(.dark)[data-artwork-light]:not([data-artwork-light='none'])

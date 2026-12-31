@@ -36,6 +36,8 @@ import {
 } from '@hermes/shared/i18n'
 import { atom } from 'nanostores'
 
+import { brandCopy } from '@/lib/brand-text'
+import { $brandName } from '@/store/branding'
 import { portalPresentation } from '@/store/shell-presentation'
 
 import {
@@ -381,7 +383,7 @@ export function resolveTranslations(locale: Locale, shell: ShellWording = curren
   const cached = resolved.get(cacheKey)
 
   if (cached && cached.version === version) {
-    return cached.value
+    return brandCopy(cached.value, $brandName.get())
   }
 
   let value = shell === 'redesign' ? redesignCatalog(locale, baseCatalog(locale)) : baseCatalog(locale)
@@ -397,7 +399,7 @@ export function resolveTranslations(locale: Locale, shell: ShellWording = curren
 
   resolved.set(cacheKey, { version, value })
 
-  return value
+  return brandCopy(value, $brandName.get())
 }
 
 /** Test seam: forget every registration. */

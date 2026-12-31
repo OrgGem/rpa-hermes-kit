@@ -99,6 +99,22 @@ Desktop → Hermes Market → Skills có mục **NocoBase Skill Registry**: tìm
 
 Lệnh `cli skills search/install` vẫn dùng các kho công cộng, chưa đọc Skill Registry.
 
+## Cá nhân hóa giao diện
+
+Desktop → Settings → Appearance:
+
+| Mục | Đổi được gì |
+|---|---|
+| Theme | Sáng/tối, màu nhấn (có bảng chọn màu riêng) và 14 bộ theme |
+| App name | Tên trên thanh bên, tiêu đề cửa sổ, khay hệ thống và trong câu chữ của app, tối đa 40 ký tự |
+| Logo | Ảnh PNG, JPEG, WebP hoặc SVG; dùng cho thanh bên, màn hình chờ, icon cửa sổ và khay hệ thống |
+| Background picture | Ảnh nền của riêng bạn, dùng với mọi theme, chỉnh độ rõ 10–60% |
+| Chat Font | Font bất kỳ đã cài trên máy |
+
+- Lưu trên máy này, trong `~/.hermes/branding/` và `~/.hermes/ui-preferences.json`; ảnh không gửi đi đâu.
+- Vẫn giữ tên gốc: trang About, tên dịch vụ như Hermes Cloud, lối tắt trên màn hình và tin nhắn bạn gõ.
+- Ảnh nền chỉ hiện ở giao diện mới (Redesigned interface).
+
 ## Kiro
 
 Cần Kiro CLI chính thức: https://kiro.dev/docs/cli/installation/. Sau đó đăng nhập trong Settings → Providers → Kiro hoặc `cli auth add kiro`, rồi chọn model bằng `cli model`. Hermes gọi `kiro-cli acp` và để Kiro CLI giữ phiên đăng nhập. `KIRO_API_KEY` trong `~/.hermes/.env` cũng dùng được; `KIRO_CLI_PATH` chỉ tới tệp chạy nếu nó không nằm trong PATH.

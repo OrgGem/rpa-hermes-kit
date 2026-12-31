@@ -7,6 +7,7 @@ import { atom, computed } from 'nanostores'
 
 import { persistentAtom } from '@/lib/persisted'
 import { readJson, readKey, writeJson } from '@/lib/storage'
+import { $brandBackground, $branding, type BrandImage } from '@/store/branding'
 import { $portalShell } from '@/store/shell-variant'
 
 /** The cycle every theme walks, and the order "Make it yours" offers them: the picker's own order
@@ -65,7 +66,10 @@ export const NO_ARTWORK = 'none'
 /** Explicit opt-in to rotating launch artworks (persisted so turning the switch ON survives reload). */
 export const ROTATE_ARTWORK = 'rotate'
 
-export type ArtworkChoice = Artwork | typeof NO_ARTWORK
+/** The person's own picture (store/branding.ts), on whichever theme is on. */
+export const CUSTOM_ARTWORK = 'custom'
+
+export type ArtworkChoice = Artwork | typeof CUSTOM_ARTWORK | typeof NO_ARTWORK
 export type StoredArtworkChoice = ArtworkChoice | typeof ROTATE_ARTWORK
 
 /** The three background states telemetry reports, daily-unique: the rotating default (art on, no explicit
@@ -77,7 +81,7 @@ export function appearanceArtBucket(choice: StoredArtworkChoice | null | undefin
     return 'appearance_art_none'
   }
 
-  return choice && choice !== ROTATE_ARTWORK && isArtwork(choice) ? 'appearance_art_custom' : 'appearance_art_default'
+  return choice === CUSTOM_ARTWORK || isArtwork(choice) ? 'appearance_art_custom' : 'appearance_art_default'
 }
 
 /** The artwork the person chose (defaults to NO_ARTWORK / no background on fresh installs), or
@@ -85,18 +89,19 @@ export function appearanceArtBucket(choice: StoredArtworkChoice | null | undefin
 export const ARTWORK_CHOICE_KEY = 'hermes.desktop.portalArtwork.v1'
 
 export const $artworkChoice = persistentAtom<StoredArtworkChoice | null>(ARTWORK_CHOICE_KEY, NO_ARTWORK, {
-  decode: raw => (raw === NO_ARTWORK || raw === ROTATE_ARTWORK || isArtwork(raw) ? raw : NO_ARTWORK),
+  decode: raw => 
+    raw === NO_ARTWORK || raw === ROTATE_ARTWORK || raw === CUSTOM_ARTWORK || isArtwork(raw) ? raw : NO_ARTWORK,
   encode: value => value
 })
 
-export function chooseArtwork(artwork: Artwork): void {
+export function chooseArtwork(artwork: Artwork | typeof CUSTOM_ARTWORK): void {
   $artworkChoice.set(artwork)
 }
 
-/** Settings' artwork switch. Off paints none; on again persists rotating launches across reloads
+/** Settings' artwork switch. Off paints none; on again paints the person's own picture, else persists rotating launches across reloads
  *  (the welcome's "Make it yours" is where one artwork is picked for good). */
 export function setArtworkShown(shown: boolean): void {
-  $artworkChoice.set(shown ? ROTATE_ARTWORK : NO_ARTWORK)
+  $artworkChoice.set(!shown ? NO_ARTWORK : $branding.get().background ? CUSTOM_ARTWORK : ROTATE_ARTWORK)
 }
 export const $paintedArtwork = atom<null | Record<ArtworkMode, ArtworkChoice>>(null)
 
@@ -128,6 +133,45 @@ const bootMode = (): ArtworkMode =>
 /** Native windows share their main process's launch id; in a browser every page load is a launch. */
 const LAUNCH_ID = window.hermesDesktop?.launchId ?? randomUuid()
 
+/** The rails and status bar show this much more of the picture than the panels do, never all of it:
+ *  their labels sit straight on it. */
+const RAIL_EXTRA = 20
+const RAIL_MAX = 85
+/** A conversation shows this share of what the other panels show. */
+const CONVERSATION_SHARE = 0.7
+
+/** The person's picture as portal-artwork.css reads it: its address, its size, and the veils over it.
+ *  The panels lie on the already veiled canvas, so theirs make up the rest of the way to `strength`. */
+function paintPicture(root: HTMLElement, picture: BrandImage | null | undefined, strength: number): void {
+  const rail = Math.min(RAIL_MAX, strength + RAIL_EXTRA)
+  const veil = (visible: number) => `${(100 - visible).toFixed(1)}%`
+  const values = picture && {
+    '--brand-background': `url("${picture.url}")`,
+    '--brand-background-w': String(picture.width),
+    '--brand-background-h': String(picture.height),
+    '--brand-veil-canvas': veil(rail),
+    '--brand-veil-panel': veil((100 * strength) / rail),
+    '--brand-veil-conversation': veil((100 * CONVERSATION_SHARE * strength) / rail)
+  }
+
+  root.toggleAttribute('data-brand-background', Boolean(values))
+
+  for (const name of [
+    '--brand-background',
+    '--brand-background-w',
+    '--brand-background-h',
+    '--brand-veil-canvas',
+    '--brand-veil-panel',
+    '--brand-veil-conversation'
+  ] as const) {
+    if (values) {
+      root.style.setProperty(name, values[name])
+    } else {
+      root.style.removeProperty(name)
+    }
+  }
+}
+
 /** Mirrors the artwork onto `<html data-artwork-dark/-light>` before the first paint, so a theme
  *  switch is a class flip with nothing to decide: the person's choice, else the launch's pick, made
  *  the first time this window renders the redesign without a choice. Classic windows (and the Browser,
@@ -146,8 +190,13 @@ export function installArtworkAttributes(root: HTMLElement = document.documentEl
     return launchPick
   }
 
-  return computed([$portalShell, $artworkChoice], (portal, choice) => ({ portal, choice })).subscribe(
-    ({ choice, portal }) => {
+  return computed(
+    [$portalShell, $artworkChoice, $brandBackground, $branding],
+    (portal, choice, picture, { backgroundStrength }) => ({ portal, choice, picture, backgroundStrength })
+  ).subscribe(
+    ({ backgroundStrength, choice, picture, portal }) => {
+      paintPicture(root, portal && choice === CUSTOM_ARTWORK ? picture : null, backgroundStrength)
+
       if (!portal) {
         delete root.dataset.artworkDark
         delete root.dataset.artworkLight
@@ -156,9 +205,14 @@ export function installArtworkAttributes(root: HTMLElement = document.documentEl
         return
       }
 
-      const pick = choice === null || choice === ROTATE_ARTWORK ? launchArtwork() : choice
+      const pick =
+        choice === null || choice === ROTATE_ARTWORK
+          ? launchArtwork()
+          : choice === CUSTOM_ARTWORK && !picture
+            ? NO_ARTWORK
+            : choice
       const painted =
-        pick === NO_ARTWORK
+        pick === NO_ARTWORK || pick === CUSTOM_ARTWORK
           ? { dark: pick, light: pick }
           : { dark: artworkForMode(pick, 'dark'), light: artworkForMode(pick, 'light') }
 

@@ -4,8 +4,8 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useDelayedLoading } from '@/components/assistant-ui/thread/use-delayed-loading'
 import { useI18n } from '@/i18n'
 import { en } from '@/i18n/en'
+import { defaultAgentName } from '@/lib/machine-label'
 import { $hermesStarting } from '@/store/boot'
-import { DEFAULT_AGENT_DISPLAY_NAME } from '@/store/profile'
 import { $remoteLaunchActive } from '@/store/remote-launch'
 import { $gatewayState } from '@/store/session'
 import { usePortalShell } from '@/store/shell-variant'
@@ -118,7 +118,7 @@ export function useCyclingPlaceholder({
   const { t } = useI18n()
   const redesign = usePortalShell()
   const motionDisabled = useAnimationsDisabled(redesign && !stopped)
-  const name = agent.trim() || DEFAULT_AGENT_DISPLAY_NAME
+  const name = agent.trim() || defaultAgentName()
   const configuredPlaceholders = t.composer.portalPlaceholders as unknown
   const phrases = useMemo(() => portalStarterLines(configuredPlaceholders, name), [configuredPlaceholders, name])
   const [index, setIndex] = useState(0)

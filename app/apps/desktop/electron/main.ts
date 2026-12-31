@@ -120,6 +120,7 @@ import {
 } from './bootstrap-platform'
 import { decideBootstrapRepair } from './bootstrap-repair-guard'
 import { bootstrapSnapshot } from './bootstrap-state'
+import { createNativeBranding } from './branding'
 import { installBrowserNavGestures } from './browser-nav-gestures'
 import {
   BROWSER_WINDOW_HEIGHT,
@@ -1469,6 +1470,16 @@ const windowChrome = createWindowChromeBands<BrowserWindow>({
     sendWindowStateChanged(undefined, win)
   }
 })
+
+// The name and logo the person gave the app, on its windows and tray (branding.ts).
+const nativeBranding = createNativeBranding({
+  root: uiPreferencesRoot(HERMES_HOME),
+  values: tryReadUiPreferences(uiPreferencesPath(uiPreferencesRoot(HERMES_HOME)))?.values,
+  getIconPath: getAppIconPath,
+  getStockDockIconPath: stockDockIconPath,
+  onChange: () => minimizeToTray.refresh()
+})
+void nativeBranding.prune()
 
 // Right-edge window-control reservation lives in titlebar-overlay-width.ts
 // (pure + unit-testable); computeNativeOverlayWidth() applies it per platform.
@@ -5769,12 +5780,20 @@ function registerPowerResumeListeners() {
   }
 }
 
+// What a run from source shows in the Dock; a packaged build keeps the bundle icon so macOS can
+// style it (#73195). The window icon is full-bleed for Linux; the Dock wants the mac grid.
+function stockDockIconPath() {
+  return shouldOverrideDockIcon({ platform: process.platform, isPackaged: app.isPackaged })
+    ? (resolveAppIcon([path.join(APP_ROOT, 'assets', 'icon-mac.png')]) ?? getAppIconPath())
+    : null
+}
+
 function getAppIconPath() {
   // Fail-soft: skip candidates that exist but don't decode (truncated PNG in a
   // packaged app.asar previously crashed createWindow mid-session). Missing
   // every candidate is fine — the window then uses the platform default icon.
   try {
-    return resolveAppIcon(APP_ICON_PATHS)
+    return resolveAppIcon([nativeBranding.logoPath() ?? '', ...APP_ICON_PATHS])
   } catch {
     return undefined
   }
@@ -10939,6 +10958,7 @@ const sessionWindows = createSessionWindowRegistry()
 const minimizeToTray = createMinimizeToTray({
   preferencesPath: path.join(app.getPath('userData'), 'minimize-to-tray.json'),
   getIconPath: getAppIconPath,
+  getAppName: () => nativeBranding.name(),
   // A tray click is an explicit relaunch gesture (#130810): restore with
   // activation (show + focus), not the ambient showInactive path.
   restoreMainWindow: () =>
@@ -10991,7 +11011,7 @@ function spawnSecondaryWindow({
     height: SESSION_WINDOW_MIN_HEIGHT,
     minWidth: SESSION_WINDOW_MIN_WIDTH,
     minHeight: SESSION_WINDOW_MIN_HEIGHT,
-    title: 'Hermes',
+    title: nativeBranding.name(),
     ...nativeWindowFrameOptions('chat'),
     trafficLightPosition: IS_MAC ? windowChrome.buttonPositionFor('chat') : undefined,
     ...chatWindowSurfaceOptions(),
@@ -11089,7 +11109,7 @@ function spawnBrowserWindow(tabId) {
     height: BROWSER_WINDOW_HEIGHT,
     minWidth: BROWSER_WINDOW_MIN_WIDTH,
     minHeight: BROWSER_WINDOW_MIN_HEIGHT,
-    title: 'Hermes',
+    title: nativeBranding.name(),
     ...nativeWindowFrameOptions('browser'),
     trafficLightPosition: IS_MAC ? windowChrome.buttonPositionFor('browser') : undefined,
     ...chatWindowSurfaceOptions(),
@@ -11197,7 +11217,7 @@ function createInstanceWindow(
     ...nextInstanceBounds(source),
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
-    title: 'Hermes',
+    title: nativeBranding.name(),
     ...nativeWindowFrameOptions('chat'),
     trafficLightPosition: IS_MAC ? windowChrome.buttonPositionFor('chat') : undefined,
     ...chatWindowSurfaceOptions(),
@@ -12274,7 +12294,7 @@ function createWindow(bootRenderer?: { index: string; missing: string[] } | null
     ),
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
-    title: 'Hermes',
+    title: nativeBranding.name(),
     // macOS keeps `titleBarStyle: 'hidden'` with its traffic-light overlay. Windows keeps the
     // DWM frame (shadow, rounded corners, Aero Snap, resize borders) without a native overlay;
     // Linux/WSLg are frameless. Windows/Linux/WSLg paint min/max/close in the renderer.
@@ -12312,10 +12332,10 @@ function createWindow(bootRenderer?: { index: string; missing: string[] } | null
   windowChrome.track(mainWindow, 'chat')
 
   if (IS_MAC) {
-    // Packaged builds keep the bundle icon so macOS can style it (#73195).
-    if (icon && shouldOverrideDockIcon({ platform: process.platform, isPackaged: app.isPackaged })) {
-      // The window icon is full-bleed for Linux; the Dock wants the mac grid.
-      app.dock?.setIcon(resolveAppIcon([path.join(APP_ROOT, 'assets', 'icon-mac.png')]) ?? icon)
+    const dockIcon = resolveAppIcon([nativeBranding.logoPath() ?? '']) ?? stockDockIconPath()
+
+    if (dockIcon) {
+      app.dock?.setIcon(dockIcon)
     }
   }
 
@@ -15623,6 +15643,7 @@ registerLocalSkinIpc(ipcMain, HERMES_HOME, id => windowConnectionRoutes.get(id)?
 registerMachineUiPreferences(HERMES_HOME, snapshot => {
   adoptShellPreference(snapshot.values)
   windowChrome.applyPreferences(snapshot.values)
+  nativeBranding.applyPreferences(snapshot.values)
 })
 // Another writer (the Webapp) changed the shared list: same teardown as a local save/remove.
 gatewayConnectionsStore.watch({

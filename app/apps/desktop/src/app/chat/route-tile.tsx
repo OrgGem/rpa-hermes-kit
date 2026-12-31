@@ -14,6 +14,7 @@ import { useContributions } from '@/contrib/react/use-contributions'
 import { runtimeTranslations, type Translations, useI18n } from '@/i18n'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { LinkPaneContext } from '@/lib/external-link'
+import { appText } from '@/store/branding'
 import {
   $routeTiles,
   closeRouteTile,
@@ -70,7 +71,7 @@ const BUILTIN_PAGES: Record<string, BuiltinPage> = {
     render: () => <CapabilitiesView surface="capabilities" />,
     title: 'Capabilities',
     // The redesign names this destination "Hermes Market"; classic keeps "Capabilities".
-    label: () => 'Hermes Market'
+    label: () => appText('Hermes Market')
   },
   [INBOX_ROUTE]: { render: () => <InboxView />, title: 'Inbox', label: t => t.sidebar.nav.inbox },
   [CRON_ROUTE]: {

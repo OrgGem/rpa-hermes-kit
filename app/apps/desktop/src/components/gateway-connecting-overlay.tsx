@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useIsCloudPrimary } from '@/app/gateway/hooks/cloud-primary'
 import wingUrl from '@/assets/wing-engraved.png'
+import { BrandMark } from '@/components/brand-mark'
 import { $firstRunRemoteSetupOpen } from '@/components/shell-modal-hosts'
 import { Button } from '@/components/ui/button'
 import { prefersReducedMotion } from '@/hooks/use-media-query'
@@ -19,6 +20,7 @@ import type { DeepPartial, WingBreezeSettings } from '@/lib/wing-breeze/engine'
 import { useWingInk } from '@/lib/wing-breeze/portal-ink'
 import { WingBreeze } from '@/lib/wing-breeze/wing-breeze'
 import { $desktopBoot, type DesktopBootState, triggerInPlaceBootRetry } from '@/store/boot'
+import { $brandLogo } from '@/store/branding'
 import { $gatewaySwitching } from '@/store/gateway-switch'
 import { $windowMachineUpdating } from '@/store/machine-updating'
 import { $notifications } from '@/store/notifications'
@@ -176,6 +178,7 @@ function ConnectingOverlayView({ headline, onExit, onWingReady, phase, subtitle,
   const { t } = useI18n()
   const updating = useStore($windowMachineUpdating)
   const waking = wakingMessage(useStore($notifications)) ?? (updating && t.boot.errors.machineUpdating(updating.machine))
+  const logo = useStore($brandLogo)
   const headlineRef = useRef<HTMLHeadingElement | null>(null)
   const ink = useWingInk(headlineRef)
   const settings = useMemo(() => ({ ...WING_SETTINGS, ink }), [ink])
@@ -196,9 +199,13 @@ function ConnectingOverlayView({ headline, onExit, onWingReady, phase, subtitle,
         <SlowSetupStart onExit={onExit} />
       ) : (
         <div className="portal-connecting-stack">
-          <div className="portal-connecting-wing">
-            <WingBreeze className="portal-connecting-canvas" onReady={onWingReady} settings={settings} src={wingUrl} />
-          </div>
+          {logo === null ? (
+            <div className="portal-connecting-wing">
+              <WingBreeze className="portal-connecting-canvas" onReady={onWingReady} settings={settings} src={wingUrl} />
+            </div>
+          ) : (
+            <BrandMark className="portal-connecting-logo" />
+          )}
           <div className="portal-connecting-copy" role="status">
             <h1 className="portal-connecting-headline" ref={headlineRef}>{headline}</h1>
             <p className="portal-connecting-subtitle">{subtitle}</p>

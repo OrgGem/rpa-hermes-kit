@@ -87,6 +87,7 @@ import { AppearanceOverview } from './appearance-overview'
 import { appearanceOverviewCopy } from './appearance-overview-copy'
 import { appearanceSearchEntries } from './appearance-search'
 import { APPEARANCE_SUBPAGES, type AppearanceSubpageId } from './appearance-subpages'
+import { BrandingRows } from './branding-settings'
 import { ChatFontSetting } from './chat-font-setting'
 import { MODE_OPTIONS } from './constants'
 import { setNested } from './helpers'
@@ -1431,9 +1432,6 @@ export function AppearanceAdvancedSettings() {
       <SettingsGroup meta={forHost(pages.savedHere)} title={copy.groups.text}>
         <SettingsCard>
           <UiScaleRow copy={copy.interfaceScale} />
-          <div id={settingElementId(ids.chatFont)}>
-            <ChatFontSetting />
-          </div>
           <TextDirectionRow copy={copy.textDirection} />
         </SettingsCard>
       </SettingsGroup>
@@ -1521,6 +1519,7 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
         />
       )}
 
+      {show('theme') && <BrandingRows />}
       {show('theme') && <AppearanceThemeSettings compact={subpage === undefined} query={query} setQuery={setQuery} />}
       {show('typography') && <AppearanceTypographySettings />}
       {show('window-layout') && <AppearanceWindowLayoutSettings />}

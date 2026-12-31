@@ -1,4 +1,5 @@
 import type { GatewayWsUrlResult } from '@hermes/shared'
+import type { BrandImageKind } from '@hermes/shared/branding'
 import type { HermesSkin } from '@hermes/shared/skin'
 import type { TranslucencyState } from '@hermes/shared/translucency'
 
@@ -529,6 +530,12 @@ declare global {
       setTranslucency?: (payload: TranslucencyState) => void
       setKeepAwake?: (mode: KeepAwakeMode) => void
       onKeepAwakeOffer?: (callback: () => void) => () => void
+      /** Pictures the person chose for the app's logo and background, kept on this computer. */
+      branding?: {
+        /** Stores the picture and answers the file name to keep in the branding preference. */
+        saveImage: (kind: BrandImageKind, bytes: Uint8Array) => Promise<string>
+        readImage: (kind: BrandImageKind, file: string) => Promise<null | Uint8Array>
+      }
       minimizeToTray?: {
         get: () => Promise<{ enabled: boolean; available: boolean }>
         set: (on: boolean) => Promise<{ enabled: boolean; available: boolean }>

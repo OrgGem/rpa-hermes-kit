@@ -1,5 +1,5 @@
 import { translateNow } from '@/i18n'
-import { DEFAULT_AGENT_NAME } from '@/lib/machine-label'
+import { defaultAgentName } from '@/lib/machine-label'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $fleetRoster } from '@/store/fleet-roster'
 
@@ -34,7 +34,7 @@ export function loginOwnerName(connectionId: null | string, profile: null | stri
 
   const listed = $fleetRoster.get()?.agents.find(row => row.connectionId === connectionId && row.profile === agent)
   const titled = listed?.profileMetadata?.title?.trim() || listed?.profileMetadata?.display_name?.trim()
-  const name = titled || (agent === 'default' ? DEFAULT_AGENT_NAME : agent)
+  const name = titled || (agent === 'default' ? defaultAgentName() : agent)
   // The saved label as it is, an address too: it is what tells two machines apart here.
   const machine = severalMachines ? savedRow(connectionId)?.label.trim() : ''
 

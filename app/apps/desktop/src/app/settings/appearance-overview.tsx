@@ -17,10 +17,13 @@ import { $toursEnabled, setToursEnabled } from '@/store/tours'
 import { useTheme } from '@/themes/context'
 
 import { ArtworkPicker } from '../discovery/make-it-yours'
-import { $artworkChoice, NO_ARTWORK, setArtworkShown } from '../redesign/artwork'
+import { $artworkChoice, CUSTOM_ARTWORK, NO_ARTWORK, setArtworkShown } from '../redesign/artwork'
 
 import { appearanceOverviewCopy } from './appearance-overview-copy'
 import { AccentRow, ColorModeRow, SidebarViewRow } from './appearance-theme-rows'
+import { brandingCopy } from './branding-copy'
+import { BrandingRows } from './branding-settings'
+import { ChatFontSetting } from './chat-font-setting'
 import { InterfaceModeSettings, RedesignedInterfaceToggle } from './interface-mode-settings'
 import { ListRow, RowFootnoteAction, SettingsContent, ToggleRow } from './primitives'
 import { SettingsCard, SettingsGroup, SettingsPageDescription } from './settings-card'
@@ -53,6 +56,8 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
   const toursEnabled = useStore($toursEnabled)
   const spentTips = useStore($spentTipCount)
   const artworkChoice = useStore($artworkChoice)
+  // The person's own picture shows on every theme; the drawn artworks on the default one only.
+  const showsArtwork = ownsArtwork || artworkChoice === CUSTOM_ARTWORK
   useSettingDeepLink('config:appearance')
 
   return (
@@ -96,6 +101,15 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
             resetThemeLabel={copy.switchToPortal}
           />
         </section>
+
+        <SettingsGroup meta={forHost(pages.savedHere)} title={brandingCopy(locale).title}>
+          <SettingsCard>
+            <BrandingRows />
+            <div id={settingElementId(ids.chatFont)}>
+              <ChatFontSetting />
+            </div>
+          </SettingsCard>
+        </SettingsGroup>
 
         <SettingsGroup meta={forHost(pages.savedHere)} title={copy.reading}>
           <SettingsCard>
@@ -161,19 +175,19 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
             </div>
             <ToggleRow
               below={
-                !ownsArtwork && (
+                !showsArtwork && (
                   <RowFootnoteAction onClick={() => setTheme(defaultThemeName)}>
                     {copy.switchToPortal}
                   </RowFootnoteAction>
                 )
               }
-              checked={ownsArtwork && artworkChoice !== NO_ARTWORK}
-              description={ownsArtwork ? copy.artworkDescription : copy.artworkDisabledNote}
-              disabled={!ownsArtwork}
+              checked={showsArtwork && artworkChoice !== NO_ARTWORK}
+              description={showsArtwork ? copy.artworkDescription : copy.artworkDisabledNote}
+              disabled={!showsArtwork}
               id={settingElementId(ids.artwork)}
               label={copy.artwork}
               onChange={shown => {
-                if (!ownsArtwork) {
+                if (!showsArtwork) {
                   return
                 }
 

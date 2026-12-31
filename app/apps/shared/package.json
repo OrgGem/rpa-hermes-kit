@@ -11,6 +11,7 @@
     "./ansi": "./src/ansi.ts",
     "./billing": "./src/billing-types.ts",
     "./billing-policy": "./src/billing-policy.ts",
+    "./branding": "./src/branding.ts",
     "./charge-settlement": "./src/charge-settlement.ts",
     "./circular-buffer": "./src/circular-buffer.ts",
     "./color": "./src/color.ts",

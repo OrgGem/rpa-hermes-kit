@@ -1,4 +1,5 @@
 import { applyDocumentLocale, isRecord } from '@hermes/shared/i18n'
+import { useStore } from '@nanostores/react'
 import {
   createContext,
   type ReactNode,
@@ -12,6 +13,7 @@ import {
 } from 'react'
 
 import { getHermesConfigRecord, type HermesConfigRecord, retainConfigReadOrigin, saveHermesConfig } from '@/hermes'
+import { $brandName } from '@/store/branding'
 import { usePortalPresentation } from '@/store/shell-presentation'
 
 import { takeBootConfig } from './boot-language'
@@ -161,6 +163,8 @@ export function I18nProvider({
   const registryVersion = useLocaleRegistryVersion()
   // The shell picks the wording (classic vs the redesign overlay); a toggle flip re-resolves `t`.
   const shell = shellWordingFor(usePortalPresentation())
+  // The app's name as the person set it: `t` and every copy module say it.
+  const brandName = useStore($brandName)
 
   // A shell switch may need a chunk whose import already gave up: let it ask again.
   useEffect(() => {
@@ -364,9 +368,9 @@ export function I18nProvider({
       t: resolveTranslations(locale, shell)
     }),
     // `registryVersion` is the registry's change token: a pack landing after
-    // first paint re-resolves `t` without a locale change.
+    // first paint re-resolves `t` without a locale change. `brandName` is another.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isSavingLocale, locale, registryVersion, saveError, setLocale, shell]
+    [brandName, isSavingLocale, locale, registryVersion, saveError, setLocale, shell]
   )
 
   const status = useMemo<I18nConfigStatus>(

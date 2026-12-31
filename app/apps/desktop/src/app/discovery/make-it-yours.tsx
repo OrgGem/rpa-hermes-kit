@@ -1,9 +1,10 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
+import { $brandBackground } from '@/store/branding'
 import { recordIaAction } from '@/store/ia-metrics'
 import { themeModePick } from '@/store/ia-metrics-contract'
 import { $visibleAccent, pickPortalAccent, PORTAL_ACCENTS } from '@/store/portal-accent'
@@ -16,11 +17,13 @@ import {
   type Artwork,
   artworksFor,
   chooseArtwork,
+  CUSTOM_ARTWORK,
   NO_ARTWORK,
   setArtworkShown
 } from '../redesign/artwork'
 import { appearanceAdvancedCopy } from '../settings/appearance-advanced-copy'
 import { appearanceOverviewCopy } from '../settings/appearance-overview-copy'
+import { brandingCopy } from '../settings/branding-copy'
 
 import { CustomAccentSwatch } from './custom-accent-swatch'
 import { useFirstTimeCopy } from './first-time-copy'
@@ -153,6 +156,7 @@ export function ArtworkPicker({
   onResetTheme?: () => void
 }) {
   const copy = useFirstTimeCopy().splash.theme
+  const { locale } = useI18n()
   const { renderedMode } = useTheme()
   const choice = useStore($artworkChoice)
   const painted = useStore($paintedArtwork)
@@ -164,11 +168,18 @@ export function ArtworkPicker({
 
   const modeArtworks = useMemo(() => artworksFor(renderedMode), [renderedMode])
   const activeArtwork = !noArtworkSelected && painted ? painted[renderedMode] : null
-  const selectedArtwork: Artwork | null =
-    activeArtwork && activeArtwork !== NO_ARTWORK && modeArtworks.includes(activeArtwork) ? activeArtwork : null
+  const selectedArtwork: Artwork | typeof CUSTOM_ARTWORK | null =
+    activeArtwork === CUSTOM_ARTWORK || modeArtworks.includes(activeArtwork as Artwork)
+      ? (activeArtwork as Artwork | typeof CUSTOM_ARTWORK)
+      : null
 
   // Stable order: "No background" always leads, followed by the mode's artworks without jumping on selection.
-  const orderedItems = useMemo<Array<Artwork | typeof NO_ARTWORK>>(() => [NO_ARTWORK, ...modeArtworks], [modeArtworks])
+  // The person's own picture sits beside it once they have one.
+  const picture = useStore($brandBackground)
+  const orderedItems = useMemo<Array<Artwork | typeof CUSTOM_ARTWORK | typeof NO_ARTWORK>>(
+    () => [NO_ARTWORK, ...(picture ? [CUSTOM_ARTWORK] as const : []), ...modeArtworks],
+    [modeArtworks, picture]
+  )
 
   const syncScrollEdges = useCallback(() => {
     const el = trackRef.current
@@ -271,9 +282,18 @@ export function ArtworkPicker({
               const selected = selectedArtwork === entry
 
               return (
-                <label className="discovery-artwork" data-artwork={entry} key={entry}>
+                <label
+                  className="discovery-artwork"
+                  data-artwork={entry}
+                  key={entry}
+                  style={
+                    entry === CUSTOM_ARTWORK
+                      ? ({ '--discovery-artwork-image': `url("${picture?.url}")` } as CSSProperties)
+                      : undefined
+                  }
+                >
                   <input
-                    aria-label={copy.artwork.names[entry]}
+                    aria-label={entry === CUSTOM_ARTWORK ? brandingCopy(locale).yourPicture : copy.artwork.names[entry]}
                     checked={selected}
                     className="sr-only"
                     disabled={disabled}

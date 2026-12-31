@@ -13,6 +13,7 @@ export interface MinimizeToTrayStatus {
 interface Options {
   preferencesPath: string
   getIconPath: () => string | undefined
+  getAppName: () => string
   restoreMainWindow: () => void
   isQuittingForHandoff: () => boolean
   log: (message: string) => void
@@ -106,6 +107,43 @@ export function createMinimizeToTray(options: Options) {
     options.restoreMainWindow()
   }
 
+  const trayIcon = () => {
+    const iconPath = options.getIconPath()
+    const size = process.platform === 'darwin' ? 18 : 24
+    const icon = iconPath ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty()
+
+    return icon.isEmpty() ? icon : icon.resize({ width: size, height: size })
+  }
+
+  const labelTray = (target: Tray) => {
+    const name = options.getAppName()
+
+    target.setToolTip(name)
+    target.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: `Show ${name}`, click: restore },
+        { type: 'separator' },
+        // Do not bypass the ordinary active-work confirmation or teardown.
+        { label: `Quit ${name}`, click: () => app.quit() }
+      ])
+    )
+  }
+
+  /** The app's name or icon changed while the tray was up. */
+  const refresh = () => {
+    if (!tray || tray.isDestroyed()) {
+      return
+    }
+
+    const icon = trayIcon()
+
+    if (!icon.isEmpty()) {
+      tray.setImage(icon)
+    }
+
+    labelTray(tray)
+  }
+
   const destroyTray = (force = false) => {
     stopWatchingHost?.()
     stopWatchingHost = undefined
@@ -168,28 +206,14 @@ export function createMinimizeToTray(options: Options) {
           return status()
         }
 
-        const iconPath = options.getIconPath()
-        const icon = iconPath ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty()
+        const icon = trayIcon()
 
         if (icon.isEmpty()) {
           throw new Error('No usable tray icon')
         }
 
-        tray = new Tray(
-          icon.resize({
-            width: process.platform === 'darwin' ? 18 : 24,
-            height: process.platform === 'darwin' ? 18 : 24
-          })
-        )
-        tray.setToolTip('Hermes')
-        tray.setContextMenu(
-          Menu.buildFromTemplate([
-            { label: 'Show Hermes', click: restore },
-            { type: 'separator' },
-            // Do not bypass the ordinary active-work confirmation or teardown.
-            { label: 'Quit Hermes', click: () => app.quit() }
-          ])
-        )
+        tray = new Tray(icon)
+        labelTray(tray)
 
         // macOS single-click opens the native menu, not the window behind it.
         if (process.platform !== 'darwin') {
@@ -372,6 +396,7 @@ export function createMinimizeToTray(options: Options) {
     setEnabled,
     registerWindow,
     restore,
+    refresh,
     // Call only AFTER the active-work guard accepts the quit. Cancelling the
     // prompt must leave hiding and its recovery affordance intact.
     beginQuit: () => {

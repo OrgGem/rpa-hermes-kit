@@ -13,6 +13,9 @@
 
 import { type FlatMessages, formatPositional, isRecord, unflattenMessages } from '@hermes/shared/i18n'
 
+import { brandCopy } from '@/lib/brand-text'
+import { $brandName } from '@/store/branding'
+
 import { isBundledLocale } from './catalog'
 import { $appLocaleVersion, registeredTranslations } from './registry'
 import type { BundledLocale } from './types'
@@ -94,7 +97,7 @@ export function redesignCopy<D extends Record<BundledLocale, unknown>>(
     const cached = resolved.get(locale)
 
     if (cached?.version === version) {
-      return cached.value
+      return brandCopy(cached.value, $brandName.get())
     }
 
     const base = dictionaries[isBundledLocale(locale) ? locale : 'en']
@@ -106,7 +109,7 @@ export function redesignCopy<D extends Record<BundledLocale, unknown>>(
 
     resolved.set(locale, { value, version })
 
-    return value
+    return brandCopy(value, $brandName.get())
   }
 
   return Object.assign(resolve, { english: dictionaries.en as D[BundledLocale], namespace })

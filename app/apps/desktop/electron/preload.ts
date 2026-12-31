@@ -512,6 +512,10 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
 
     return () => ipcRenderer.removeListener('hermes:keep-awake-offer', listener)
   },
+  branding: {
+    saveImage: (kind, bytes) => ipcRenderer.invoke('hermes:branding:save-image', kind, bytes),
+    readImage: (kind, file) => ipcRenderer.invoke('hermes:branding:read-image', kind, file)
+  },
   minimizeToTray: {
     get: () => ipcRenderer.invoke('hermes:minimize-to-tray:get'),
     set: on => ipcRenderer.invoke('hermes:minimize-to-tray:set', on),

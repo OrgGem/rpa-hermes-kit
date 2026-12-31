@@ -61,6 +61,7 @@ import {
 import { getServers } from '@/lib/mcp-servers'
 import { normalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
+import { appText } from '@/store/branding'
 import { $repoWorktrees } from '@/store/coding-status'
 import {
   $commandPaletteOpen,
@@ -524,7 +525,7 @@ const sessionKeywords = (session: SessionEntry, ...tags: string[]): string[] =>
   [...tags, 'chat', 'session', session.preview, session.git_branch].filter((word): word is string => !!word)
 
 /** The redesign's rail name for the destination classic calls "Capabilities". */
-const REDESIGN_CAPABILITIES_LABEL = 'Hermes Market'
+const redesignCapabilitiesLabel = () => appText('Hermes Market')
 
 interface ConnectionsSearchTermsOptions {
   /** The Capabilities heading the row sits under. */
@@ -682,7 +683,7 @@ export function CommandPalette() {
 function useConnectionsPaletteTerms(portal: boolean) {
   const { t } = useI18n()
   const connCopy = useConnectionsCopy()
-  const capLabel = portal ? REDESIGN_CAPABILITIES_LABEL : t.commandCenter.nav.capabilities.title
+  const capLabel = portal ? redesignCapabilitiesLabel() : t.commandCenter.nav.capabilities.title
   const classicTitle = t.connectorsPage.title
   const redesignTitle = connCopy.page.title
 
@@ -1030,7 +1031,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
                   icon: Wrench,
                   id: 'nav-capabilities',
                   keywords: ['skills', 'plugins', 'tools', 'capabilities', 'hermes market', 'market'],
-                  label: REDESIGN_CAPABILITIES_LABEL,
+                  label: redesignCapabilitiesLabel(),
                   run: go(CAPABILITIES_ROUTE)
                 }
               ]
@@ -1294,7 +1295,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
     // Deep-link straight to a Capabilities sub-tab. The root "Go to" entry only
     // lands on the top-level Skills view; typing "mcp"/"tools"/"skills" should
     // jump to the exact tab (matches the "not just the top lvl" ask).
-    const capLabel = portal ? REDESIGN_CAPABILITIES_LABEL : t.commandCenter.nav.capabilities.title
+    const capLabel = portal ? redesignCapabilitiesLabel() : t.commandCenter.nav.capabilities.title
 
     result.push({
       heading: capLabel,

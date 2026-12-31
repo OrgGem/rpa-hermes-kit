@@ -25,6 +25,7 @@ async function run() {
 
   const controller = createMinimizeToTray({
     preferencesPath: path.join(app.getPath('userData'), 'minimize-to-tray.json'),
+    getAppName: () => 'Hermes',
     getIconPath: () => process.argv[3],
     restoreMainWindow: () => {
       primary.show()

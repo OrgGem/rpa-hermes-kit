@@ -4,6 +4,7 @@ import { isLocalGatewayTarget } from '@/lib/gateway-autostart'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { hostHas } from '@/lib/host-capabilities'
 import { isBrowserHostedDesktop } from '@/lib/platform'
+import { brandImagesSupported } from '@/store/branding'
 import { NATIVE_NOTIFICATION_KINDS } from '@/store/native-notifications'
 import { canUseQuickEntry } from '@/store/quick-entry'
 import { $connection } from '@/store/session'
@@ -14,6 +15,7 @@ import { appearanceAdvancedCopy, type AppearanceAdvancedCopy } from './appearanc
 import { appearanceOverviewCopy } from './appearance-overview-copy'
 import type { AppearanceSubpageId } from './appearance-subpages'
 import { appearanceThemeCopy } from './appearance-theme-copy'
+import { brandingCopy } from './branding-copy'
 import { nativeHostOnly } from './other-subpages'
 import type { SettingsView } from './types'
 
@@ -83,6 +85,12 @@ const advancedRowCopy = (row: AdvancedRowKey, locale: string): SettingCopy => {
   return { label, description }
 }
 
+const brandingRowCopy = (row: 'background' | 'logo' | 'name') => (_t: Translations, _portal: boolean, locale: string) => {
+  const [label, description] = brandingCopy(locale)[row]
+
+  return { label, description }
+}
+
 /** A row the redesign renames: the redesign's words under the portal shell, the catalog's in classic.
  *  In portal mode the localized classic label is merged into keywords so searching either name works
  *  in every locale. */
@@ -146,6 +154,23 @@ export const SETTINGS_MANIFEST = {
       'tours'
     ),
     theme: appearanceSetting('theme', ['color mode', 'skin', 'light', 'dark'], 'theme'),
+    brandName: {
+      subpage: 'theme',
+      keywords: ['brand', 'branding', 'rename', 'title', 'personalize'],
+      copy: brandingRowCopy('name')
+    },
+    brandLogo: {
+      subpage: 'theme',
+      available: () => brandImagesSupported(),
+      keywords: ['brand', 'branding', 'icon', 'tray', 'image', 'personalize'],
+      copy: brandingRowCopy('logo')
+    },
+    brandBackground: {
+      subpage: 'theme',
+      available: portal => portal && brandImagesSupported(),
+      keywords: ['brand', 'branding', 'wallpaper', 'image', 'photo', 'personalize'],
+      copy: brandingRowCopy('background')
+    },
     uiScale: redesignedAppearanceSetting(
       'typography',
       ['zoom', 'size', 'ui scale', 'interface scale', 'interface', 'ui'],

@@ -1,8 +1,11 @@
+import { appText } from '@/store/branding'
+
 /** The generic title a saved connection carries until a real machine name is known. */
 export const LOCAL_MACHINE_LABEL = 'This device'
 
-/** What a machine's untitled `default` agent reads as when the machine has no real name. */
-export const DEFAULT_AGENT_NAME = 'Hermes'
+/** What a machine's untitled `default` agent reads as when the machine has no real name: the app's
+ *  own name, so the person's when they set one. Presentation only, never an identity. */
+export const defaultAgentName = (): string => appText('Hermes')
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/
@@ -56,7 +59,7 @@ export function agentDisplayName(name: string, machineName?: null | string): str
     return name
   }
 
-  return isMachineDisplayName(machineName) ? machineName!.trim() : DEFAULT_AGENT_NAME
+  return isMachineDisplayName(machineName) ? machineName!.trim() : defaultAgentName()
 }
 
 /** A name with its machine, unless the name already IS the machine ("Spark" on Spark). */

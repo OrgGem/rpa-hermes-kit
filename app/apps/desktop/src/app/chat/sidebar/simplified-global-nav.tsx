@@ -26,6 +26,7 @@ import { Search } from '@/lib/icons'
 import { lastInputModality } from '@/lib/input-modality'
 import { isEditableTarget } from '@/lib/keybinds/combo'
 import { cn } from '@/lib/utils'
+import { $brandLogo, $brandName, appText } from '@/store/branding'
 import { openCommandPalette } from '@/store/command-palette'
 import {
   $globalNavCollapsed,
@@ -277,7 +278,12 @@ function GlobalNavWingBadge({
   onToggle: () => void
 }) {
   const { t } = useI18n()
-  const glyph = (
+  const logo = useStore($brandLogo)
+  // While the logo loads the badge stays empty rather than flash the stock wing.
+  const customLogo = logo === null ? undefined : ''
+  const glyph = logo ? (
+    <img alt="" src={logo.url} />
+  ) : logo === undefined ? null : (
     <span
       aria-hidden
       className="portal-nav-wing-glyph"
@@ -290,7 +296,7 @@ function GlobalNavWingBadge({
 
   if (compact) {
     return (
-      <span aria-hidden className="portal-nav-wing-badge" data-slot="global-nav-badge">
+      <span aria-hidden className="portal-nav-wing-badge" data-custom-logo={customLogo} data-slot="global-nav-badge">
         {glyph}
       </span>
     )
@@ -303,6 +309,7 @@ function GlobalNavWingBadge({
         aria-expanded={!collapsed}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         className="portal-nav-wing-badge"
+        data-custom-logo={customLogo}
         data-slot="global-nav-badge"
         onClick={onToggle}
         type="button"
@@ -869,6 +876,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
   const view = focusedSessionIsTile && !isOverlayView(routeView) ? 'chat' : routeView
   const pluginPages = useSimplifiedPluginPages()
   const navPrefs = useContributions(SIDEBAR_NAV_PREFS_AREA)
+  const brandName = useStore($brandName)
   const inboxAvailable = useStore($inboxAvailable)
   const inboxUnreadCount = useStore($inboxUnreadCount)
   const routinesAlert = useRoutinesAlert()
@@ -913,7 +921,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     },
     {
       id: 'capabilities',
-      label: 'Hermes Market',
+      label: appText('Hermes Market'),
       icon: 'plug',
       area: 'capabilities',
       route: CAPABILITIES_ROUTE,
@@ -1071,7 +1079,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     >
       <div className="portal-nav-header" data-slot="global-nav-header" data-window-drag="">
         <GlobalNavWingBadge collapsed={collapsed} compact={compact} navId={navId} onToggle={toggleNav} />
-        <span className="portal-nav-brand">Hermes Agent</span>
+        <span className="portal-nav-brand">{brandName || 'Hermes Agent'}</span>
         <Tip label={t.titlebar.search}>
           <Button
             aria-hidden={progress < 1 ? true : undefined}
