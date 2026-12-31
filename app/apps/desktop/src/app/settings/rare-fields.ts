@@ -32,8 +32,7 @@ export const RARE_FIELDS: ReadonlySet<string> = new Set([
   'tool_output.max_bytes',
   'tool_output.max_line_length',
   'tool_output.max_lines',
-  'toolsets',
-  'updates.non_interactive_local_changes'
+  'toolsets'
 ])
 
 /** Subpages that draw rows which are not config fields, so they are never left empty. */

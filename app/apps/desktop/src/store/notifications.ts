@@ -8,7 +8,6 @@ import { cloudSignInNoticeId } from '@/lib/cloud-signin-refusal'
 import { errorPageText } from '@/lib/error-page-text'
 import { isErrorTextTooLarge } from '@/lib/error-size'
 import { gatewayRefusalDetail, isOutOfSyncRpcParams } from '@/lib/gateway-rpc'
-import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { isTimeoutError } from '@/lib/with-timeout'
 import { type ErrorToastCategory, recordFriction } from '@/store/desktop-metrics'
 import { requestBackendRestart, requestRoute } from '@/store/recovery-requests'
@@ -167,10 +166,6 @@ const COMPRESSION_MODEL_ROUTE = '/settings?tab=config:model&aux=compression'
 
 /** One-click recoveries reused by several rules. */
 export const RECOVERY_ACTIONS = {
-  openUpdates: (): NotificationAction => ({
-    label: translateNow('notifications.updateHermes'),
-    onClick: () => void import('@/store/updates').then(({ openUpdatesWindow }) => openUpdatesWindow())
-  }),
   reload: (): NotificationAction => ({
     label: translateNow('commandCenter.reloadWindow'),
     onClick: () => window.location.reload()
@@ -322,8 +317,7 @@ const ERROR_SUMMARIES: ErrorSummaryRule[] = [
     category: 'rpc_out_of_sync',
     test: msg => isOutOfSyncRpcParams(msg),
     summarize: () => translateNow('notifications.errors.rpcOutOfSync'),
-    // A Webapp served by Hermes Cloud has no updater: reloading picks up the agent's new app.
-    action: () => (servedByHermesCloud() ? RECOVERY_ACTIONS.reload() : RECOVERY_ACTIONS.openUpdates())
+    action: () => RECOVERY_ACTIONS.reload()
   },
   {
     category: 'restart_required',

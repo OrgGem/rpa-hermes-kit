@@ -15,6 +15,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - Desktop tự khởi động gateway, nên không cần chạy riêng khi dùng Desktop. Xem trạng thái: `cli gateway status`; dừng: `cli gateway stop`.
 - `--minimal` (Windows: `-Minimal`) bỏ Chromium và cua-driver.
 - Cấu hình và lịch sử chat nằm ở `~/.hermes` (Windows: `%LOCALAPPDATA%\hermes`), không nằm trong thư mục này.
+- Gỡ cài đặt: chạy `cli gateway stop` (và `cli gateway uninstall` nếu đã bật tự chạy khi đăng nhập), rồi xóa thư mục này. Xóa thêm thư mục cấu hình ở dòng trên nếu muốn bỏ cả lịch sử chat, đăng nhập và runtime. Trên Linux còn lối tắt `~/.local/share/applications/com.nousresearch.hermes.desktop`.
 - Đổi chỗ thư mục được: lần mở sau sẽ tự sửa lại bản cài.
 - Sửa code trong `app/` rồi chạy lại `hermes-start`: giao diện tự build lại khi có thay đổi.
 
@@ -23,7 +24,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Nhà cung cấp LLM:** ChatGPT (đăng nhập) và OpenAI API, Claude (API key hoặc đăng nhập), Gemini (API key hoặc tài khoản Google AI Ultra), Kiro (qua Kiro CLI), LLM nội bộ (đăng nhập OIDC) và một endpoint tương thích OpenAI bất kỳ ("custom endpoint").
 - **Không cần API key để cài và mở app:** gateway tự khởi động, Desktop kết nối được. Lần mở đầu chọn "I'll choose a provider later", rồi thêm nhà cung cấp trong Settings → Providers khi cần chat.
 - **Skill từ NocoBase:** Hermes Market liệt kê và cài skill từ Skill Registry của tổ chức, thay cho các kho công cộng trên internet.
-- **Đã bỏ:** Telegram, Discord, Slack, WhatsApp và mọi kênh nhắn tin khác, skill mạng xã hội, các nhà cung cấp LLM còn lại, tự kiểm tra cập nhật, danh mục skill/plugin công cộng trong Desktop.
+- **Đã bỏ:** Telegram, Discord, Slack, WhatsApp và mọi kênh nhắn tin khác, skill mạng xã hội, các nhà cung cấp LLM còn lại, trang About & Updates cùng mọi nút cập nhật trong Desktop, danh mục skill/plugin công cộng trong Desktop.
 - **Có sẵn trong zip:** toàn bộ tool, 178 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)

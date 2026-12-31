@@ -1,7 +1,6 @@
 import type { Translations } from '@/i18n'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { isLocalGatewayTarget } from '@/lib/gateway-autostart'
-import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { hostHas } from '@/lib/host-capabilities'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { brandImagesSupported } from '@/store/branding'
@@ -588,15 +587,6 @@ export const SETTINGS_MANIFEST = {
       available: portal => portal && gatewayAutostartSearchable(),
       keywords: ['login', 'startup', 'boot', 'autostart', 'background', 'service', 'gateway', 'mobile', 'routines'],
       copy: t => ({ label: t.gatewayAutostart.title, description: t.gatewayAutostart.tooltip })
-    }
-  },
-  about: {
-    updates: {
-      // A Webapp served by Hermes Cloud renders no Updates section.
-      available: () => !servedByHermesCloud(),
-      subpage: 'updates',
-      keywords: ['update', 'auto update', 'download', 'release', 'version'],
-      copy: t => ({ label: t.settings.about.updates })
     }
   }
 } as const satisfies Record<string, Record<string, SettingDefinition>>

@@ -24,7 +24,6 @@ import {
   ExternalLink,
   Gateway,
   Globe,
-  Info,
   Keyboard,
   KeyRound,
   Network,
@@ -55,7 +54,6 @@ import { OverlayView } from '../overlays/overlay-view'
 import { PageHero, type PageHeroArt } from '../redesign/page-hero'
 import { COMMAND_CENTER_ROUTE, SETTINGS_ROUTE } from '../routes'
 
-import { AboutSettings } from './about-settings'
 import { AppearanceSettings } from './appearance-settings'
 import { BackupSettings } from './backup-settings'
 import { BILLING_VIEWS, BillingSettings, type BillingSubView } from './billing'
@@ -97,7 +95,6 @@ import { useWebAccessAvailable, WebAccessSettings } from './web-access-settings'
 // Pages that take nothing but the resolved sub-page.
 const SUBPAGE_VIEWS: Partial<Record<SettingsViewId, ComponentType<{ subpage?: string }>>> = {
   'config:appearance': AppearanceSettings,
-  about: AboutSettings,
   // 'connections' renders the unified page too so the frame before the alias
   // redirect lands doesn't flash the fallback view.
   connections: GatewaySettings,
@@ -689,14 +686,6 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
             id: 'plugins',
             label: t.settings.nav.plugins,
             onSelect: () => plugins.open(null)
-          },
-          {
-            active: activeView === 'about',
-            gapBefore: true,
-            icon: Info,
-            id: 'about',
-            label: t.settings.nav.about,
-            onSelect: () => setActiveView('about')
           }
         ] as OverlayNavGroup[]
       ).map(group => {

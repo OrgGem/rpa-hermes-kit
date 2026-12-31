@@ -18,7 +18,6 @@ import {
   Cpu,
   ExternalLink,
   Gateway,
-  Info,
   Keyboard,
   Palette,
   Settings2,
@@ -265,13 +264,6 @@ export function SettingsHome() {
       title: copy.sections.help.title,
       description: copy.sections.help.description,
       rows: [
-        {
-          id: 'about',
-          label: labels.about,
-          description: copy.rows.about,
-          icon: Info,
-          onSelect: () => openTab('about')
-        },
         {
           id: 'documentation',
           label: t.catalog.documentation,

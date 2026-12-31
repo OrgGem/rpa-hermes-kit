@@ -181,7 +181,6 @@ import { TitlebarControls, TitlebarSessionTab } from '../shell/titlebar-controls
 import { useTouchTitlebar } from '../shell/use-touch-titlebar'
 import { WindowControls } from '../shell/window-controls'
 import { StableNavigateContext, useStableNavigateSource } from '../stable-navigate'
-import { UpdatesOverlay } from '../updates-overlay'
 
 import { archiveSessionActions } from './archive-session-actions'
 import { ContribWiringContext } from './context'
@@ -1387,7 +1386,6 @@ export function ContribWiring({ children }: { children: ReactNode }) {
           ownerConnectionId={activeConnectionId || undefined}
           profile={activeGatewayProfile}
         />
-        <UpdatesOverlay />
         <GatewayConnectingOverlay />
         <StartupOverlay />
         <UpdateHoldOverlay />

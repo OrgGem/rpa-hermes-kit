@@ -80,7 +80,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       },
       help: {
         title: 'Help and advanced',
-        description: 'Updates, guides, and options for power users. Most people never need Advanced.'
+        description: 'Guides and options for power users. Most people never need Advanced.'
       }
     },
     modelsRowLabel: 'Models & fallbacks',
@@ -136,7 +136,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       help: {
         title: 'Aide et options avancées',
         description:
-          'Mises à jour, guides et options pour les utilisateurs avancés. La plupart des gens n’ont jamais besoin des options avancées.'
+          'Guides et options pour les utilisateurs avancés. La plupart des gens n’ont jamais besoin des options avancées.'
       }
     },
     modelsRowLabel: 'Modèles et secours',
@@ -191,7 +191,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       },
       help: {
         title: 'Hilfe und Erweitert',
-        description: 'Updates, Anleitungen und Optionen für Power-User. Die meisten brauchen „Erweitert“ nie.'
+        description: 'Anleitungen und Optionen für Power-User. Die meisten brauchen „Erweitert“ nie.'
       }
     },
     modelsRowLabel: 'Modelle & Fallbacks',
@@ -248,7 +248,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       help: {
         title: 'Ayuda y opciones avanzadas',
         description:
-          'Actualizaciones, guías y opciones para usuarios avanzados. La mayoría nunca necesita las opciones avanzadas.'
+          'Guías y opciones para usuarios avanzados. La mayoría nunca necesita las opciones avanzadas.'
       }
     },
     modelsRowLabel: 'Modelos y respaldos',
@@ -303,7 +303,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       },
       help: {
         title: 'ヘルプと詳細設定',
-        description: '更新、ガイド、パワーユーザー向けのオプション。ほとんどの人に詳細設定は不要です。'
+        description: 'ガイドとパワーユーザー向けのオプション。ほとんどの人に詳細設定は不要です。'
       }
     },
     modelsRowLabel: 'モデルとフォールバック',
@@ -356,7 +356,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       },
       help: {
         title: '帮助与高级选项',
-        description: '更新、指南和面向高级用户的选项。大多数人永远不需要高级选项。'
+        description: '指南和面向高级用户的选项。大多数人永远不需要高级选项。'
       }
     },
     modelsRowLabel: '模型与备用回退',
@@ -409,7 +409,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       },
       help: {
         title: '說明與進階選項',
-        description: '更新、指南和適用於進階使用者的選項。大多數人永遠不需要進階選項。'
+        description: '指南和適用於進階使用者的選項。大多數人永遠不需要進階選項。'
       }
     },
     modelsRowLabel: '模型與備用回退',
@@ -465,7 +465,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       help: {
         title: 'Справка и дополнительные параметры',
         description:
-          'Обновления, руководства и параметры для опытных пользователей. Большинству дополнительные параметры не нужны.'
+          'Руководства и параметры для опытных пользователей. Большинству дополнительные параметры не нужны.'
       }
     },
     modelsRowLabel: 'Модели и резервы',
@@ -520,7 +520,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       help: {
         title: 'المساعدة والخيارات المتقدمة',
         description:
-          'التحديثات والأدلة والخيارات للمستخدمين المتقدمين. معظم الناس لا يحتاجون إلى الخيارات المتقدمة أبدًا.'
+          'الأدلة والخيارات للمستخدمين المتقدمين. معظم الناس لا يحتاجون إلى الخيارات المتقدمة أبدًا.'
       }
     },
     modelsRowLabel: 'النماذج والبدائل',

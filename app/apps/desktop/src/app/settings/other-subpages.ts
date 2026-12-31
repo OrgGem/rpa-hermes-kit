@@ -31,9 +31,5 @@ export const OTHER_SUBPAGES: Record<string, SettingsSubpage[]> = {
   vault: [
     { id: 'credentials', labelKey: 'vaultCredentials' },
     { id: 'sources', labelKey: 'vaultSources' }
-  ],
-  about: [
-    { id: 'updates', labelKey: 'appUpdates' },
-    { id: 'uninstall', labelKey: 'uninstall' }
   ]
 }

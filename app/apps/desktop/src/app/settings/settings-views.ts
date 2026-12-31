@@ -19,8 +19,7 @@ export const SETTINGS_VIEWS: readonly SettingsView[] = [
   'system',
   'sessions',
   'backup',
-  'plugins',
-  'about'
+  'plugins'
 ]
 
 export function isSettingsView(value: string | null): value is SettingsView {

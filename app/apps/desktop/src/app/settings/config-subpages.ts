@@ -86,7 +86,7 @@ const CONFIG_SUBPAGE_DEFINITIONS: Record<string, ConfigSubpageDefinition[]> = {
     { id: 'speech', labelKey: 'voiceSpeech', fields: ['voice.auto_tts'], prefixes: ['tts.'] }
   ],
   advanced: [
-    { id: 'desktop', labelKey: 'advancedDesktop', prefixes: ['updates.'] },
+    { id: 'desktop', labelKey: 'advancedDesktop' },
     {
       id: 'runtime',
       labelKey: 'advancedRuntime',

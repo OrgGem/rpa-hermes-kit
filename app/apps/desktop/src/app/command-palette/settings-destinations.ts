@@ -6,7 +6,6 @@ import {
   BarChart3,
   Globe,
   type IconComponent,
-  Info,
   KeyRound,
   Settings2,
   SlidersHorizontal,
@@ -19,7 +18,6 @@ import type { RedesignNavigationCopy } from '../settings/redesign-navigation-cop
 
 /** Standalone Settings destinations, the ones that are not config sections. */
 type SettingsDestinationKey =
-  | 'about'
   | 'archivedChats'
   | 'billing'
   | 'gateway'
@@ -106,13 +104,11 @@ const DESTINATIONS: readonly SettingsDestination[] = [
     keywords: ['plugins', 'plugin settings', 'plugin options', 'addons', 'add-ons', 'extensions'],
     key: 'plugins',
     tab: 'plugins'
-  },
-  { icon: Info, keywords: ['version', 'about', 'updates', 'about & updates'], key: 'about', tab: 'about' }
+  }
 ]
 
 /** Redesign destinations whose classic name differs; the rail's own label table supplies the words. */
 const REDESIGN_SECTIONS: Partial<Record<SettingsDestinationKey, RedesignSettingsSection>> = {
-  about: 'about',
   archivedChats: 'sessions',
   billing: 'billing',
   gateway: 'gateway',

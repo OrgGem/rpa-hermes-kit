@@ -1,18 +1,11 @@
 /**
- * Hermes Cloud owns updates for its agents: it replaces the agent's image, so
- * no in-app updater may be offered there. Two shapes reach a Cloud agent:
- *
- * - the Webapp served BY a Cloud agent (the tab's own origin is the agent):
- *   every update target is Cloud's, because the app itself comes from it;
- * - native Desktop CONNECTED to a Cloud agent: only the backend target is;
- *   the Desktop app on this machine still updates itself.
+ * This kit offers no in-app update: every surface that asks here hides its update controls.
  */
 
 import { isHermesCloudUrl } from '@hermes/shared'
 import { computed } from 'nanostores'
 
 import type { HermesConnection } from '@/global'
-import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import type { UpdateTarget } from '@/lib/update-copy'
 import { $connection } from '@/store/session'
 
@@ -21,9 +14,12 @@ export function connectedToHermesCloud(connection: HermesConnection | null): boo
   return connection?.mode === 'remote' && (connection.remoteKind === 'cloud' || isHermesCloudUrl(connection.baseUrl))
 }
 
-/** Whether Hermes Cloud owns updates for `target` under `connection`. */
-export function cloudOwnsUpdates(target: UpdateTarget, connection: HermesConnection | null = $connection.get()): boolean {
-  return servedByHermesCloud() || (target === 'backend' && connectedToHermesCloud(connection))
+/**
+ * Whether the app must offer no update for `target`. Always, in this kit: a new version comes as a new
+ * zip, and Hermes' own updater would replace the kit's files with the upstream ones.
+ */
+export function cloudOwnsUpdates(_target: UpdateTarget, _connection?: HermesConnection | null): boolean {
+  return true
 }
 
 /**

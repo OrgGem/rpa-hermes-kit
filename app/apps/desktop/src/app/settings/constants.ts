@@ -402,8 +402,7 @@ export const ENUM_OPTIONS: Record<string, string[]> = {
     'eleven_flash_v2_5'
   ],
   // NeuTTS local inference device.
-  'tts.neutts.device': ['cpu', 'cuda', 'mps'],
-  'updates.non_interactive_local_changes': ['stash', 'discard']
+  'tts.neutts.device': ['cpu', 'cuda', 'mps']
 }
 
 // Voice/model name fields render as a free-input combobox (Input + datalist)
@@ -653,9 +652,6 @@ export const FIELD_LABELS: Record<string, string> = defineFieldCopy({
     maxConcurrentChildren: 'Parallel Subagents',
     childTimeoutSeconds: 'Subagent Timeout',
     reasoningEffort: 'Subagent Reasoning Effort'
-  },
-  updates: {
-    nonInteractiveLocalChanges: 'In-App Update Local Changes'
   }
 })
 
@@ -968,8 +964,7 @@ export const SECTIONS: DesktopConfigSection[] = [
       'agent.max_turns',
       'agent.api_max_retries',
       'agent.service_tier',
-      'agent.tool_use_enforcement',
-      'updates.non_interactive_local_changes'
+      'agent.tool_use_enforcement'
     ]
   }
 ]
