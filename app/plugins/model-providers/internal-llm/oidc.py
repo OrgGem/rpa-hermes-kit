@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import base64
 import json
+import secrets
 import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Mapping
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from .settings import Settings, error, require_secure_url
 
@@ -25,6 +27,7 @@ class Endpoints:
     authorize: str
     token: str
     revoke: str
+    scopes: tuple[str, ...]  # empty = the server does not say
 
 
 def _http(method: str, url: str, **kwargs: Any):
@@ -64,10 +67,43 @@ def discover(issuer: str) -> Endpoints:
         authorize=require_secure_url(str(document.get("authorization_endpoint") or ""), "authorization_endpoint"),
         token=require_secure_url(str(document.get("token_endpoint") or ""), "token_endpoint"),
         revoke=str(document.get("revocation_endpoint") or ""),
+        scopes=tuple(str(scope) for scope in document.get("scopes_supported") or ()),
     )
     with _discovery_lock:
         _discovery[issuer] = (time.monotonic() + _DISCOVERY_TTL, endpoints)
     return endpoints
+
+
+def check_client(settings: Settings) -> None:
+    """Ask the server whether it accepts this client before a browser opens.
+
+    A refusal ends on the server's own error page, which never comes back here: without this, a client made in
+    the wrong NocoBase mode leaves the sign-in waiting until it times out.
+    """
+    endpoints = discover(settings.issuer)
+    if "api" in settings.scopes and endpoints.scopes and "api" not in endpoints.scopes:
+        raise error(f"{settings.issuer} only identifies people: its tokens cannot call the LLM. In NocoBase use an "
+                    "OIDC application with Provider: Built-in, and leave `issuer` empty.", "internal_llm_wrong_mode")
+    redirect_uri = f"http://127.0.0.1:{settings.redirect_port or 49152}/callback"  # any port stands for a dynamic one
+    query = {"client_id": settings.client_id, "response_type": "code", "redirect_uri": redirect_uri,
+             "scope": " ".join(settings.scopes), "state": secrets.token_urlsafe(16), "nonce": secrets.token_urlsafe(16),
+             "code_challenge": secrets.token_urlsafe(32), "code_challenge_method": "S256", "prompt": "consent",
+             **({"resource": settings.resource} if settings.resource else {})}
+    response = _http("GET", f"{endpoints.authorize}{'&' if '?' in endpoints.authorize else '?'}{urlencode(query)}")
+    answer = parse_qs(urlsplit(response.headers.get("location") or "").query)
+    reason = (answer.get("error") or [""])[0]
+    if not reason:
+        return
+    client = f"client {settings.client_id!r}"
+    detail = {
+        "invalid_client": f"it does not know {client}. In NocoBase > OIDC applications the client needs "
+                          "Provider: Built-in, Client type: Public, and to be enabled",
+        "invalid_scope": f"{client} may not request all of: {' '.join(settings.scopes)}. Allow these scopes on it",
+        "invalid_redirect_uri": f"{client} does not accept {redirect_uri}. " + (
+            "Add that callback URL to it" if settings.redirect_port else
+            "Add the callback URL http://127.0.0.1/callback and allow the dynamic loopback redirect port"),
+    }.get(reason) or (answer.get("error_description") or [reason])[0]
+    raise error(f"{settings.name} refused the sign-in: {detail}.", reason)
 
 
 def _claims(id_token: str) -> dict[str, Any]:
@@ -108,6 +144,10 @@ def request_token(settings: Settings, grant: Mapping[str, str]) -> dict[str, Any
         reason = str(body.get("error") or "")
         detail = str(body.get("error_description") or reason or f"HTTP {response.status_code}")
         raise error(f"{settings.name} refused the sign-in: {detail}", reason or "internal_llm_token_failed")
+    granted = str(body.get("scope") or "").split()  # left out = everything that was asked for
+    if granted and "api" in settings.scopes and "api" not in granted:
+        raise error(f"{settings.name} issued a token without the `api` scope, so it cannot call the LLM.",
+                    "internal_llm_scope_missing")
     return body
 
 

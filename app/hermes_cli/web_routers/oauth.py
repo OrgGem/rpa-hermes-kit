@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 
-from hermes_cli.auth_constants import _codex_err
+from hermes_cli.auth_constants import AuthError, _codex_err
 from hermes_cli.web_deps import LateState, late
 from hermes_cli.web_server_oauth import (  # session registry re-exported: tests and callers use these names
     _drop_oauth_session, _external_process_cli_command, _gc_oauth_sessions, _new_oauth_session, _oauth_profile_name,
@@ -882,6 +882,8 @@ async def start_oauth_login(
         await _end_oauth_setup_metric(flow, e)
         if isinstance(e, HTTPException):
             raise
+        if isinstance(e, AuthError) and e.retryable is False:
+            raise HTTPException(status_code=400, detail=str(e))  # a setting to fix, not a failure
         _log.exception("oauth/start %s failed", provider_id)
         raise HTTPException(status_code=500, detail=str(e))
     if flow is not None:

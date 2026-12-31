@@ -86,6 +86,8 @@ class OAuthPKCEConfig:
     # Serve the callback over https with a certificate made for this login, for an IdP app that
     # registers an https loopback URI.
     redirect_tls: bool = False
+    # The callback page closes its own browser tab once the sign-in succeeded there.
+    close_tab: bool = False
 
 
 def _err(provider: str, message: str, code: str) -> AuthError:
@@ -252,7 +254,7 @@ def _validate_callback_params(
 
 
 def _make_pkce_callback_handler(
-    expected_path: str, *, display_name: str,
+    expected_path: str, *, display_name: str, close_tab: bool = False,
 ) -> tuple[type[BaseHTTPRequestHandler], dict[str, Any]]:
     """Loopback callback handler with neutral copy when the user selects Cancel (``access_denied``)."""
     result: dict[str, Any] = {"code": None, "state": None, "error": None, "error_description": None}
@@ -278,7 +280,8 @@ def _make_pkce_callback_handler(
 
             send_callback_html(
                 self,
-                render_provider_callback_page(display_name, error=err_val),
+                render_provider_callback_page(display_name, error=err_val, close_tab=close_tab),
+                close_tab=close_tab,
             )
 
         def log_message(self, format: str, *args: Any) -> None:
@@ -489,7 +492,8 @@ class PKCELoopbackSession:
 
         validate_config(provider, cfg)
         path = cfg.redirect_path if cfg.redirect_path.startswith("/") else f"/{cfg.redirect_path}"
-        handler_cls, result = _make_pkce_callback_handler(path, display_name=cfg.label or provider)
+        handler_cls, result = _make_pkce_callback_handler(
+            path, display_name=cfg.label or provider, close_tab=cfg.close_tab)
         server = _bind_loopback_callback_server(
             "127.0.0.1", int(cfg.redirect_port), handler_cls,
             err=lambda message, code: _err(provider, message, code), bind_failed_code="oauth_callback_bind_failed")

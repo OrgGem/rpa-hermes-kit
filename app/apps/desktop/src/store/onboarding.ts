@@ -44,7 +44,7 @@ import { $primaryGatewayRoute } from '@/store/gateway-primary-route'
 import { $gatewayBootGeneration } from '@/store/live-sync'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { setMainModelAssignment } from '@/store/model-assignment'
-import { dismissNotification, notify, notifyError } from '@/store/notifications'
+import { dismissNotification, jsonStringDetail, notify, notifyError } from '@/store/notifications'
 import { $setupGuidePhase } from '@/store/onboarding-phase'
 import { afterOnboardingSurfaceClear, onboardingSurfaceOpen } from '@/store/onboarding-presence'
 import { captureOnboardingScope, type OnboardingScope } from '@/store/onboarding-scope'
@@ -237,6 +237,12 @@ function captureContext(ctx: OnboardingContext): OnboardingContext & { scope: On
 // code exchange); the raw error text rides along as `detail` (desktop-09).
 function signInDidNotFinish(provider: OAuthProvider, raw: unknown): { message: string; detail?: string } {
   const detail = raw instanceof Error ? errMessage(raw) : typeof raw === 'string' ? raw.trim() : ''
+  // A 400 is Hermes' own sentence about a setting to fix; blaming the connection would hide it.
+  const refusal = /\b400: \{/.test(detail) ? jsonStringDetail(detail) : undefined
+
+  if (refusal) {
+    return { message: refusal }
+  }
 
   return { message: translateNow('onboarding.signInDidNotFinish', provider.name), detail: detail || undefined }
 }

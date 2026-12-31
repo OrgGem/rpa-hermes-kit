@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 from functools import lru_cache
+import hashlib
 import html
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -34,6 +35,11 @@ CALLBACK_SECURITY_HEADERS: dict[str, str] = {
         "frame-ancestors 'none'"
     ),
 }
+
+# Browsers honour this for a tab a script opened or one with no earlier page to go back to.
+_CLOSE_SCRIPT = "window.close()"
+_CLOSE_CSP = "; script-src 'sha256-{}'".format(
+    base64.b64encode(hashlib.sha256(_CLOSE_SCRIPT.encode()).digest()).decode("ascii"))
 
 _FONTS_LINK = (
     '<link rel="stylesheet" referrerpolicy="no-referrer" '
@@ -286,8 +292,10 @@ def render_provider_callback_page(
     *,
     error: str | None = None,
     title_override: str | None = None,
+    close_tab: bool = False,
 ) -> str:
-    """Render a provider loopback callback page (success / canceled / error)."""
+    """Render a provider loopback callback page (success / canceled / error). ``close_tab``: a success page
+    closes itself; send it with ``send_callback_html(..., close_tab=True)``, whose CSP allows that script."""
     label = (display_name or "Provider").strip() or "Provider"
     if error == "access_denied":
         return render_oauth_callback_page(
@@ -305,13 +313,14 @@ def render_provider_callback_page(
             pill=label,
             title=title_override or f"{label} authorization failed — Hermes Agent",
         )
-    return render_oauth_callback_page(
+    page = render_oauth_callback_page(
         heading="Authorization received.",
         subtitle="Return to Hermes Agent to confirm sign-in completed. You can close this tab.",
         status="success",
         pill=label,
         title=title_override or f"{label} authorization received — Hermes Agent",
     )
+    return page.replace("</body>", f"<script>{_CLOSE_SCRIPT}</script>\n</body>") if close_tab else page
 
 
 def send_callback_html(
@@ -319,6 +328,7 @@ def send_callback_html(
     body: str,
     *,
     status: int = 200,
+    close_tab: bool = False,
 ) -> None:
     """Write a complete UTF-8 HTML callback response with standard security headers."""
     payload = body.encode("utf-8")
@@ -326,6 +336,6 @@ def send_callback_html(
     handler.send_header("Content-Type", "text/html; charset=utf-8")
     handler.send_header("Content-Length", str(len(payload)))
     for key, value in CALLBACK_SECURITY_HEADERS.items():
-        handler.send_header(key, value)
+        handler.send_header(key, value + _CLOSE_CSP if close_tab and key == "Content-Security-Policy" else value)
     handler.end_headers()
     handler.wfile.write(payload)

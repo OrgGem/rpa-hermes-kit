@@ -414,7 +414,7 @@ function apiKeyRejection(text: string) {
 
 // A FastAPI `{"detail": "..."}` string, unescaped: a sentence that quotes something (`\"`) is read
 // whole instead of ending at its first quote.
-function jsonStringDetail(text: string): string | undefined {
+export function jsonStringDetail(text: string): string | undefined {
   const quoted = text.match(/"detail"\s*:\s*("(?:[^"\\]|\\.)+")/)?.[1]
 
   if (!quoted) {

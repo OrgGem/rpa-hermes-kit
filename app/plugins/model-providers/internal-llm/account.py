@@ -37,7 +37,7 @@ def _pkce_config(settings: Settings, identity: dict[str, str], *, timeout: float
         client_id=settings.client_id, authorize_url=endpoints.authorize, token_url=endpoints.token,
         scopes=settings.scopes, redirect_port=settings.redirect_port, extra_authorize_params=extra,
         timeout_seconds=timeout or DEFAULT_OAUTH_TIMEOUT_SECONDS, label=settings.name,
-        token_request=token_request, oidc_nonce=True,
+        token_request=token_request, oidc_nonce=True, close_tab=True,
     )
 
 
@@ -78,7 +78,12 @@ def start_pkce_login() -> dict[str, Any]:
     """Desktop's sign-in button."""
     from hermes_cli.auth_oauth_pkce_plugin import start_pkce_session
 
-    settings, identity = load_settings(), {}
+    try:
+        settings, identity = load_settings(), {}
+        oidc.check_client(settings)
+    except AuthError as exc:
+        exc.retryable = exc.code == "internal_llm_unreachable"  # anything else is a setting to fix
+        raise
     session = start_pkce_session(PROVIDER, _pkce_config(settings, identity))
     return {"session": session,
             "on_complete": lambda tokens: {"account_email": _save(settings, tokens, identity)}}
@@ -88,6 +93,7 @@ def _add(args: Any) -> None:
     from hermes_cli.auth_oauth_pkce_plugin import OAuthLoginCancelled, login
 
     settings, identity = load_settings(), {}
+    oidc.check_client(settings)
     timeout = float(getattr(args, "timeout", None) or 0)
     try:
         tokens = login(PROVIDER, _pkce_config(settings, identity, timeout=timeout if timeout > 0 else None),

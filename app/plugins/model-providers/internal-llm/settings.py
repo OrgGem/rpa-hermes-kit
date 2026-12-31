@@ -102,7 +102,7 @@ def load_settings() -> Settings:
     server = _text(values, "server_url").rstrip("/")
     if server:
         require_secure_url(server, f"{CONFIG_KEY}.server_url")
-        server = server.removesuffix("/api")
+        server = server.removesuffix("/oidc").removesuffix("/api")  # an issuer pasted here still finds the server
     issuer = _text(values, "issuer") or (f"{server}/api" if server else "")
     base_url = _text(values, "base_url") or (f"{server}/api/ai-llm/v1" if server else "")
     client_id = _text(values, "client_id")

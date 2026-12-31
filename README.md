@@ -27,7 +27,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)
 
-Đăng nhập bằng trình duyệt theo OIDC public client (PKCE, không có client secret). Hermes tự lấy, lưu và làm mới token rồi dùng nó để gọi `<địa chỉ>/api/ai-llm/v1`.
+Hermes mở trang đăng nhập NocoBase trong trình duyệt (OIDC public client, PKCE, không có client secret). Đăng nhập xong, tab tự đóng, còn phần CLI/gateway lấy token, lưu lại, tự làm mới và dùng nó làm bearer token gọi `<địa chỉ>/api/ai-llm/v1`.
 
 **1. Tạo client trên NocoBase** (Settings → OIDC applications):
 
@@ -38,7 +38,16 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 | Scopes | `openid profile email offline_access api` |
 | Redirect URI | `http://127.0.0.1/callback`, bật "Allow dynamic loopback redirect port" |
 
-Phải là provider **Built-in**: token của issuer tùy biến `/api/oidc` (`plugin-idp-oidc-provider`) chỉ gọi được UserInfo, không gọi được AI API. Nếu không bật được cổng động, đăng ký `http://127.0.0.1:8765/callback` và đặt `redirect_port: 8765`.
+NocoBase có hai chế độ, chỉ **Built-in** dùng được ở đây:
+
+| Chế độ | Issuer | Token gọi được API |
+|---|---|---|
+| **Built-in** (Public client, có scope `api`) | `<địa chỉ>/api` | Có |
+| Custom OIDC provider (`plugin-idp-oidc-provider`) | `<địa chỉ>/api/oidc` | Không, chỉ UserInfo |
+
+Chọn nhầm chế độ, thiếu scope hoặc sai redirect URI thì Hermes báo ngay chỗ cần sửa, trước khi mở trình duyệt. Role của người dùng cũng phải được bật AI API trong Users & Permissions.
+
+Nếu không bật được cổng động, đăng ký `http://127.0.0.1:8765/callback` và đặt `redirect_port: 8765`.
 
 **2. Khai báo cho Hermes**, một trong hai cách:
 
@@ -65,6 +74,8 @@ internal_llm:
 ./hermes-start.sh cli model                      # chọn model máy chủ cho phép
 ./hermes-start.sh cli auth logout internal-llm   # xóa trên máy và thu hồi token
 ```
+
+Phiên đăng nhập kéo dài tới đâu do chính sách token của NocoBase quyết định; hết hạn thì đăng nhập lại. Trình duyệt chỉ cho tab tự đóng khi trong tab chưa mở trang nào khác, nên nếu đăng nhập qua một trang SSO khác thì tab có thể còn mở; đóng tay là được, token vẫn đã lưu.
 
 Máy không có trình duyệt: thêm `--no-browser`, mở URL ở máy khác rồi dán lại địa chỉ callback.
 
