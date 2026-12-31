@@ -11,10 +11,6 @@ export function fileExists(filePath: string): boolean {
   }
 }
 
-export function isGitCheckout(root: string): boolean {
-  return fs.existsSync(path.join(root, '.git'))
-}
-
 export function directoryExists(filePath: string): boolean {
   try {
     return fs.statSync(filePath).isDirectory()

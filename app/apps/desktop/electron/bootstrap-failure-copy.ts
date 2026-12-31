@@ -90,7 +90,7 @@ export function missingInstallPartMessage(whatIsMissing: string): string {
 /** The failure main latches for the boot screen, which offers Reload and retry. */
 export function bootstrapFailureError(
   message: string,
-  flags: { bootstrapCancelled?: true; bootstrapHandedOff?: true; failedStage?: string | null } = {}
+  flags: { bootstrapCancelled?: true; failedStage?: string | null } = {}
 ): Error {
   return Object.assign(new Error(message), { isBootstrapFailure: true, ...flags })
 }

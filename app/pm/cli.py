@@ -12,7 +12,7 @@ import time
 import urllib.error
 from pathlib import Path
 
-from pm import proxy, registries, termux_libs
+from pm import proxy, registries
 from pm.install import _facts, _lockfile, _reclaim_set_aside, _store, ensure, stage_only
 from pm.operations import lock_project
 from pm.package import InstallError
@@ -818,21 +818,13 @@ def _refresh_pnpm_lock() -> int:
 
 
 def cmd_update(args) -> int:
-    """`hermes pm update [names...] [--check] [--target T] [--skip-target T] [--uv] [--pnpm] [--termux]`.
+    """`hermes pm update [names...] [--check] [--target T] [--skip-target T] [--uv] [--pnpm]`.
 
     Resolve each package's latest via its own latest_versions() hook,
     intersect across targets, and (real mode) re-pin the lockfile + install
     the changed ones. --check is dry-run: hits upstream indexes, writes
     nothing. --uv / --pnpm also refresh uv.lock (+sync venv) / pnpm-lock.yaml.
-    --termux is its own repair pass: it repins only the pool archives the
-    rolling termux-main pool has retired under our pins.
     """
-    if args.termux:
-        ignored = [name for name, given in (("names", args.names), ("--target", args.target),
-                                            ("--uv", args.uv), ("--pnpm", args.pnpm)) if given]
-        if ignored:
-            print(f"::warning::--termux repairs the termux pool pins only; ignoring {', '.join(ignored)}")
-        return _termux_pass(check=args.check)
     lockfile = _lockfile()
     names = args.names or [n for n in lockfile.names() if not get_package(n).internal or n == "uv"]
     if args.target and not args.check:
@@ -864,37 +856,6 @@ def cmd_update(args) -> int:
     if args.pnpm:
         return _refresh_pnpm_lock()
     return 0
-
-
-def _termux_pass(*, check: bool) -> int:
-    """Repin the pool archives Termux has retired under our pins.
-
-    The bionic lock rows and the runtime-lib table have no shared version axis
-    to resolve (each pins what its own supplier ships), so this is a repair,
-    not an update: only rows whose archive is gone are touched.
-    """
-    table = termux_libs.load_table()
-    lockfile = _lockfile()
-    total = len(termux_libs.pins(table, lockfile))
-    stale = termux_libs.retired(table, lockfile, termux_libs.index())
-    if not stale:
-        print(f"termux pins: {total} rows still served by the pool")
-        return 0
-    unresolved = [entry for entry in stale if entry.replacement is None]
-    width = max(len(entry.pin.name) for entry in stale)
-    for entry in stale:
-        if entry.replacement is None:
-            print(f"{entry.pin.name:<{width}}  {entry.pin.version}: the pool no longer carries it")
-        else:
-            print(f"{entry.pin.name:<{width}}  {entry.pin.version} → {entry.replacement.version}")
-    if check:
-        return 1
-    applied = termux_libs.repair(table, lockfile, stale)
-    if applied:
-        termux_libs.save_table(table)
-        lockfile.save()
-        print(f"✓ {applied} termux pins repinned; restage the bionic payload to pick them up")
-    return 1 if unresolved else 0
 
 
 @reuse_index_responses()
@@ -963,7 +924,7 @@ _CHANGES_DEPENDENCY_ENVIRONMENT = {
     "install": lambda args: not args.target and (
         "venv" in args.names or not args.tools_only and bool(args.extra or not args.names)),
     "repair": lambda args: True,
-    "update": lambda args: not (args.check or args.termux),
+    "update": lambda args: not args.check,
 }
 
 
@@ -1031,12 +992,6 @@ def cmd_environment(args) -> int:
         os.close(saved)
     print(python)
     return 0
-
-
-def cmd_bundle(args) -> int:
-    from scripts.bundles.native import stage_native
-    return stage_native(args)
-
 
 
 def main(argv=None) -> int:
@@ -1123,12 +1078,6 @@ def main(argv=None) -> int:
     p = sub.add_parser("gc", help="remove store entries nothing references")
     p.set_defaults(func=cmd_gc)
 
-    p = sub.add_parser("bundle", help="stage a payload (repo+store+facts+relocatable venv) into --out")
-    p.add_argument("--out", required=True)
-    p.add_argument("--ref", help="git ref for the repo snapshot (default HEAD)")
-    p.add_argument("--cache", type=Path, help="persistent build cache (default: UV_CACHE_DIR or PM's shared cache)")
-    p.set_defaults(func=cmd_bundle)
-
     p = sub.add_parser("status", help="print the latest pm sync receipt (machine-readable)")
     p.set_defaults(func=cmd_status)
     p = sub.add_parser("update", help="resolve latest versions and re-pin the lockfile")
@@ -1141,9 +1090,6 @@ def main(argv=None) -> int:
                         "pool lags upstream (repeatable)")
     p.add_argument("--uv", action="store_true", help="also refresh uv.lock + venv (uv update + sync)")
     p.add_argument("--pnpm", action="store_true", help="also refresh pnpm-lock.yaml (pnpm update)")
-    p.add_argument("--termux", action="store_true",
-                   help="repin the termux pool archives the pool has retired (the runtime-lib "
-                        "table + the bionic lock rows); --check reports without writing")
     p.set_defaults(func=cmd_update)
 
     args = parser.parse_args(argv)

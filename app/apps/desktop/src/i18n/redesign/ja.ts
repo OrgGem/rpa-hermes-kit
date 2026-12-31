@@ -345,10 +345,6 @@ export const jaRedesign: RedesignOverlay = {
     connectingLive: '新しい認証情報で接続しています。',
     restartNeeded: '保存しました。新しい設定を反映するには Hermes を再起動してください。',
     restartFailedManual: 'Hermes の再起動に失敗しました。手動で再起動し、Hermes のログを確認してください。',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `このインスタンスではメッセージを Team Gateway が扱うため、Hermes は起動のたびに ${platform} の直接接続をオフにします。リレーと併用するには、Hermes の環境に GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true を設定してください（直接接続があるとインスタンスがゼロまでスケールダウンできず、メッセージが二重に届くことがあります）。`
-    },
     telegramQr: {
       savedRestarting: 'Telegram を保存しました。Hermes を再起動中…',
       savedRestartFailed: detail => `Telegram を保存しましたが、Hermes の再起動に失敗しました${detail}`

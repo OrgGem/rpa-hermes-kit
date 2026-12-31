@@ -200,7 +200,7 @@ def busy_reason(runner, *, window: float, count_clients: bool = True) -> str | N
             return "already stopping"
         if runner._active_work_count():
             return "agent work in flight"
-        if runner._scale_to_zero_has_live_background_work():
+        if runner._has_live_background_work():
             return "background work in flight"
         homes = _served_homes(runner)
         from gateway.run_sessions_only import runner_sessions_only

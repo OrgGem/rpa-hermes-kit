@@ -1,4 +1,4 @@
-"""Session-persistent kernels for REMOTE terminal backends (docker/ssh/modal).
+"""Session-persistent kernels for REMOTE terminal backends (docker/ssh/daytona).
 
 Remote backends offer one primitive — ``env.execute(cmd)``, run-to-completion
 — so the three things the local kernel gets from owning a child are rebuilt:

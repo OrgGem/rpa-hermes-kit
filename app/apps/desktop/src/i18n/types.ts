@@ -2559,34 +2559,6 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     restartFailedManualDetail: string
     restartAgain: string
     openLogs: string
-    relayLink: {
-      title: string
-      badge: string
-      intro: (platform: string) => string
-      link: (platform: string) => string
-      linkAnother: (platform: string) => string
-      linkedAccounts: string
-      unlink: string
-      unlinkFailed: string
-      unlinkConfirmTitle: string
-      unlinkConfirmDesc: (account: string, platform: string) => string
-      stepOpen: (platform: string) => string
-      stepSend: string
-      open: (platform: string) => string
-      copy: string
-      copied: string
-      copyFailed: (command: string) => string
-      waiting: string
-      linked: (platform: string) => string
-      expired: string
-      refused: (platform: string) => string
-      qrAlt: (platform: string) => string
-      managed: string
-      managedNote: (platform: string) => string
-      managedIntro: string
-      openPortal: string
-      noNewAccount: (platform: string) => string
-    }
     telegramQr: {
       title: string
       subtitle: string

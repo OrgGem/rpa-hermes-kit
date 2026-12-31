@@ -1,5 +1,5 @@
 """Cron delivery: target resolution (origin/home/explicit/bot-chat/room), transcript mirroring and
-session seeding, live-adapter / relay / standalone send lanes, and ``_deliver_result``.
+session seeding, live-adapter / standalone send lanes, and ``_deliver_result``.
 
 Split out of ``cron.scheduler``. Import names from this module directly (``cron.scheduler`` only
 imports the few it calls itself). Origin-resident helpers and sibling split modules are reached
@@ -566,20 +566,6 @@ def _iter_home_target_platforms():
         yield from _home_target_order([e.name for e in platform_registry.plugin_entries() if e.cron_deliver_env_var])
 
 
-def _relay_fronted_delivery_platforms(connected: set) -> set:
-    """Logical platforms deliverable through a connected relay. ``get_connected_platforms()`` only
-    sees native platforms; fronted ones come from the same ``GATEWAY_RELAY_PLATFORMS`` stamp
-    fire-time routing uses (validation symmetric with routing). No relay -> empty set."""
-    if "relay" not in connected:
-        return set()
-    try:
-        from gateway.relay import relay_fronted_platforms
-        return relay_fronted_platforms()
-    except Exception:
-        logger.debug("relay fronted-platform lookup failed", exc_info=True)
-        return set()
-
-
 def cron_delivery_targets() -> list[dict]:
     """Platforms a cron job can auto-deliver to (single source of truth for UIs): valid delivery
     platform AND gateway-configured; ``home_target_set`` flags whether the home channel exists.
@@ -589,7 +575,6 @@ def cron_delivery_targets() -> list[dict]:
     try:
         from gateway.config import load_gateway_config
         connected = {p.value for p in load_gateway_config().get_connected_platforms()}
-        connected |= _relay_fronted_delivery_platforms(connected)
     except Exception:
         logger.debug("cron_delivery_targets: gateway config unavailable", exc_info=True)
         connected = set()
@@ -1175,12 +1160,7 @@ class _TargetDelivery:
     standalone_error: Optional[str] = None  # the standalone sender's own rejection string
     standalone_in_flight: bool = False  # the standalone send may have delivered (timeout, lost answer, partial)
     run_session_id: Optional[str] = None  # the agent run's own session when this send is its answer (#165500)
-    shared_routes: bool = False
     completes_run: bool = False  # the run's only destination, nothing else lost: its text is the whole delivery
-
-    @property
-    def is_relay(self) -> bool:
-        return self.transport is not None and self.transport.is_relay
 
     @property
     def where(self) -> str:
@@ -1195,19 +1175,10 @@ def _note_target_error(job: dict, msg: str, errors: list) -> None:
     errors.append(msg)
 
 
-def _warn_live_lane_failure(job: dict, msg: str, is_relay: bool) -> None:
-    """Relay targets have no standalone fallback, so the log line must not promise one."""
-    if is_relay:
-        logger.warning("Job '%s': %s", job["id"], msg)
-    else:
-        logger.warning("Job '%s': %s, falling back to standalone", job["id"], msg)
-
-
 def _resolve_target_transport(
     job: dict, platform, platform_name: str, target: dict, adapters, config):
     """Resolve ``(transport, pconfig, runtime_adapter, target_adapters)`` for one target, or
-    ``(None, error)`` when it cannot be served (relay-fronted with no live transport, or not
-    configured/enabled)."""
+    ``(None, error)`` when the platform is not configured/enabled."""
     from gateway.delivery import DeliveryTransport, resolve_delivery_transport
     target_adapters = adapters
     transport = None
@@ -1216,9 +1187,9 @@ def _resolve_target_transport(
         own = adapters.get(platform)
         target_adapters = {platform: own} if own is not None else {}
     elif isinstance(adapters, _preflight.SharedRouteAdapters):
-        # Only an exact route lends a native bot (#101113); otherwise check Relay against this profile.
+        # Only an exact route lends a native bot (#101113); otherwise the profile has no live adapter here.
         shared = adapters.get(platform, target)
-        target_adapters = {platform: shared} if shared is not None else adapters.relay_adapters()
+        target_adapters = {platform: shared} if shared is not None else {}
         if shared is not None:
             # Primary's route authorized this adapter; satellite's absent/disabled ``platforms.<p>``
             # must not veto it — keep only its non-credential settings (#89302, #103701).
@@ -1226,51 +1197,28 @@ def _resolve_target_transport(
             from gateway.config import PlatformConfig
             own = config.platforms.get(platform)
             transport = DeliveryTransport(
-                shared, replace(own, enabled=True) if own is not None else PlatformConfig(enabled=True),
-                platform)
+                shared, replace(own, enabled=True) if own is not None else PlatformConfig(enabled=True))
     if transport is None:
         transport = resolve_delivery_transport(platform, config, target_adapters)
     if transport is not None:
         pconfig = transport.config
         runtime_adapter = transport.adapter
     else:
-        # Relay-fronted platforms have NO standalone fallback (the connector owns the credential),
-        # so surface that instead of the native configured/enabled gate, which misdiagnoses them.
-        from gateway.relay import relay_fronted_platforms
-        if platform_name in relay_fronted_platforms():
-            return None, (
-                f"platform '{platform_name}' is relay-fronted and has no "
-                "live gateway transport; start the gateway (its ticker "
-                "owns relay-fronted delivery and will fire the job on "
-                "schedule)"
-            )
         pconfig = config.platforms.get(platform)
         runtime_adapter = None
 
-    if transport is not None and (transport.is_relay or pconfig is None):
-        # Relay transport carries the RELAY adapter's config (enablement already checked): the
-        # logical platform is deliberately NOT natively enabled. A live NATIVE adapter with no
-        # ``platforms.<p>`` block is the same shape — the owning process already authorized the
+    if transport is not None and pconfig is None:
+        # A live adapter with no ``platforms.<p>`` block: the owning process already authorized the
         # adapter; "no config" is not "disabled" (#89302).
-        if pconfig is None:
-            from gateway.config import PlatformConfig
-            pconfig = PlatformConfig(enabled=True)
+        from gateway.config import PlatformConfig
+        pconfig = PlatformConfig(enabled=True)
     elif not pconfig or not pconfig.enabled:
         return None, f"platform '{platform_name}' not configured/enabled{_unloaded.moved_platform_hint(platform_name)}"
     return (transport, pconfig, runtime_adapter, target_adapters), None
 
 
-def _inchannel_surface_supported(runtime_adapter, platform_name: str) -> bool:
-    """D6 probe: can this adapter deliver a continuable in_channel brief on ``platform_name``?
-    Per-platform check first (one RelayAdapter fronts N platforms; the scalar attr only carries
-    the PRIMARY identity's bit); native adapters use the class attribute."""
-    per_platform_check = getattr(
-        runtime_adapter, "supports_inchannel_continuable_for_platform", None)
-    if callable(per_platform_check):
-        try:
-            return bool(per_platform_check(platform_name))
-        except Exception:
-            return False
+def _inchannel_surface_supported(runtime_adapter) -> bool:
+    """D6 probe: can this adapter deliver a continuable in_channel brief?"""
     return bool(getattr(runtime_adapter, "supports_inchannel_continuable", False))
 
 
@@ -1321,10 +1269,6 @@ def _live_route_metadata(t: _TargetDelivery) -> tuple[Optional[str], dict, dict]
             media_metadata["thread_id"] = thread_id
 
     _origin.stamp_origin_discriminators(t, route_metadata, media_metadata)
-    if t.is_relay and t.shared_routes:
-        # Replies belong to the job owner, not the last profile to use this chat.
-        from hermes_cli.profiles import get_active_profile_name
-        route_metadata["profile"] = media_metadata["profile"] = get_active_profile_name()
     # Name the run's session: a channel keeping a transcript per delivery (mobile push) links it, not a copy.
     route_metadata.update({"session_id": t.run_session_id} if t.run_session_id else {})
     return route_thread_id, route_metadata, media_metadata
@@ -1429,7 +1373,7 @@ def _live_send_text(
             t.live_retryable = send_result.get("retryable")
         else:
             t.live_retryable = getattr(send_result, "retryable", None)
-        _warn_live_lane_failure(job, msg, t.is_relay)
+        logger.warning("Job '%s': %s, falling back to standalone", job["id"], msg)
         target_errors.append(msg)
         return False, False, None
     if send_raw_response and t.thread_id and send_raw_response.get("thread_fallback"):
@@ -1469,14 +1413,6 @@ def _live_send_media(
     unverified_targets: list, topic_name: Optional[str] = None) -> None:
     """Send extracted media as native attachments with the same routing as the text send."""
     routed_media_metadata = dict(media_metadata or {})
-    if t.is_relay:
-        routed_media_metadata["_relay_logical_platform"] = t.platform.value
-        logical_home = t.config.get_home_channel(t.platform)
-        if logical_home is not None and logical_home.chat_id == t.chat_id:
-            if logical_home.user_id:
-                routed_media_metadata["user_id"] = logical_home.user_id
-            if logical_home.scope_id:
-                routed_media_metadata["scope_id"] = logical_home.scope_id
     _media_errors = _send_media_via_adapter(
         t.runtime_adapter, t.chat_id, media_files, routed_media_metadata or None, t.loop, t.job,
         platform=t.platform, force_document=t.force_document,
@@ -1596,7 +1532,7 @@ def _deliver_via_live_adapter(
         err_msg = f"live adapter delivery to {t.where} failed: {e}"
         if not any(err_msg in err for err in target_errors):
             target_errors.append(err_msg)
-        _warn_live_lane_failure(job, err_msg, t.is_relay)
+        logger.warning("Job '%s': %s, falling back to standalone", job["id"], err_msg)
     return delivered
 
 
@@ -1605,12 +1541,6 @@ def _deliver_standalone(
 ) -> Optional[bool]:
     """True when the text landed (even partially), may have landed or is queued for replay."""
     job = t.job
-    if t.is_relay:
-        # Relay owns the destination and credential; a native retry could duplicate — fail closed.
-        if not target_errors:
-            target_errors.append(f"relay delivery to {t.where} failed")
-        delivery_errors.extend(target_errors)
-        return
     if _hold_for_peer(t, content, media_files, target_errors, delivery_errors):
         return True
     result, err = _standalone_send(t, content, media_files)
@@ -1729,7 +1659,7 @@ def _prepare_target_delivery(
     if (
         in_channel_surface
         and runtime_adapter is not None
-        and not _inchannel_surface_supported(runtime_adapter, platform_name)
+        and not _inchannel_surface_supported(runtime_adapter)
     ):
         logger.debug(
             "Job '%s': cron_continuable_surface=in_channel not supported on %s, using thread",
@@ -1764,7 +1694,6 @@ def _prepare_target_delivery(
         job=job, platform=platform, platform_name=platform_name, chat_id=chat_id,
         thread_id=thread_id, transport=transport, pconfig=pconfig, runtime_adapter=runtime_adapter,
         target_adapters=target_adapters, config=config, loop=loop, notify_delivery=notify_delivery,
-        shared_routes=isinstance(adapters, _preflight.SharedRouteAdapters),
         origin=origin, origin_target=origin_target, origin_user_id=origin_user_id,
         is_dm_target=is_dm_target, mirror_text=mirror_text, mirror_this_target=mirror_this_target,
         in_channel_surface=in_channel_surface, inchannel_continuable=inchannel_continuable,

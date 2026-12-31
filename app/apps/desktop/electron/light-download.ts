@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { gunzip } from 'node:zlib'
@@ -61,5 +62,34 @@ export async function* tarFiles(archive: Buffer, maxExpanded: number): AsyncGene
       yield { name, mode, bytes: tar.subarray(offset, offset + size) }
     }
     offset += Math.ceil(size / 512) * 512
+  }
+}
+
+/** The one downloaded file must have the pinned size and hash. */
+export async function verifyDownload(files: string[], artifact: { sha256: string; size: number }): Promise<void> {
+  if (files.length !== 1) {
+    throw new Error('Expected exactly one downloaded file')
+  }
+
+  const file = await open(files[0], 'r')
+
+  try {
+    const stat = await file.stat()
+
+    if (!stat.isFile() || stat.size !== artifact.size) {
+      throw new Error('Download size mismatch')
+    }
+
+    const digest = createHash('sha256')
+
+    for await (const chunk of file.createReadStream({ autoClose: false })) {
+      digest.update(chunk)
+    }
+
+    if (digest.digest('hex') !== artifact.sha256) {
+      throw new Error('Download digest mismatch')
+    }
+  } finally {
+    await file.close()
   }
 }

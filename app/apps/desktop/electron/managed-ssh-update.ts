@@ -1083,9 +1083,6 @@ function managedSshUpdateAllRow<TBase extends object>(base: TBase, result: Manag
   }
 }
 
-/** How long a local update apply waits on managed SSH updates before refusing (review H3). */
-const MANAGED_UPDATE_APPLY_JOIN_MS = 120_000
-
 // before-quit uses this to join remote update transactions before it starts
 // tearing down their SSH transports. Re-read after every batch so an operation
 // registered while the first batch settles is joined too. With `timeoutMs`
@@ -1124,31 +1121,6 @@ async function waitForManagedUpdateOperations(
     if (!settled) {
       return false
     }
-  }
-}
-
-/**
- * A local update apply's join (review H3): wait for managed SSH updates and
- * recoveries, but only up to MANAGED_UPDATE_APPLY_JOIN_MS. Still pending, the
- * apply is refused (no hand-off is spawned, so no local mutation overlaps a
- * live remote writer) and the operations keep running under their own
- * registration. Null = joined; go ahead.
- */
-async function joinManagedUpdatesForApply(
-  getOperations: () => Iterable<Promise<unknown>>,
-  log: (line: string) => void,
-  timeoutMs = MANAGED_UPDATE_APPLY_JOIN_MS
-): Promise<{ ok: false; error: string; message: string } | null> {
-  if (await waitForManagedUpdateOperations(getOperations, { timeoutMs })) {
-    return null
-  }
-
-  log('[updates] a managed SSH update is still running; local update hand-off refused until it finishes')
-
-  return {
-    ok: false,
-    error: 'managed-update-running',
-    message: 'A remote update is still running. Try again when it finishes.'
   }
 }
 
@@ -1296,7 +1268,6 @@ export {
   DEFAULT_REMOTE_UPDATE_TIMEOUT_MS,
   executeManagedRemoteUpdate,
   fenceManagedSshBootstrapPublication,
-  joinManagedUpdatesForApply,
   launchManagedRemoteUpdate,
   ManagedConnectionUpdateGate,
   type ManagedConnectionUpdateResult,

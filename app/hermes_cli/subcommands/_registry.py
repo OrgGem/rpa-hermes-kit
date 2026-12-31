@@ -63,8 +63,6 @@ class CliHandlers:
     cmd_verify: Callable
     cmd_webapp: Callable
     cmd_webhook: Callable
-    cmd_whatsapp: Callable
-    cmd_whatsapp_cloud: Callable
 
 
 RegisterFn = Callable[[argparse._SubParsersAction, argparse.ArgumentParser, CliHandlers], None]
@@ -150,18 +148,6 @@ def _reg_setup(sp, _p, h: CliHandlers) -> None:
     from hermes_cli.subcommands.setup import build_setup_parser
 
     build_setup_parser(sp, cmd_setup=h.cmd_setup)
-
-
-def _reg_whatsapp(sp, _p, h: CliHandlers) -> None:
-    from hermes_cli.subcommands.whatsapp import build_whatsapp_parser
-
-    build_whatsapp_parser(sp, cmd_whatsapp=h.cmd_whatsapp)
-
-
-def _reg_whatsapp_cloud(sp, _p, h: CliHandlers) -> None:
-    from hermes_cli.subcommands.whatsapp import build_whatsapp_cloud_parser
-
-    build_whatsapp_cloud_parser(sp, cmd_whatsapp_cloud=h.cmd_whatsapp_cloud)
 
 
 def _reg_slack(sp, _p, h: CliHandlers) -> None:

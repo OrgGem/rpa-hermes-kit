@@ -13,8 +13,7 @@ from collections.abc import Mapping
 from typing import Any
 
 # Every executor ends the killed run's ``output`` with a bracketed marker line: "[Command
-# interrupted]" (terminal_backends/, exit 130), "[Command interrupted - Modal ...]"
-# (managed_modal.py, exit 130), "[execution interrupted ...]" (execute_code: exit 130 from a remote
+# interrupted]" (terminal_backends/, exit 130), "[execution interrupted ...]" (execute_code: exit 130 from a remote
 # sandbox, exit -1 from the local session kernel).
 _INTERRUPT_MARKER_LINE = re.compile(r"^\[(?:command|execution) interrupted\b[^\n]*\]\s*$", re.IGNORECASE)
 # agent/tool_executor.py writes a skipped or abandoned call as "[Tool execution cancelled — ...]" or

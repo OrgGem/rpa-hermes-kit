@@ -109,10 +109,6 @@ class SessionSource:
     # Wire-INVISIBLE: ``shared_session`` is the adapter's cautious guess for this message (a member
     # lookup failed), not a fact about the chat, so it is never saved on a route.
     shared_session_assumed: bool = field(default=False, repr=False, compare=False)
-    # Wire-INVISIBLE trust signal (never in to_dict/from_dict, so a peer cannot forge it): came
-    # over the authenticated relay WebSocket. ``platform`` is the UNDERLYING platform, not
-    # ``relay``, so authz must key upstream trust off THIS flag.
-    delivered_via_upstream_relay: bool = False
     # Wire-INVISIBLE: the key of a conversation its chat moved past, still run from the apps
     # (gateway/session_detached.py). It replaces the chat's key, so nothing keyed by route reaches
     # the chat's current conversation, and delivery goes nowhere.

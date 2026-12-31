@@ -506,11 +506,6 @@ def register_control_verbs(runner, home, server=None, *, links_checked: bool | N
         missing = _bundle_missing(web)
         if status["state"] == "serving" and missing:
             return {"state": "unavailable", "url": None, "reason": missing}
-        if status["state"] == "serving" and params.get("pool") is True:
-            from gateway.run_api import runtime_ready
-            from hermes_cli.pool_claim import available_claim_secret
-            if available_claim_secret() and runtime_ready(runner):
-                status["pool_claim"] = True
         if status["state"] == "serving" and web is not None and getattr(web.app.state, "auth_required", False):
             # Web Access warns when the sign-in this gateway serves can admit more than one account.
             from hermes_cli.dashboard_auth.single_owner import multi_account_providers

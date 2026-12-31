@@ -252,7 +252,6 @@ class Platform(Enum):
     WEBHOOK = "webhook"
     MSGRAPH_WEBHOOK = "msgraph_webhook"
     BLUEBUBBLES = "bluebubbles"
-    RELAY = "relay"  # generic relay adapter fronted by the connector (EXPERIMENTAL)
 
     @classmethod
     def _missing_(cls, value):
@@ -339,7 +338,7 @@ def platform_value(key: Any) -> str:
 # Built-in values snapshotted before any dynamic _missing_ lookup.
 _BUILTIN_PLATFORM_VALUES = frozenset(m.value for m in Platform.__members__.values())
 
-# Relay exclusivity and scale-to-zero care about inbound messaging. Push is send-only;
+# Platforms no one writes to the agent from. Push is send-only;
 # use platform values because plugin platforms need not be registered at import time.
 PLATFORMS_WITHOUT_MESSAGING_INGRESS = frozenset({"local", "api_server", "webhook", "push"})
 
@@ -353,9 +352,6 @@ PORT_BINDING_PLATFORM_VALUES = frozenset({
 # Port-binders whose /p/<profile>/ surface is a MIRROR served by the default's own adapter; a secondary
 # never gets an instance of these (api_server: /p/<profile>/v1/..., webhook: profile-bound routes).
 SHARED_LISTENER_MIRROR_PLATFORMS = frozenset({"api_server", "webhook"})
-# Everything a served profile reads from the default's own entry: the listener mirrors plus Relay,
-# process-level shared ingress whose one adapter serves every profile (no per-profile URL).
-SERVED_PROFILE_MIRROR_PLATFORMS = SHARED_LISTENER_MIRROR_PLATFORMS | frozenset({"relay"})
 # Path a client appends to ``<default listener>/p/<profile>`` to reach each mirror.
 SHARED_LISTENER_MIRROR_PATHS: dict[str, str] = {"api_server": "/v1", "webhook": "/webhooks/<route>"}
 
@@ -452,13 +448,12 @@ class HomeChannel:
         return cls(platform=Platform(data["platform"]), chat_id=str(data["chat_id"]), name=data.get("name", "Home"), **optional)
 
 
-def persist_home_channel(home: HomeChannel, *, enabled_if_new: bool = False) -> None:
-    """Persist a logical home without falsely enabling a Relay-fronted adapter."""
+def persist_home_channel(home: HomeChannel) -> None:
+    """Save *home* as its platform's home channel; a platform with no ``enabled`` setting is enabled."""
     from hermes_cli.config import load_config, save_config
     config = load_config()
     platform_config = _dict_slot(_dict_slot(config, "platforms"), home.platform.value)
-    if enabled_if_new:
-        platform_config.setdefault("enabled", True)
+    platform_config.setdefault("enabled", True)
     platform_config["home_channel"] = home.to_dict()
     save_config(config)
 
@@ -516,9 +511,6 @@ class PlatformConfig:
     typing_status_text: Optional[str] = None
     channel_overrides: dict[str, ChannelOverride] = field(default_factory=dict)
     extra: dict[str, Any] = field(default_factory=dict)  # Platform-specific settings
-    # Runtime-only, never serialized: set when the GATEWAY_RELAY_URL relay-exclusive rule
-    # (config_env._relay) switched an enabled platform off, so surfaces can say why (#141175).
-    disabled_by_relay: bool = False
     # Runtime-only: the config.yaml version this copy was loaded from (taken before the read), so the
     # live-allowlist baseline names the file that produced the adapter's gates, not a later edit.
     loaded_version: Optional[tuple] = field(default=None, compare=False, repr=False)
@@ -662,8 +654,6 @@ _PLATFORM_CONNECTED_CHECKERS: dict[Platform, Callable[[PlatformConfig], bool]] =
     Platform.API_SERVER: lambda cfg: _has_usable_api_server_key(cfg.extra.get("key") if cfg else None),
     Platform.WEBHOOK: lambda cfg: True,
     Platform.MSGRAPH_WEBHOOK: lambda cfg: bool(str(cfg.extra.get("client_state") or "").strip()),
-    # Relay dials OUT: "connected" once an endpoint URL is configured. EXPERIMENTAL.
-    Platform.RELAY: lambda cfg: bool(cfg.extra.get("relay_url") or cfg.extra.get("url")),
 }
 
 

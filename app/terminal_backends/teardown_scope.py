@@ -108,7 +108,7 @@ def teardown_in_progress():
 def owner_scope(env):
     """Run *env*'s teardown in the profile that created it.
 
-    Unscoped, sync-back and the persistent snapshot stores (modal, vercel and catalog-plugin
+    Unscoped, sync-back and the persistent snapshot stores (catalog-plugin
     backends) resolve the launch profile's home instead. The body counts as a teardown for
     :func:`teardown_in_progress`, marked before any profile state is built.
     """

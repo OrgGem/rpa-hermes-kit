@@ -126,15 +126,14 @@ def _spill_full_stdout(stdout_text: str, env: Any = None) -> Optional[str]:
 
 
 def check_sandbox_requirements() -> bool:
-    """check_fn: available unless the vercel_sandbox backend fails its own checks."""
+    """check_fn: available unless the terminal configuration cannot be read."""
     try:
         from tools.terminal_tool import _get_env_config
-        from terminal_backends.backends import _check_vercel_sandbox_requirements
-        config = _get_env_config()
+        _get_env_config()
     except Exception:
         logger.debug("Could not resolve terminal config for execute_code availability", exc_info=True)
         return False
-    return config.get("env_type") != "vercel_sandbox" or _check_vercel_sandbox_requirements(config)
+    return True
 
 
 # ---- hermes_tools.py code generator ----

@@ -1,6 +1,6 @@
 import { atom, computed } from 'nanostores'
 
-import type { DesktopBootProgress, UpdateHoldWire } from '@/global'
+import type { DesktopBootProgress } from '@/global'
 import { translateNow } from '@/i18n'
 import { bootReadyCopy, bootStepCopy } from '@/lib/boot-copy'
 import { WEBAPP_LAUNCH_REQUIRED } from '@/lib/browser-launch-session'
@@ -106,11 +106,6 @@ export function applyDesktopBootProgress(progress: DesktopBootProgress) {
     progress: mergedProgress,
     visible: progress.running || mergedProgress < 100 || Boolean(error)
   })
-}
-
-/** The blocked-update screen's hold alone, outside the boot steps (R8 M6). */
-export function applyDesktopUpdateHold(hold: UpdateHoldWire | null) {
-  $desktopBoot.set({ ...$desktopBoot.get(), updateHold: hold })
 }
 
 export function setDesktopBootStep(step: {

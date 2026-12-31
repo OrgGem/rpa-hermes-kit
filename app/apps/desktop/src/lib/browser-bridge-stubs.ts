@@ -122,25 +122,5 @@ export const BROWSER_BRIDGE_STUBS = {
       userdata_dir: '',
       userdata_exists: true
     })
-  },
-  // Update holds are an Electron boot state; a browser boot never reports one.
-  updateHold: {
-    quit: async () => ({ ok: false }),
-    recheck: async () => ({ ok: false }),
-    startAnyway: async () => ({ ok: false })
-  },
-  updates: {
-    apply: async () => ({
-      command: 'hermes update',
-      manual: true,
-      message: 'Run `hermes update` on the server host',
-      ok: false
-    }),
-    check: async () => ({
-      message: 'Use `hermes update` on the server host',
-      reason: 'browser-hosted',
-      supported: false
-    }),
-    onProgress: noopUnsubscribe
   }
 } satisfies Partial<Window['hermesDesktop']>

@@ -482,10 +482,6 @@ export const esRedesign: RedesignOverlay = {
     appliedLive: 'Aplicado a Hermes en ejecución.',
     connectingLive: 'Hermes se está conectando con las credenciales nuevas.',
     restartNeeded: 'Guardado. Reinicia Hermes para que la nueva configuración surta efecto.',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `Team Gateway gestiona la mensajería en esta instancia, así que Hermes desactiva la conexión directa de ${platform} en cada inicio. Para usarla junto al relay, define GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true en el entorno de Hermes (una conexión directa impide que la instancia escale a cero y puede entregar mensajes dos veces).`
-    },
     telegramQr: {
       savedRestarting: 'Telegram guardado; reiniciando Hermes…',
       savedRestartFailed: (detail: string) => `Telegram guardado; falló el reinicio de Hermes${detail}`

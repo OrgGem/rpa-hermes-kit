@@ -1,6 +1,5 @@
 import { isCanaryTag } from './feature-flags'
 import type { InstallStamp } from './install-stamp'
-import { COMMIT_BUILD_UPDATE_MESSAGE } from './updater/external'
 
 export interface AppVersionInfo {
   appVersion: string
@@ -121,15 +120,5 @@ export function desktopVersionInfo(
     ...appVersionInfo(stamp, versions.client, packageVersion),
     backendVersion: versions.backend,
     clientVersion: versions.client
-  }
-}
-
-export function assertSourceUpdateChannel(stamp: Readonly<InstallStamp> | null): void {
-  if (stamp?.source === 'commit-build') {
-    throw new Error(COMMIT_BUILD_UPDATE_MESSAGE)
-  }
-
-  if (stamp && stamp.payload !== 'bootstrap') {
-    throw new Error('This package has a fixed update channel. Install the other package to change channels.')
   }
 }

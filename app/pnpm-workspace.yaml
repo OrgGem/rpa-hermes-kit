@@ -4,8 +4,6 @@ packages:
   - '!apps/docs'
   - ui-tui
   - ui-tui/packages/*
-  - web
-  - tests-js
 
 engineStrict: true
 enableGlobalVirtualStore: false
@@ -48,7 +46,6 @@ overrides:
   'electron>@electron-internal/extract-zip': 1.0.8
   # GHSA-rfgr-cjwv-66j6: remove when electron-builder drops ~7.7.3 (upstream #10757).
   'app-builder-lib>semver@~7.7.3': 7.8.6
-  'electron-updater>semver@~7.7.3': 7.8.6
   glob@^10: 14.0.7
   glob@^13: 14.0.7
   lodash: 4.18.1

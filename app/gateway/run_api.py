@@ -624,11 +624,6 @@ class GatewayRuntimeAPI:
                     await JSONResponse({'error': 'gateway_not_ready', 'state': descriptor['state']},
                                        status_code=503)(scope, receive, send)
                 return
-        if scope['type'] == 'http' and scope['path'] == '/api/pool/claim':
-            # A slot has no user session yet. Authenticate only this exact path with its launch secret.
-            from gateway.pool_claim.http import claim_pool_instance
-            response = await claim_pool_instance(self.runner, scope, receive)
-            return await response(scope, receive, send)
         # Capture before Uvicorn's proxy middleware rewrites scope.client (native grants, both kinds).
         scope['hermes.gateway_socket_peer'] = scope.get('client')
         from gateway.run_idle_exit import attached_client, note_client_activity

@@ -32,7 +32,7 @@ class LogSnapshot:
 def _primary_log_path(log_name: str) -> Optional[Path]:
     """Where *log_name* would live if present. Doesn't check existence."""
     from hermes_cli.logs import log_file_path
-    return log_file_path(log_name)  # update/handoff: the ROOT home's, whatever profile is active
+    return log_file_path(log_name)  # update: the ROOT home's, whatever profile is active
 
 
 # Logs written by a client process, invisible to a remote/docker/SSH backend running `debug
@@ -144,8 +144,8 @@ def _capture_log_snapshot(
 
 # Logs the debug report tails, in output order. ``agent`` gets the full ``--lines`` budget;
 # the rest are capped at 100 lines. Every log but ``errors`` is also uploaded in full.
-_REPORT_LOGS = ("agent", "errors", "gateway", "gui", "desktop", "update", "handoff")
-_FULL_LOGS = ("agent", "gateway", "gui", "desktop", "update", "handoff")
+_REPORT_LOGS = ("agent", "errors", "gateway", "gui", "desktop", "update")
+_FULL_LOGS = ("agent", "gateway", "gui", "desktop", "update")
 
 
 def _tail_budget(name: str, log_lines: int) -> int:

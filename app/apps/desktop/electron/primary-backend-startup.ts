@@ -15,14 +15,15 @@ export interface PrimaryBackendStartupOptions<Backend, RuntimeBackend, Remote, C
   prepareLocalBackend: () => Backend | Promise<Backend>
   resolveRemote: () => Promise<Remote | null>
   /**
-   * After update clearance and before any local attach/spawn. When launchMode
+   * Runs before any local attach/spawn. When launchMode
    * is primary and the registry primary is non-local, this returns that
-   * remote so a stale pre-update resolve cannot boot an empty local backend.
+   * remote so a stale first resolve cannot boot an empty local backend.
    */
   selectRegistryPrimary?: () => Promise<Remote | null>
   /** Light has no local candidate: wait for remote Apply without probing one. */
   waitForDecision: (backend: Backend | null) => Promise<FirstRunSetupDecision>
-  waitForLocalStart: () => Promise<unknown>
+  /** Last check before anything local starts; throws to stop it. */
+  beforeLocalStart: () => void
 }
 
 export type PrimaryBackendStartupResult<RuntimeBackend, Connection, Attached = never> =
@@ -42,7 +43,7 @@ export class FirstRunSetupResetError extends Error {
 // Owns the production startHermes path up to the local process spawn. Keeping
 // the full ordering here makes the first-run remote boundary executable in a
 // test: an already-saved remote wins immediately. Only local-capable builds
-// wait for updates and resolve a runtime. Remote Apply re-reads the saved route.
+// resolve a runtime. Remote Apply re-reads the saved route.
 export async function runPrimaryBackendStartup<Backend, RuntimeBackend, Remote, Connection, Attached = never>({
   assertCurrentAttempt,
   attachHostBackend,
@@ -52,7 +53,7 @@ export async function runPrimaryBackendStartup<Backend, RuntimeBackend, Remote, 
   resolveRemote,
   selectRegistryPrimary,
   waitForDecision,
-  waitForLocalStart,
+  beforeLocalStart,
   signal
 }: PrimaryBackendStartupOptions<Backend, RuntimeBackend, Remote, Connection, Attached>): Promise<
   PrimaryBackendStartupResult<RuntimeBackend, Connection, Attached>
@@ -73,12 +74,11 @@ export async function runPrimaryBackendStartup<Backend, RuntimeBackend, Remote, 
   const remoteOnly = isLightVariant()
 
   if (!remoteOnly) {
-    await step(waitForLocalStart)
+    await step(beforeLocalStart)
   }
 
-  // Update clearance can land after the first resolve saw a stale local route
-  // (legacy connection.json, a mid-update registry read). Re-select the
-  // registry primary before attaching to or spawning a local backend.
+  // The first resolve can see a stale local route (legacy connection.json).
+  // Re-select the registry primary before attaching to or spawning a local backend.
   if (selectRegistryPrimary) {
     const registryPrimary = await step(selectRegistryPrimary)
 

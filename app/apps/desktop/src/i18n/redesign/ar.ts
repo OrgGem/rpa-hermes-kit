@@ -354,10 +354,6 @@ export const arRedesign: RedesignOverlay = {
     connectingLive: 'يتصل Hermes قيد التشغيل باستخدام بيانات الاعتماد الجديدة.',
     restartNeeded: 'تم الحفظ. أعد تشغيل Hermes لتطبيق الإعدادات الجديدة.',
     restartFailedManual: 'فشلت إعادة تشغيل Hermes — أعد تشغيله يدويًا وتحقق من سجلات Hermes.',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `يتولى Team Gateway المراسلة في هذا المثيل، لذا يوقف Hermes الاتصال المباشر بـ ${platform} عند كل تشغيل. لتشغيله بجانب المرحّل، اضبط GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true في بيئة Hermes (الاتصال المباشر يمنع المثيل من التقلص إلى الصفر وقد يسلّم الرسائل مرتين).`
-    },
     telegramQr: {
       savedRestarting: 'تم حفظ Telegram؛ تجري إعادة تشغيل Hermes…',
       savedRestartFailed: detail => `تم حفظ Telegram؛ فشلت إعادة تشغيل Hermes${detail}`

@@ -533,7 +533,7 @@ class GatewayTurnProgressMixin:
     async def _task_card_send_or_edit_fallback(self, st) -> None:
         ctx = self._ctx
         text = st.fallback_text()
-        from gateway.relay.egress import declined_send
+        from gateway.egress_decline import declined_send
 
         if st.publication_suppressed:
             return
@@ -593,7 +593,7 @@ class GatewayTurnProgressMixin:
             # fallback below sends the same task text to the same chat, which
             # turns a refused card into delivered plain text. Stop the lane
             # without re-delivering; the refusal is already logged.
-            from gateway.relay.egress import declined_send
+            from gateway.egress_decline import declined_send
 
             if declined_send(result):
                 # TERMINAL, and stored SEPARATELY from native_failed. Reusing
@@ -1369,12 +1369,9 @@ class GatewayTurnProgressMixin:
             source = runner._recover_discord_auto_thread_source(ctx.source, ctx.session_key)
             # Both lanes spend a rate-limited platform call per title, so they use the model's title
             # only (TitleCallback); renaming twice burns Discord's 2-per-10-min budget on a throwaway.
-            # Relay Discord predicate is shape-only: whether the connector auto-threaded our reply is
-            # only knowable AFTER delivery, so register eagerly and let the rename lane look up the
-            # cache at fire time — gating registration on the cache read meant it never registered.
             if runner._is_telegram_topic_lane(source):
                 lane = "_schedule_telegram_topic_title_rename"
-            elif runner._is_discord_auto_thread_lane(source) or runner._is_relay_discord_channel_lane(source):
+            elif runner._is_discord_auto_thread_lane(source):
                 lane = "_schedule_discord_semantic_thread_rename"
             else:
                 return

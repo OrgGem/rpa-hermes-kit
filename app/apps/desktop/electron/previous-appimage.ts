@@ -133,16 +133,6 @@ export interface RunningAppImage {
   running: string
 }
 
-/** A copy of an AppImage works or fails as that file did; a hard link or a rename is still the same file. */
-export function copyAppImageStatus(userDataDir: string, from: string, to: string): void {
-  const record = readRecord(userDataDir)
-  const [fromId, toId] = [fileId(from), fileId(to)]
-
-  if (fromId && toId && fromId in record.connected) {
-    writeRecord(userDataDir, { ...record, connected: { ...record.connected, [toId]: record.connected[fromId] } })
-  }
-}
-
 /** Whether `build` has to leave the version it replaces to go back to. */
 function mustKeep(
   { wayBack, id, replacedBy, replaced, connected }: AppImageRecord,

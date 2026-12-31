@@ -55,25 +55,6 @@ export function buildPathExtCandidates(pathext: string | undefined, isWindows: b
   return [...(pathext || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean), '']
 }
 
-/**
- * Choose the Windows bootstrap-recovery invocation. The gentle in-place
- * updater can only start when both pieces of its runtime contract exist: the
- * venv Python interpreter and the Hermes launcher that drives `hermes update`.
- * A bootstrap-complete marker proves install provenance, not current runtime
- * usability, and may remain after the venv is removed or quarantined.
- *
- * @param {BootstrapRecoverySignals} signals
- * @param {string} branch
- * @returns {string[]} updater argv, e.g. ['--update', '--branch', 'main'].
- */
-export interface BootstrapRecoverySignals {
-  runtimeUsable: boolean
-}
-
-export function chooseUpdaterArgs(signals: BootstrapRecoverySignals, branch: string): string[] {
-  return signals.runtimeUsable ? ['--update', '--branch', branch] : ['--repair', '--branch', branch]
-}
-
 export interface ResolveVenvHermesCommandDeps {
   isWindows: boolean
   isCommandScript: (command: string) => boolean

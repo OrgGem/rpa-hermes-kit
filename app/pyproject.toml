@@ -280,9 +280,7 @@ kittentts = [
 piper = [
   "piper-tts==1.9.1; (platform_machine != 'ARM64' or sys_platform != 'win32') and (platform_machine != 'x86_64' or sys_platform != 'darwin') and sys_platform != 'android'",
 ]
-modal = ["modal==1.7.0"]
 daytona = ["daytona==0.225.0"]
-vercel = ["vercel==0.7.2"]
 messaging = [
   "python-telegram-bot[webhooks]==22.8",
   "discord.py[voice]==2.7.1",
@@ -569,7 +567,7 @@ all = [
   #
   # Removed from [all] on 2026-05-12 (covered by lazy-install):
   #   anthropic, exa, firecrawl, parallel-web, fal, edge-tts,
-  #   modal, daytona, vercel, messaging (telegram/discord/slack),
+  #   daytona, messaging (telegram/discord/slack),
   #   matrix, slack, honcho, voice (faster-whisper),
   #   dingtalk (now a plugin), feishu, bedrock, tts-premium (elevenlabs)
   #
@@ -809,7 +807,7 @@ bots = ["desktop/launcher.sh", "desktop/wallpaper.png"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-  "integration: marks tests requiring external services (API keys, Modal, etc.)",
+  "integration: marks tests requiring external services (API keys, etc.)",
   "live: secrets-gated canaries against REAL LLM provider APIs (spends money; select with -m live)",
   "real_concurrent_gate: opt out of the autouse stub that disables _detect_concurrent_hermes_instances",
   "real_agent_prewarm: opt out of the autouse stub that disables the tui_gateway deferred agent pre-warm timer",

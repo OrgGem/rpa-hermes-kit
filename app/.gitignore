@@ -70,8 +70,6 @@ node_modules
 **/package-lock.json
 **/npm-shrinkwrap.json
 !/apps/docs/package-lock.json
-!/scripts/whatsapp-bridge/package-lock.json
-/scripts/whatsapp-bridge/.hermes-npm-install.lock
 !/plugins/platforms/photon/sidecar/package-lock.json
 browser-use/
 agent-browser/
@@ -98,8 +96,6 @@ ignored/
 .worktrees/
 environments/benchmarks/evals/
 
-# Web UI build output
-hermes_cli/web_dist/
 # Cross-process web UI build lock (flock target, always empty)
 .web_ui_build.lock
 apps/desktop/build/
@@ -139,13 +135,6 @@ apps/desktop/release/
 apps/desktop/.staging-*/
 *.tsbuildinfo
 
-# Web UI assets — synced from @nous-research/ui at build time via
-# `pnpm run sync-assets` (see web/package.json).
-web/public/fonts/
-web/public/ds-assets/
-
-# Release script temp files
-.release_notes.md
 mini-swe-agent/
 
 # Nix

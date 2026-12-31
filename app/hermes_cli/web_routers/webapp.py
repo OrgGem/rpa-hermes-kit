@@ -174,7 +174,7 @@ def _ticket_principal(request: Request) -> tuple[dict, str | None]:
 def mint_socket_ticket(identity: dict, socket: str, *, session_token: str | None = None,
                        sign_in: str | None = None, profile_home: str | None = None,
                        plugin: str | None = None, remote_profile: str | None = None,
-                       connection_id: str | None = None, portal_token: str | None = None) -> str:
+                       connection_id: str | None = None) -> str:
     """A one-use ticket that opens only *socket* (``web_session_sockets.GATEWAY_SOCKET``,
     ``HOST_TERMINAL_SOCKET``, ``PLUGIN_SOCKET``, ``RELAY_SOCKET`` or one of ``AUDIO_SOCKETS``) as
     *identity*. Minted with *session_token*, or by a login whose sign-in binding was checked against
@@ -184,9 +184,7 @@ def mint_socket_ticket(identity: dict, socket: str, *, session_token: str | None
     *profile_home* the socket it opens answers for that profile (``chat_ws.gateway_ws`` /
     ``PluginApiWebSocketGate``). With *plugin* it opens only that plugin's namespace; with
     *connection_id* and *remote_profile* a plugin-scoped relay ticket binds both the saved gateway
-    and its remote profile selector. *portal_token* (a relay ticket on a Hermes Cloud machine: the
-    viewer's Portal sign-in, ``passes.actor_of``) stays server-side with the ticket, so the relayed
-    socket mints its machine pass for that viewer."""
+    and its remote profile selector."""
     from hermes_cli.browser_credential import generation_of
     from hermes_cli.dashboard_auth.ws_tickets import mint_ticket
 
@@ -203,18 +201,8 @@ def mint_socket_ticket(identity: dict, socket: str, *, session_token: str | None
         extra["remote_profile"] = remote_profile
     if connection_id is not None:
         extra["connection_id"] = connection_id
-    if portal_token:
-        extra["portal_token"] = portal_token
     return mint_ticket(user_id=identity["user_id"], provider=identity["provider"],
                        issuer=identity.get("issuer", ""), extra=extra)
-
-
-def _relay_portal_token(request: Request, socket: str) -> str | None:
-    """The viewer's Portal sign-in a relay ticket keeps (``passes.actor_of``); None for any other
-    socket, or off a Hermes Cloud machine."""
-    from hermes_cli.cloud_agents.passes import actor_of
-
-    return (actor_of(getattr(request.state, "session", None)) or None) if socket == RELAY_SOCKET else None
 
 
 def _socket_ticket_response(request: Request, identity: dict, socket: str, session_token: str | None,
@@ -226,7 +214,7 @@ def _socket_ticket_response(request: Request, identity: dict, socket: str, sessi
 
     ticket = mint_socket_ticket(identity, socket, session_token=session_token, sign_in=sign_in_of(request),
                                 profile_home=profile_home, plugin=plugin, remote_profile=remote_profile,
-                                connection_id=connection_id, portal_token=_relay_portal_token(request, socket))
+                                connection_id=connection_id)
     payload: dict[str, object] = {"ticket": ticket, "ttl_seconds": TTL_SECONDS}
     if plugin is not None:
         payload["plugin"] = plugin
@@ -385,7 +373,7 @@ def _batch_ticket_response(request: Request, identity: dict, session_token: str 
 
     sign_in = sign_in_of(request)
     tickets = [{"socket": name, "ticket": mint_socket_ticket(identity, name, session_token=session_token,
-                                                              sign_in=sign_in, portal_token=_relay_portal_token(request, name),
+                                                              sign_in=sign_in,
                                                               **scopes[name]),
                 "ttl_seconds": TTL_SECONDS} for name in names]
     return JSONResponse({"tickets": tickets, "ttl_seconds": TTL_SECONDS}, headers={"Cache-Control": "no-store"})

@@ -1,7 +1,7 @@
 """Opt-in git worktree isolation for delegated subagents (``delegation.worktree_isolation``).
 
 Git-only (outside a repo children share the parent's cwd); local terminal backend only (on
-docker/ssh/modal the host worktree is invisible in the sandbox, so isolation is skipped). One
+docker/ssh/daytona the host worktree is invisible in the sandbox, so isolation is skipped). One
 worktree per child under ``<repo>/.worktrees/subagent-<id>``, branch ``hermes-subagent/<id>``.
 On finish: zero commits AND clean (both probes ok) -> removed; work left behind -> archived to
 ``refs/hermes/archive/<tree>`` then removed (``worktrees.archive_dirty``, branch kept so the parent

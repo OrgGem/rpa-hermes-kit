@@ -535,10 +535,6 @@ export const enRedesign: RedesignOverlay = {
     appliedLive: 'Applied without restarting Hermes.',
     connectingLive: 'Connecting with the new credentials.',
     restartNeeded: 'Saved. Restart Hermes to apply your messaging settings.',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `Team Gateway carries messaging on this deployment, so Hermes turns the direct ${platform} connection off at every start. To run it alongside the relay, set GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true in the Hermes service's environment (a direct connection keeps the instance from scaling to zero and can deliver messages twice).`
-    },
     telegramQr: {
       savedRestarting: 'Telegram saved; restarting Hermes…',
       savedRestartFailed: detail => `Telegram saved; Hermes could not restart${detail}`

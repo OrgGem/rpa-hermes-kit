@@ -521,10 +521,6 @@ export const frRedesign: RedesignOverlay = {
     connectingLive: 'Hermes se connecte avec les nouveaux identifiants.',
     restartNeeded: 'Enregistré. Redémarrez Hermes pour appliquer les nouveaux paramètres.',
     restartFailedManual: 'Le redémarrage de Hermes a échoué — redémarrez-le manuellement et consultez ses journaux.',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `Team Gateway assure la messagerie sur cette instance : Hermes désactive donc la connexion directe ${platform} à chaque démarrage. Pour l’utiliser en plus du relais, définissez GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true dans l’environnement de Hermes (une connexion directe empêche l’instance de descendre à zéro et peut livrer les messages deux fois).`
-    },
     telegramQr: {
       savedRestarting: 'Telegram enregistré ; redémarrage de Hermes…',
       savedRestartFailed: detail => `Telegram enregistré ; le redémarrage de Hermes a échoué${detail}`

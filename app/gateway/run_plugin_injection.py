@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 from gateway.config import Platform
-from gateway.delivery import prime_revived_egress
 from gateway.platforms.event import MessageEvent, MessageType
 from gateway.session import SessionSource
 
@@ -342,8 +341,6 @@ class GatewayPluginInjectionMixin:
                 "gateway_session_strict": True,
             },
         )
-        # Both lanes below answer through this adapter: warm a Relay's egress routing first.
-        prime_revived_egress(adapter, event)
         async with self._plugin_injection_scope(source):
             admitted = await self._admit_plugin_injection(
                 adapter, source, session_key=session_key, session_id=entry.session_id,

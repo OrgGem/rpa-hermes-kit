@@ -1052,7 +1052,7 @@ def _delivery_verdict(resolved: Path) -> Optional[bool]:
 def _validated_delivery_path(raw_path, session_key: str, label: str,
                              dropped: Optional[list[dict]] = None) -> Optional[str]:
     """``validate_media_delivery_path`` plus the shared "Skipping unsafe ..." warning. A path the
-    host cannot see is retried against the active remote sandbox (ssh/modal/...; #466). When
+    host cannot see is retried against the active remote sandbox (ssh/daytona/...; #466). When
     ``dropped`` is a list, a rejected path is appended as ``{"path", "reason"}`` so the caller can
     report the drop instead of booking a delivery that never happened (#115908)."""
     raw = str(raw_path)

@@ -273,7 +273,7 @@ def _persisted_session_cwd(session: dict) -> str | None:
 
 def _is_remote_launch_cwd(session: dict | None) -> bool:
     """A cwd nobody picked for a session whose terminal does not run in host directories: an ssh session's, or a
-    sandbox backend's (modal, daytona, singularity, sprites, ...) when it is a directory on THIS host: the gateway's
+    sandbox backend's (daytona, singularity, sprites, ...) when it is a directory on THIS host: the gateway's
     launch directory (``/opt/data`` in the Docker image). Host-side context discovery reads it from memory, but it
     never becomes the terminal cwd and is never persisted: a resume adopts a stored cwd as the session's workspace.
     A sandbox path (``/workspace``) is not a host directory and stays."""

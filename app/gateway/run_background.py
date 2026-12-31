@@ -10,7 +10,7 @@ from typing import Optional
 from agent.i18n import t
 from gateway.media_repair import repair_explicit_computer_use_media_paths
 from gateway.platforms.base import BasePlatformAdapter, cache_image_from_url
-from gateway.relay.egress import declined_send
+from gateway.egress_decline import declined_send
 from gateway.session import SessionSource
 from gateway.session_ingress_media import _IMAGE_EXT, sniff_image_mime
 

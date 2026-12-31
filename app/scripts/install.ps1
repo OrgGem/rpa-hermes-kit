@@ -1559,7 +1559,7 @@ function Invoke-InstalledHermes([string[]]$CommandArgs) {
     # installer runs as a string that execution policy never checks, but
     # dot-sourcing a .ps1 from disk is a file load. The default Restricted
     # policy (Windows Sandbox, fresh machines) refuses that load.
-    $runtimeHelper = Join-Path $InstallDir 'scripts/desktop-update/runtime.ps1'
+    $runtimeHelper = Join-Path $InstallDir 'scripts/runtime-command.ps1'
     . ([ScriptBlock]::Create([IO.File]::ReadAllText($runtimeHelper)))
     # Not `$command`: Invoke-Native's `$Command` parameter shadows it
     # (names are case-insensitive) and the block would invoke itself.
@@ -1580,7 +1580,7 @@ function Save-GatewayDecline {
 function Test-GatewayServiceEnabled {
     # `gateway service-status --json` is read-only; any failure reads as "not enabled".
     try {
-        $runtimeHelper = Join-Path $InstallDir 'scripts/desktop-update/runtime.ps1'
+        $runtimeHelper = Join-Path $InstallDir 'scripts/runtime-command.ps1'
         . ([ScriptBlock]::Create([IO.File]::ReadAllText($runtimeHelper)))
         $runtimeCommand = @(Get-HermesRuntimeCommand -InstallRoot $InstallDir)
         $runtimeArgs = @($runtimeCommand | Select-Object -Skip 1) + @('gateway', 'service-status', '--json')

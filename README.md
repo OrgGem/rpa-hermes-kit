@@ -33,6 +33,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Đã bỏ gửi dữ liệu về Nous:** chia sẻ số liệu sử dụng, tải gói chẩn đoán lên máy chủ Nous. Thay bằng nút **Copy debug report** trong Desktop (Settings → System) và lệnh `cli debug share`: báo cáo chỉ nằm trên máy, khóa bí mật được che.
 - **Đã bỏ tải danh mục model lúc khởi động:** app dùng bản chụp danh mục của models.dev (giấy phép MIT) đi kèm trong zip. Muốn dùng máy chủ riêng thì đặt `models_dev.url` hoặc `model_catalog.url` trong `~/.hermes/config.yaml`.
 - **Đã bỏ hình ảnh Hermes cũ:** tranh nền, cánh chim, ảnh nhân vật, bộ ảnh đại diện vẽ sẵn, icon pixel, logo và icon ứng dụng cũ.
+- **Đã bỏ phần không dùng cho Desktop và CLI:** giao diện web cũ (thư mục `web/`; lệnh `cli dashboard` không còn trang để mở), toàn bộ cơ chế tự cập nhật của Desktop, phần nối với Nous cloud (`gateway/relay`, `cloud_agents`), chạy lệnh trên Modal và Vercel, công cụ kiểm tra và phát hành của nhóm phát triển Hermes, công cụ tạo dữ liệu huấn luyện (`batch_runner.py`...). Lệnh của agent vẫn chạy được tại máy, trong Docker, qua SSH hoặc Daytona.
 - **Có sẵn trong zip:** toàn bộ tool, 177 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)
@@ -286,4 +287,4 @@ cd hermes-agent/desktop-kit && git switch main   # commit và push ở đây
 cd .. && git add desktop-kit                     # repo cha ghi nhận commit mới của kit
 ```
 
-`app/` là source Hermes đã bỏ test, tài liệu và cấu hình CI. Tạo file zip để phát hành: `./make-zip.sh`.
+`app/` là source Hermes đã bỏ test, tài liệu và cấu hình CI; [app/README.md](app/README.md) giải thích từng thư mục. Tạo file zip để phát hành: `./make-zip.sh`.

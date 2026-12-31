@@ -19,14 +19,10 @@ from functools import partial
 from pathlib import Path
 from agent.i18n import t
 from gateway.config import Platform
-from gateway.delivery import looks_like_telegram_private_chat_id, prime_revived_egress
+from gateway.delivery import looks_like_telegram_private_chat_id
 from gateway.inbound_reply_context import record_replayed_cron, recording_cron_delivery
 from gateway.platforms.base import BasePlatformAdapter
 from gateway.platforms.event import MessageEvent, MessageType
-from gateway.relay.obligation_replay import (
-    record_delivered, relay_fronted_platforms, relay_obligation_adapter, relay_refused_before_sending,
-    resolve_obligation_adapter, send_relay_obligation,
-)
 from gateway.session import SessionSource, build_session_key
 from gateway.restart import (
     DEFAULT_GATEWAY_CRON_DRAIN_TIMEOUT, GATEWAY_FATAL_CONFIG_EXIT_CODE,
@@ -98,6 +94,28 @@ def _own_policy_envs(platform) -> Optional[tuple]:
     return (*own, authz_field(platform.value, "allow_all_env", entry))
 
 
+_SETTLE_RETRY_DELAYS = (0.05, 0.25, 1.0)
+
+
+async def _record_delivered(obligation_id) -> bool:
+    """Record a redelivery that already succeeded. A failed write is retried on its own: the
+    reply is out, and a row left ``attempting`` would be sent again at the next boot."""
+    from gateway.delivery_ledger import mark_delivered
+
+    for delay in (0, *_SETTLE_RETRY_DELAYS):
+        if delay:
+            await asyncio.sleep(delay)
+        try:
+            await asyncio.to_thread(mark_delivered, obligation_id)
+            return True
+        except Exception:
+            logger.debug("delivery ledger update failed", exc_info=True)
+    logger.warning(
+        "obligation %s was redelivered but could not be recorded; the next boot may send it "
+        "again with a recovery marker", obligation_id)
+    return False
+
+
 class GatewayStartupMixin(GatewayStartupWarmupMixin):
     """Startup sequence, resume/restore and handoff methods for GatewayRunner."""
 
@@ -119,7 +137,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
                     "unlimited" if limit == TURN_LIMIT_UNLIMITED else limit)
 
     # A configured platform failed non-retryably this boot and is parked: every "we are serving"
-    # status stamp (startup, drain release, scale-to-zero wake) must say ``degraded``, not ``running``.
+    # status stamp (startup, drain release) must say ``degraded``, not ``running``.
     _startup_parked_platforms: bool = False
     # A startup platform failure was a live foreign token/profile holder (exit 78 when nothing else runs).
     _startup_ownership_conflict: bool = False
@@ -157,7 +175,6 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
             from gateway.run_restored_delivery import startup_resume_superseded
             if startup_resume_superseded(self, event, session_key):  # the finally releases our slot
                 return
-            prime_revived_egress(adapter, event)
             await adapter.handle_message(event)
             session_tasks = getattr(adapter, "_session_tasks", {})
             task = session_tasks.get(session_key) if isinstance(session_tasks, dict) else None
@@ -380,13 +397,9 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
             _profile_adapters = getattr(self, "_profile_adapters", None) or {}
             _pval = lambda p: getattr(p, "value", str(p))
             _deliverable_targets: set[tuple[str, str | None]] = {(_pval(p), "default") for p in _adapters_map}
-            _relay_targets = {str(p.value) for p in relay_fronted_platforms(_adapters_map.get(Platform.RELAY))
-                              if relay_obligation_adapter(self, p) is not None}
-            _deliverable_targets.update((p, "default") for p in _relay_targets)
             # Legacy rows (no adapter_profile) are unambiguous only without multiplexing; else fail closed.
             if not _profile_adapters:
                 _deliverable_targets.update((_pval(p), None) for p in _adapters_map)
-                _deliverable_targets.update((p, None) for p in _relay_targets)
             for _profile, _adapters in _profile_adapters.items():
                 _deliverable_targets.update((_pval(p), _profile) for p in _adapters)
             claimed = await asyncio.to_thread(
@@ -471,7 +484,35 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         for row in await asyncio.to_thread(pending_retries):
             self._schedule_flood_redelivery(row["platform"], profile=row["profile"])
 
-    async def _redeliver_claimed_obligations(self, claimed: list, *, relay_adapter=None) -> int:
+    async def _resolve_obligation_adapter(self, row: dict):
+        """The adapter for a claimed ledger row, or None when it cannot be delivered now."""
+        try:
+            platform = Platform(row["platform"])
+        except (KeyError, ValueError):
+            logger.debug("obligation %s: unknown platform %r", row["obligation_id"], row.get("platform"))
+            return None
+        if "profile" in row:
+            adapter = self._authorization_adapter(platform, row.get("profile"))
+        else:
+            # Startup rows preserve the historical default-adapter route.
+            adapter = self.adapters.get(platform)
+        if adapter is not None:
+            return adapter
+        # A claim (runtime or boot) whose adapter vanished before dispatch was never sent: release it
+        # without spending an attempt so the reconnect sweep, which only takes 'failed' rows, delivers it
+        # instead of it waiting 'attempting' for the next restart.
+        # Only a flood or peer-wait row keeps its error (the platform's wait must be honoured); any other row
+        # becomes reconnect-only, or the redelivery timer would claim and release it until the
+        # adapter is back.
+        from gateway.delivery_ledger import is_flood_error, is_peer_wait
+        last_error = str(row.get("last_error") or "")
+        await self._release_runtime_claim_quiet(
+            row["obligation_id"], "failed to release undispatched runtime obligation %s",
+            error=last_error if is_flood_error(last_error) or is_peer_wait(last_error) else "send_path_degraded",
+        )
+        return None
+
+    async def _redeliver_claimed_obligations(self, claimed: list) -> int:
         """Redeliver final responses for claimed rows (network half of the split): runs inside the
         bounded boot-send task, so a flood-limited send can be abandoned by the restore gate without
         reopening the turn-replay window. Returns the redelivered count."""
@@ -488,7 +529,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
                 # Adopted at boot inside its flood wait: its resume flag is cleared with the others, and
                 # the timer armed below sends it once the platform's deadline has passed.
                 continue
-            adapter = await resolve_obligation_adapter(self, row, relay_adapter=relay_adapter)
+            adapter = await self._resolve_obligation_adapter(row)
             if adapter is None:
                 continue
             content = row["content"]
@@ -498,29 +539,22 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
             if row.get("held_since"):
                 row["last_error"] = None  # dispatched: a cancelled send may have landed, so it is not held again
             try:
-                relay = getattr(adapter, "platform", None) is Platform.RELAY and row["platform"] != "relay"
-                send = (send_relay_obligation(self, adapter, row, content, metadata) if relay else
-                        adapter.send(chat_id=row["chat_id"], content=content, metadata=metadata))
+                send = adapter.send(chat_id=row["chat_id"], content=content, metadata=metadata)
                 if (row.get("session_key") or "").startswith("cron:"):
                     send = recording_cron_delivery(send, partial(record_replayed_cron, row))
                 result = await send
-                if relay and result is None:
-                    continue  # deferred before sending; the claim's attempt was refunded
             except Exception as send_err:
                 logger.warning("obligation %s: redelivery send raised: %s", row["obligation_id"], send_err)
                 result = None
             with _log_suppressed(logging.DEBUG, "delivery ledger update failed", exc_info=True):
                 error = str(getattr(result, "error", "") or "send failed")
                 if result is not None and getattr(result, "success", False):
-                    await record_delivered(row["obligation_id"])
+                    await _record_delivered(row["obligation_id"])
                     redelivered += 1
                     logger.info(
                         "Redelivered recovered final response to %s:%s (obligation %s, attempt %d)",
                         row["platform"], row["chat_id"], row["obligation_id"], row["attempts"],
                     )
-                elif relay_refused_before_sending(adapter, row, result):
-                    await self._release_runtime_claim_quiet(
-                        row["obligation_id"], "failed to refund unsent relay obligation %s", error=error)
                 else:
                     await asyncio.to_thread(mark_refused, row["obligation_id"], result, error)
         # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
@@ -535,7 +569,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         return await self._redeliver_claimed_obligations(await self._claim_pending_obligations())
 
     async def _redeliver_failed_obligations_for_platform(
-        self, platform: Platform, *, profile: Optional[str] = None, relay_adapter=None, claim_rows=None,
+        self, platform: Platform, *, profile: Optional[str] = None, claim_rows=None,
     ) -> int:
         """Replay one adapter identity's transient failures after reconnect: the startup sweep cannot
         claim live-owner rows, so ``send_path_degraded`` responses would otherwise stay failed until
@@ -550,9 +584,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
                 # Cancelling this task cannot stop the worker thread committing the claim: shield it so
                 # a stop landing mid-claim still learns which rows it now owns.
                 claim = asyncio.ensure_future(asyncio.to_thread(claim_rows or partial(
-                    sweep_failed_for_runtime, platform.value, profile=profile,
-                    relay_reconnected=relay_adapter is not None,
-                )))
+                    sweep_failed_for_runtime, platform.value, profile=profile)))
                 claimed = await asyncio.shield(claim)
             except Exception:
                 logger.debug("runtime delivery ledger sweep failed for %s", platform.value, exc_info=True)
@@ -568,7 +600,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
                         row["obligation_id"], "failed to release runtime delivery claim %s",
                         error=row.get("last_error") or "send_path_degraded",
                     )
-            return await self._redeliver_claimed_obligations(sendable, relay_adapter=relay_adapter)
+            return await self._redeliver_claimed_obligations(sendable)
         except asyncio.CancelledError:
             # Cancelled while owning claims (profile stop, adapter replacement): later sweeps only claim
             # 'failed', so release every claim still 'attempting' (the guard skips sent and released
@@ -860,7 +892,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
                     start_time=getattr(self, "_gateway_started_at", 0.0),
                 )
             )
-            # PERMANENT watcher tag so the scale-to-zero idle check doesn't count it as busy forever.
+            # PERMANENT watcher tag so the idle check doesn't count it as busy forever.
             task._hermes_supervised_watcher = True  # type: ignore[attr-defined]
             _bg = getattr(self, "_background_tasks", None)
             if _bg is not None:
@@ -1054,8 +1086,8 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         return False
 
     @staticmethod
-    def _start_register_plugins_relay_hooks() -> None:
-        """Plugin discovery, relay registration and shell-hook/webhook registration. Never raises."""
+    def _start_register_plugins_and_hooks() -> None:
+        """Plugin discovery and shell-hook/webhook registration. Never raises."""
         # Discover plugins before shell hooks (plugin block decisions win ties). Explicit: the gateway
         # lazily imports run_agent, so model_tools' discover_plugins() side-effect may not have run.
         with _log_suppressed(logging.WARNING, "plugin discovery failed at gateway startup", exc_info=True):
@@ -1063,41 +1095,7 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
             from hermes_cli.plugins_cmd_remove import sweep_pending_plugin_deletes
             sweep_pending_plugin_deletes()  # trees a previous life still held when they were uninstalled
             discover_plugins()
-        # Relay entrypoints share the effective profile opt-out, including when a
-        # deployment injects a URL. No URL or explicitly disabled -> no side effects.
-        try:
-            from gateway.relay import (
-                register_relay_adapter, relay_url, self_provision_relay, send_relay_policy
-            )
-            # Relay self-provision sets GATEWAY_RELAY_* in os.environ BEFORE registration reads them.
-            self_provision_relay()
-            if register_relay_adapter():
-                logger.info("relay adapter registered (connector at %s)", relay_url())
-                # Declare the relevance policy to the connector so the SAME behavior governs relay delivery.
-                send_relay_policy()
-        except Exception:
-            logger.warning("relay adapter registration failed at gateway startup", exc_info=True)
         GatewayStartupMixin._register_launch_profile_config_hooks()
-
-    def _start_relay_provision_retry(self) -> None:
-        """Keep provisioning in the background when the boot attempt left the relay without
-        credentials; cancelled with ``_background_tasks`` at shutdown. Never raises."""
-        try:
-            from gateway.relay import relay_provision_pending, retry_self_provision
-            if relay_provision_pending():
-                self._retain_background_task(asyncio.create_task(
-                    retry_self_provision(self._on_relay_provisioned), name="relay-provision-retry"))
-        except Exception:
-            logger.warning("relay self-provision retry could not start", exc_info=True)
-
-    def _on_relay_provisioned(self) -> None:
-        """Credentials arrived after boot: the reconnect watcher builds every relay adapter from
-        the live env, so pull its queued retry forward instead of waiting out the backoff.
-        ``retry_now`` keeps it forward if a pass that began without them is still dialing."""
-        info = getattr(self, "_failed_platforms", {}).get(Platform.RELAY)
-        if info is not None:
-            info["next_retry"] = 0.0
-            info["retry_now"] = True
 
     @staticmethod
     def _register_launch_profile_config_hooks() -> None:
@@ -1162,10 +1160,9 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         return recovered
 
     async def _start_recover_previous_run(self) -> None:
-        """Plugins, relay, hooks, then crash/clean-exit recovery of processes and sessions."""
+        """Plugins, hooks, then crash/clean-exit recovery of processes and sessions."""
         from gateway.run import _hermes_home
-        self._start_register_plugins_relay_hooks()
-        self._start_relay_provision_retry()
+        self._start_register_plugins_and_hooks()
         # Plugins that load later (force re-discovery, install/enable nudge) re-wire live adapters (#87770).
         with _log_suppressed(logging.WARNING, "plugin re-wire subscription failed", exc_info=True):
             from hermes_cli.plugins import get_plugin_manager
@@ -1614,27 +1611,8 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         self._spawn_supervised(lambda: runtime_downgrade_watcher(self), "runtime_downgrade_watcher")
         from gateway.dependency_generation_exit import arm_dependency_generation_watcher
         arm_dependency_generation_watcher(self)  # s6 slots: restart when idle off a superseded dependency generation
-        from hermes_cli.pool_claim import is_pool_unclaimed
-        if not is_pool_unclaimed():
-            self._start_owner_watchers()
-        self._spawn_supervised(self._drain_control_watcher, "drain_control_watcher")
-
-    def _start_owner_watchers(self: Any) -> None:
-        """Owner-only watchers belong here: a warm claim calls this without rerunning startup."""
-        # Scale-to-zero watcher ONLY when opted in, messaging is relay-only/absent, and a wakeUrl exists.
-        try:
-            if self._scale_to_zero_should_arm():
-                logger.info(
-                    "scale-to-zero: armed (idle timeout %.0fs) — watching for idle",
-                    self._scale_to_zero_idle_timeout_seconds(),
-                )
-                self._spawn_supervised(self._scale_to_zero_watcher, "scale_to_zero_watcher")
-            else:
-                # Say WHY an OPTED-IN instance didn't arm (non-opted stays silent).
-                self._log_scale_to_zero_not_armed_reason()
-        except Exception:
-            logger.debug("scale-to-zero: arm check failed at startup", exc_info=True)
         self._start_status_report_watcher()
+        self._spawn_supervised(self._drain_control_watcher, "drain_control_watcher")
 
     def _start_status_report_watcher(self) -> None:
         """Only when the launch environment carries the stamp; ``reporter`` is imported only then."""
@@ -1646,18 +1624,6 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         if reporter is not None:
             logger.info("status report: on, reporting gateway status about every %.0fs", INTERVAL_S)
             self._spawn_supervised(lambda: reporter.run(lambda: self._running), "status_report_watcher")
-
-    async def _suspend_after_status_goodbye(self, lever, *args) -> bool:
-        reporter = self._status_reporter
-        if reporter is not None:
-            try:
-                reporter.goodbye()
-            except Exception:
-                logger.debug("status report: goodbye not started", exc_info=True)
-        accepted = await asyncio.to_thread(lever, *args)
-        if reporter is not None and not accepted:
-            reporter.awake()  # staying awake: the receiver hears so now, not after the quiet minute
-        return accepted
 
     @staticmethod
     async def _start_flush_runtime_status() -> None:
@@ -1786,8 +1752,6 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         except (ValueError, KeyError):
             raise RuntimeError(f"unknown platform '{platform_name}'")
         handoff_config, handoff_adapters = self._handoff_resolve_scope(profile_name)
-        # Alias-aware transport: a relay-fronted gateway registers ONE Platform.RELAY adapter fronting
-        # N logical platforms, so a literal adapters.get() would miss a deliverable one.
         transport = resolve_delivery_transport(platform, handoff_config, handoff_adapters)
         if not transport:
             raise RuntimeError(f"platform '{platform_name}' is not active in this gateway")
@@ -1947,12 +1911,11 @@ class GatewayStartupMixin(GatewayStartupWarmupMixin):
         if not response_text:
             # Streaming may have delivered inline; the agent ran without raising — success.
             return
-        # Reply into the new thread (else the home channel) via the resolved transport, so a relay-fronted
-        # logical platform is stamped on the outbound frame.
+        # Reply into the new thread (else the home channel) via the resolved transport.
         send_metadata = {"thread_id": dest.effective_thread_id} if dest.effective_thread_id else None
         try:
             result = await dest.transport.send(
-                dest.platform, str(dest.home.chat_id), response_text, send_metadata,
+                str(dest.home.chat_id), response_text, send_metadata,
             )
         except Exception as exc:
             raise RuntimeError(f"adapter.send failed: {exc}") from exc

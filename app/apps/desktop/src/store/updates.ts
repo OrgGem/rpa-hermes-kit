@@ -11,11 +11,8 @@ import { $apiRequestScope, connectionScoped, profileScoped, type ResolvedOwner, 
 import type {
   DesktopUpdateApplyOptions,
   DesktopUpdateApplyResult,
-  DesktopUpdatePrestagePreference,
-  DesktopUpdateProgress,
   DesktopUpdateStage,
   DesktopUpdateStatus,
-  DesktopUpdateStatusPatch,
   DesktopVersionInfo,
   HermesConnection
 } from '@/global'
@@ -59,11 +56,6 @@ import type { SourceUpdateChannel } from '@/store/updates-channel'
 import { runEverythingFanOut } from '@/store/updates-everything-fanout'
 import type { BackendUpdateCheckResponse, UpdateActiveWorkUnit, UpdateReceiptSummary } from '@/types/hermes'
 
-/** Keyed per retired-channel revision: a new retirement (or a revision bump on
- *  the same channel) re-shows the notice, a plain re-check never does. */
-const DISCONTINUED_DISMISS_KEY = 'hermes:discontinued-notice-dismissed-for'
-const DISCONTINUED_TOAST_ID = 'desktop-build-discontinued'
-
 export interface UpdateApplyState {
   applying: boolean
   stage: DesktopUpdateStage
@@ -99,52 +91,6 @@ export const $updateRunningWork = atom<readonly UpdateActiveWorkUnit[]>([])
 export const $updateChecking = atom<boolean>(false)
 export const $updateOverlayOpen = atom<boolean>(false)
 export const $updateStatus = atom<DesktopUpdateStatus | null>(null)
-export const $prestageUpdates = atom<DesktopUpdatePrestagePreference | null>(null)
-
-export async function refreshPrestagePreference(): Promise<DesktopUpdatePrestagePreference | null> {
-  const getPrestage = typeof window === 'undefined' ? undefined : window.hermesDesktop?.updates?.getPrestage
-
-  if (!getPrestage) {
-    return null
-  }
-
-  try {
-    const next = await getPrestage()
-    $prestageUpdates.set(next)
-
-    return next
-  } catch {
-    return null
-  }
-}
-
-export async function setPrestagePreference(enabled: boolean): Promise<DesktopUpdatePrestagePreference | null> {
-  const setPrestage = typeof window === 'undefined' ? undefined : window.hermesDesktop?.updates?.setPrestage
-
-  if (!setPrestage) {
-    return null
-  }
-
-  const next = await setPrestage(enabled)
-  $prestageUpdates.set(next)
-
-  return next
-}
-
-export function ingestUpdateStatusPatch(patch: DesktopUpdateStatusPatch): void {
-  const current = $updateStatus.get()
-
-  if (!current || current.error || current.retirement) {
-    return
-  }
-
-  $updateStatus.set({
-    ...current,
-    preparedVersion: patch.preparedVersion ?? (patch.prestageStatus === 'ready' ? current.preparedVersion : undefined),
-    prestageStatus: patch.prestageStatus,
-    prestageSupported: patch.prestageSupported
-  })
-}
 
 // Client and backend are independently updatable; each keeps its own state.
 export const $backendUpdateStatus = atom<DesktopUpdateStatus | null>(null)
@@ -419,46 +365,6 @@ export function maybeNotifyUpdateAvailable(status: DesktopUpdateStatus | null, t
           : translateNow('notifications.updateReadyMessageUnknown'),
     onDismiss: () => updateToastSnooze.start(),
     title: translateNow('notifications.updateReadyTitle')
-  })
-}
-
-/** Which retired-channel revision the discontinued notice was dismissed for. */
-function discontinuedDismissKey(retirement: NonNullable<DesktopUpdateStatus['retirement']>): string {
-  return `${retirement.destination}@${retirement.version}`
-}
-
-/** Persist the dismissal so plain re-checks never nag; a new retirement re-shows. */
-export function dismissDiscontinuedNotice(retirement: NonNullable<DesktopUpdateStatus['retirement']>): void {
-  persistString(DISCONTINUED_DISMISS_KEY, discontinuedDismissKey(retirement))
-  dismissNotification(DISCONTINUED_TOAST_ID)
-}
-
-/**
- * The discontinued retirement tier surfaces as a warning toast on check — no
- * download is ever offered. Suppressed once dismissed for this channel
- * revision; a fresh retirement re-notifies.
- */
-function maybeNotifyDiscontinued(retirement: NonNullable<DesktopUpdateStatus['retirement']>): void {
-  if (retirement.state !== 'discontinued') {
-    return
-  }
-
-  if (storedString(DISCONTINUED_DISMISS_KEY) === discontinuedDismissKey(retirement)) {
-    return
-  }
-
-  notify({
-    action: {
-      label: translateNow('notifications.seeWhatsNew'),
-      onClick: () => openUpdateOverlayFor('client')
-    },
-    durationMs: 0,
-    icon: 'warning',
-    id: DISCONTINUED_TOAST_ID,
-    kind: 'warning',
-    message: translateNow('updates.discontinuedBody'),
-    onDismiss: () => dismissDiscontinuedNotice(retirement),
-    title: translateNow('updates.discontinuedTitle')
   })
 }
 
@@ -751,78 +657,9 @@ export function checkBackendUpdates({
   })
 }
 
-export function checkUpdates({ force = false }: UpdateCheckOptions = {}): Promise<DesktopUpdateStatus | null> {
-  const bridge = window.hermesDesktop?.updates
-
-  if (!bridge || cloudOwnsUpdates('client')) {
-    return Promise.resolve($updateStatus.get())
-  }
-  if ($updateChecking.get()) {
-    const running = clientCheckLane.inFlight('client')
-
-    return running ? running.then(res => res ?? checkUpdates({ force })) : Promise.resolve($updateStatus.get())
-  }
-
-  $updateChecking.set(true)
-
-  return clientCheckLane.runCheck({
-    key: 'client',
-    stillOnKey: () => true,
-    execute: () => bridge.check({ force }),
-    commit: status => {
-      $updateStatus.set(status)
-      if (status.retirement) {
-        maybeNotifyDiscontinued(status.retirement)
-      }
-      maybeNotifyUpdateAvailable(status, 'client')
-      void refreshDesktopVersion()
-    },
-    onError: error => {
-      const previous = $updateStatus.get()
-
-      return {
-        supported: previous?.supported ?? true,
-        branch: previous?.branch,
-        error: 'check-failed',
-        message: error instanceof Error ? error.message : String(error),
-        fetchedAt: Date.now()
-      }
-    },
-    commitError: fallback => $updateStatus.set(fallback),
-    readCached: () => $updateStatus.get(),
-    onSettle: () => $updateChecking.set(false),
-    retry: () => checkUpdates({ force })
-  })
-}
-
-/**
- * Persist the source checkout's channel; the reply is a fresh check against it.
- * An unreachable release still returns a status naming the saved channel.
- */
-export function setUpdateChannel(channel: SourceUpdateChannel): Promise<DesktopUpdateStatus> {
-  const setChannel = window.hermesDesktop?.updates?.setChannel
-
-  if (!setChannel) {
-    return Promise.reject(new Error('This installation cannot change its update channel.'))
-  }
-
-  $updateChecking.set(true)
-
-  return clientCheckLane.runSave(
-    'client',
-    async isCurrent => {
-      const status = await setChannel(channel)
-
-      if (isCurrent()) {
-        $updateStatus.set(status)
-        maybeNotifyUpdateAvailable(status, 'client')
-      }
-
-      return status
-    },
-    () => $updateStatus.get(),
-    () => $updateChecking.set(false)
-  )
+/** The app itself is replaced by a new zip, so there is nothing to ask. */
+export function checkUpdates(_options: UpdateCheckOptions = {}): Promise<DesktopUpdateStatus | null> {
+  return Promise.resolve($updateStatus.get())
 }
 
 /**
@@ -868,136 +705,10 @@ export function confirmRunningWork(work: readonly UpdateActiveWorkUnit[]): void 
   $updateOverlayOpen.set(true)
 }
 
-/** A failed install ends in the error view; one stopped for running work goes back to the dialog, which names it. */
-function settleFailedApply(result: DesktopUpdateApplyResult | undefined): void {
-  if (result?.error === 'active-work') {
-    confirmRunningWork(result.activeWork ?? [])
-
-    return
-  }
-
-  $updateApply.set({
-    ...$updateApply.get(),
-    applying: false,
-    stage: 'error',
-    error: result?.error ?? 'apply-failed',
-    message: result?.message ?? translateNow('updates.errorBody')
-  })
-}
-
 const CLOUD_OWNED: DesktopUpdateApplyResult = { ok: false, error: 'cloud-managed' }
 
-export async function applyUpdates(opts: DesktopUpdateApplyOptions = {}): Promise<DesktopUpdateApplyResult> {
-  if (cloudOwnsUpdates('client')) {
-    return CLOUD_OWNED
-  }
-
-  if ($updateStatus.get()?.retirement) {
-    openUpdateOverlayFor('client')
-
-    return { ok: false, error: 'retirement-blocked' }
-  }
-
-  const bridge = window.hermesDesktop?.updates
-
-  if (!bridge) {
-    return { ok: false, error: 'unavailable', message: 'Desktop bridge unavailable.' }
-  }
-
-  dismissNotification(UPDATE_TOAST_ID)
-  $updateRunningWork.set([])
-  $updateApply.set({ ...IDLE, applying: true, stage: 'prepare', message: 'Starting update…' })
-
-  try {
-    const result = await bridge.apply(opts)
-
-    // CLI install with no staged updater: not an error — the user just runs
-    // `hermes update` themselves. Land on a dedicated manual state so the
-    // overlay shows the command + copy button instead of a dead retry loop.
-    if (result?.manual) {
-      $updateApply.set({
-        ...IDLE,
-        applying: false,
-        stage: 'manual',
-        message: result.message ?? result.command ?? 'hermes update',
-        command: result.command ?? 'hermes update'
-      })
-
-      return result
-    }
-
-    // A detached relauncher took over (macOS bundle swap / Linux re-exec): the
-    // app is about to quit and reopen, so hold the "Restarting…" view until it
-    // does. Every other resolved outcome MUST land on a terminal, closeable
-    // state: the apply IPC resolves here, but the progress stream may have left
-    // us on a non-terminal stage (e.g. 'done'/'rebuild'), which renders as a
-    // spinner with no close button — the exact hang this guards against.
-    // Linux GUI/backend skew (#45205): the backend was updated but the running
-    // desktop app PACKAGE was not changed (AppImage/.deb/.rpm). We must NOT tell
-    // the user "the new version loads next launch" — that's false; this packaged
-    // shell keeps running old GUI code against the new backend. Land on the
-    // dedicated, closeable guiSkew terminal state telling them to update/reinstall
-    // the desktop app.
-    if (result?.guiSkew) {
-      $updateApply.set({
-        ...IDLE,
-        applying: false,
-        stage: 'guiSkew',
-        message: result.message ?? translateNow('updates.guiSkewBody')
-      })
-
-      return result
-    }
-
-    // Backend updated but the app couldn't auto-relaunch (e.g. the rebuilt
-    // sandbox helper isn't launchable): keep a closeable manual-restart state so
-    // the user keeps a working window instead of a dead app or a stuck spinner.
-    if (result?.ok && result?.manualRestart) {
-      $updateApply.set({
-        ...IDLE,
-        applying: false,
-        stage: 'manual',
-        message: result.message ?? translateNow('updates.manualPickedUp')
-      })
-
-      return result
-    }
-
-    if (!result?.handedOff) {
-      if (result?.ok) {
-        // Updated, but couldn't relaunch in place (AppImage / dev run). Dismiss
-        // the overlay and let the user know the new version loads next launch
-        // rather than stranding them on an un-closeable spinner.
-        setUpdateOverlayOpen(false)
-        resetUpdateApplyState()
-
-        if (result.updateAvailable === false) {
-          return result
-        }
-
-        notify({
-          durationMs: 8000,
-          id: UPDATE_TOAST_ID,
-          kind: 'success',
-          message: translateNow('updates.manualPickedUp'),
-          // No action button here, but it's still update-lifecycle news — keep
-          // it with the other update toasts instead of the ambient bottom-right
-          // stack.
-          placement: 'default',
-          title: translateNow('updates.allSetTitle')
-        })
-      } else {
-        settleFailedApply(result)
-      }
-    }
-
-    return result
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    $updateApply.set({ ...$updateApply.get(), applying: false, stage: 'error', error: 'apply-failed', message })
-
-    return { ok: false, error: 'apply-failed', message }
-  }
+export async function applyUpdates(_options: DesktopUpdateApplyOptions = {}): Promise<DesktopUpdateApplyResult> {
+  return CLOUD_OWNED
 }
 
 const BACKEND_ACTION_POLL_MS = 1500
@@ -1805,40 +1516,8 @@ async function runEverythingUpdate(options?: ApplyEverythingOptions): Promise<vo
   }
 }
 
-function ingestProgress(payload: DesktopUpdateProgress): void {
-  if (payload.stage === 'activeWork') {
-    $updateApply.set(STOPPED_FOR_WORK)
-
-    return
-  }
-
-  const current = $updateApply.get()
-  const entry = { stage: payload.stage, message: payload.message, at: payload.at }
-  const log = [...current.log, entry].slice(-UPDATE_LOG_LINES)
-
-  const terminal =
-    payload.stage === 'error' ||
-    payload.stage === 'restart' ||
-    payload.stage === 'manual' ||
-    payload.stage === 'guiSkew'
-
-  $updateApply.set({
-    applying: !terminal,
-    stage: payload.stage,
-    message: payload.message,
-    // Streamed log lines carry percent: null; keep the last milestone percent
-    // (10/60/…) instead of resetting the bar to indeterminate on every line.
-    percent: payload.percent ?? current.percent,
-    error: payload.error,
-    // 'manual' carries the command to run in its message field.
-    command: payload.stage === 'manual' ? payload.message : current.command,
-    log
-  })
-}
-
 let pollerStarted = false
 let backgroundTimer: ReturnType<typeof setInterval> | null = null
-let statusPatchUnsub: (() => void) | null = null
 let connectionUnsub: (() => void) | null = null
 let lastConnectionKey: string | undefined
 let versionScopeUnsub: (() => void) | null = null
@@ -1874,15 +1553,9 @@ function runPassiveChecks(): void {
   void refreshMachineVersions()
 }
 
-/** Wire up background polling + progress streaming. Idempotent. */
+/** Watch the version of every machine this window uses. Idempotent. */
 export function startUpdatePoller(): void {
   if (pollerStarted || typeof window === 'undefined') {
-    return
-  }
-
-  const bridge = window.hermesDesktop?.updates
-
-  if (!bridge) {
     return
   }
 
@@ -1891,8 +1564,6 @@ export function startUpdatePoller(): void {
   runPassiveChecks()
   lastVersionScopeKey = versionScopeKey()
   void refreshDesktopVersion()
-  bridge.onProgress(ingestProgress)
-  statusPatchUnsub = bridge.onStatus?.(ingestUpdateStatusPatch) ?? null
 
   // The poller starts at mount, before the gateway connects — so the first
   // backend check above sees mode≠remote and no-ops. Re-check once the
@@ -1944,8 +1615,6 @@ export function stopUpdatePoller(): void {
     backgroundTimer = null
   }
 
-  statusPatchUnsub?.()
-  statusPatchUnsub = null
   connectionUnsub?.()
   connectionUnsub = null
   versionScopeUnsub?.()

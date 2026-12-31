@@ -1,4 +1,4 @@
-"""File passthrough registry for remote terminal backends (Docker, Modal, SSH).
+"""File passthrough registry for remote terminal backends (Docker, SSH, Daytona).
 
 Sandboxes start with no host files; this module tells them which credential files
 (skill ``required_credential_files`` + ``terminal.credential_files`` config), skill
@@ -337,7 +337,7 @@ _CACHE_DIRS: list[tuple[str, str]] = [
     # Desktop stages a large plain-text paste as a `.txt` under this Hermes-managed dir
     # (apps/desktop/electron/composer-paste.ts; `COMPOSER_PASTES_DIRNAME` in
     # agent/context_references.py) and attaches it as `@file:`. Without a mount/sync
-    # entry, remote execution backends (ssh/daytona/vercel_sandbox) never received the
+    # entry, remote execution backends (ssh/daytona) never received the
     # bytes and `to_agent_visible_cache_path` left the gateway-host path dangling on
     # the remote host (#110174). No legacy alias, so both tuple slots match.
     ("composer-pastes", "composer-pastes"),
@@ -438,7 +438,7 @@ def from_agent_visible_cache_path(container_path: str, container_base: str = "/r
 
 # Backends whose file-sync lands under the remote home: ``~/.hermes`` is
 # expanded by the remote shell, so it resolves regardless of the actual home.
-_HOME_RELATIVE_BACKENDS = frozenset({"ssh", "daytona", "vercel_sandbox"})
+_HOME_RELATIVE_BACKENDS = frozenset({"ssh", "daytona"})
 
 
 def _terminal_backend() -> str:
@@ -476,13 +476,13 @@ def to_agent_visible_cache_path(host_path: str, container_base: str = "/root/.he
                                 task_id: str | None = None, host_spill: bool = False) -> str | None:
     """Translate a host cache path for the active backend, or None for an unmounted Docker cache.
 
-    Mirrors ``_agent_cache_base_for_env`` in tools/image_generation_tool.py: docker/modal mount at
-    ``/root/.hermes``; ssh/daytona/vercel_sandbox under ``~/.hermes``; plugin backends declare
+    Mirrors ``_agent_cache_base_for_env`` in tools/image_generation_tool.py: docker mounts at
+    ``/root/.hermes``; ssh/daytona under ``~/.hermes``; plugin backends declare
     ``cache_path_base`` (None = host paths stay correct, e.g. the singularity plugin); local/unknown
     unchanged.
 
-    * docker / modal — bind-mounted (docker) or per-file-synced (modal) at ``/root/.hermes`` (the
-    *container_base* default). * ssh / daytona / vercel_sandbox — file-synced under the remote user's home;
+    * docker — bind-mounted at ``/root/.hermes`` (the
+    *container_base* default). * ssh / daytona — file-synced under the remote user's home;
     ``~/.hermes`` is shell-expanded by the remote shell, so tool commands resolve it regardless of the
     actual remote home. Previously these backends synced the bytes but still rendered the dangling host path
     (#76577 gap).
@@ -493,7 +493,7 @@ def to_agent_visible_cache_path(host_path: str, container_base: str = "/root/.he
     backend = _terminal_backend()
     if backend in _HOME_RELATIVE_BACKENDS:
         container_base = "~/.hermes"
-    elif backend not in ("docker", "modal"):
+    elif backend != "docker":
         try:
             from agent.terminal_env_registry import provider_flag
             plugin_base = provider_flag(backend, "cache_path_base", None)
@@ -512,7 +512,7 @@ def to_agent_visible_cache_path(host_path: str, container_base: str = "/root/.he
 
 
 def iter_cache_files(container_base: str = "/root/.hermes") -> list[dict[str, str]]:
-    """Per-file cache entries (Modal upload/resync); skips symlinks. ``cache/generated`` is
+    """Per-file cache entries (upload/resync); skips symlinks. ``cache/generated`` is
     never swept, so only its files from the last ``MEDIA_CACHE_MAX_AGE_HOURS`` are synced —
     otherwise every remote sync would re-walk and upload the whole generation history."""
     generated_cutoff = time.time() - MEDIA_CACHE_MAX_AGE_HOURS * 3600

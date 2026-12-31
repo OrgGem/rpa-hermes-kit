@@ -24,8 +24,7 @@ _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 def backend_label(env: object) -> str:
     """The backend name the user configured: a plugin backend's registered name (stamped as
     ``_hermes_backend_name`` when it is created), else one built from the environment class:
-    ``DockerEnvironment`` -> ``docker``, ``VercelSandboxEnvironment`` -> ``vercel_sandbox``,
-    ``SSHEnvironment`` -> ``ssh``."""
+    ``DockerEnvironment`` -> ``docker``, ``SSHEnvironment`` -> ``ssh``."""
     stamped = getattr(env, "_hermes_backend_name", None)
     if isinstance(stamped, str) and stamped.strip():
         return stamped.strip()

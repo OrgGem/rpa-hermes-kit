@@ -222,7 +222,7 @@ _backend_permission_modes: dict[str, str] = {}
 _backend_displays: dict[str, str] = {}  # DISPLAY the cached backend was spawned against (Bot Desktop rebind)
 # Idle release. A cached backend holds a live cua-driver for as long as its session lives, and the session
 # outlives agent-cache eviction on purpose. On a screen inside the terminal backend that driver is a remote
-# exec stream, and an open stream keeps a pausable sandbox (Sprites, Modal...) awake and billed. A backend
+# exec stream, and an open stream keeps a pausable sandbox (Sprites, ...) awake and billed. A backend
 # unused for its profile's Bot Desktop idle window is released; the next call starts a fresh one.
 _backend_last_used: dict[str, float] = {}     # time.monotonic() of the last admission or finished call
 _backend_idle_limits: dict[str, float] = {}   # seconds, read in the owning profile's scope at install; 0 = never

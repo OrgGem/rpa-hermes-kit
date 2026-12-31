@@ -500,7 +500,7 @@ class GatewayAdapterLifecycleMixin(GatewaySecondaryReconnectMixin):
         _started = time.monotonic()
         # No create_task kwargs (test doubles mock a narrow signature); Context().run isolates instead.
         task = Context().run(lambda: asyncio.create_task(coro_factory()))
-        # PERMANENT watcher: the scale-to-zero idle check ignores it (else busy forever).
+        # PERMANENT watcher: the idle check ignores it (else busy forever).
         task._hermes_supervised_watcher = True  # type: ignore[attr-defined]
         self._retain_background_task(task)
         if on_spawn is not None:
@@ -957,17 +957,10 @@ class GatewayAdapterLifecycleMixin(GatewaySecondaryReconnectMixin):
             platform.value, exc_info=True,
         ):
             await self._redeliver_failed_obligations_for_platform(platform)
-        if platform is Platform.RELAY:
-            from gateway.relay.obligation_replay import replay_on_relay_replacement
-            replay_on_relay_replacement(self, adapter)
         # Rebuild channel directory with the new adapter
         with suppress(Exception):
             from gateway.channel_directory import build_channel_directory
             await build_channel_directory(self.adapters)
-        # A late Relay connection must retry the durable FIFO, not only legacy resume_pending rows.
-        if platform == Platform.RELAY:
-            from gateway.session_native_recovery_routes import recover_after_late_connection
-            await recover_after_late_connection(self)
         # A platform offline at startup skipped its restart-interrupted sessions; resume them now.
         try:
             self._schedule_resume_pending_sessions(platform=platform)
@@ -1367,9 +1360,6 @@ class GatewayAdapterLifecycleMixin(GatewaySecondaryReconnectMixin):
                 profile_name, platform.value,
             )
             return None
-        if multiplex and platform is Platform.RELAY:
-            self._note_unserved_secondary_platform(profile_name, platform)
-            return None
         if multiplex and platform.value in SHARED_LISTENER_MIRROR_PLATFORMS:
             logger.info(
                 "[MULTIPLEX] Profile '%s': %s is served by the default profile's listener at /p/%s/ — "
@@ -1487,9 +1477,6 @@ class GatewayAdapterLifecycleMixin(GatewaySecondaryReconnectMixin):
             authorization_check or self._make_adapter_auth_check(adapter.platform)
         )
         adapter.set_platform_event_handler(platform_event_handler or self._primary_platform_event_handler())
-        if adapter.platform is Platform.RELAY:
-            from gateway.relay.obligation_replay import wire_relay_obligation_replay
-            wire_relay_obligation_replay(self, adapter)
         adapter._busy_text_mode = (self._busy_text_mode if busy_text_mode is None else busy_text_mode)
         timing = busy_text_timing or getattr(self, "_busy_text_timing", None)
         if timing:

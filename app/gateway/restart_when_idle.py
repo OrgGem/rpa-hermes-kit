@@ -235,7 +235,7 @@ async def await_idle(runner) -> bool:
                 "restart stops it). Waiting on: %s", now - started, _log_view(runner._describe_active_work()))
             next_warn = now + max(warn_every, _STATUS_EVERY_S)
         if now - last_status >= _STATUS_EVERY_S:
-            runner._scale_to_zero_status("draining", "restart wait: status mark failed")
+            runner._set_state_quietly("draining", "restart wait: status mark failed")
             last_status = now
         try:
             await asyncio.wait_for(force.wait(), timeout=_POLL_S)
@@ -293,7 +293,7 @@ def request_restart(runner, *, detached: bool, via_service: bool) -> bool:
             if budgets is not None:  # the force expected a stop that never came: drain as before it
                 runner._restart_drain_timeout, runner._cron_drain_timeout = budgets
             if not getattr(runner, "_external_drain_active", False):  # an operator's drain still holds
-                runner._scale_to_zero_status(runner._serving_state(), "restart failure: status restore failed")
+                runner._set_state_quietly(runner._serving_state(), "restart failure: status restore failed")
             if chat_restart:  # nor is its notice; best-effort, after the recovery (a read-only home)
                 try:
                     (get_hermes_home() / ".restart_notify.json").unlink(missing_ok=True)
@@ -431,6 +431,6 @@ def cancel_update_pause(runner) -> dict[str, bool]:
     if budgets is not None:
         runner._restart_drain_timeout, runner._cron_drain_timeout = budgets
     if not getattr(runner, "_external_drain_active", False):
-        runner._scale_to_zero_status(runner._serving_state(), "restart cancel: status restore failed")
+        runner._set_state_quietly(runner._serving_state(), "restart cancel: status restore failed")
     logger.info("Cancelled pending restart-when-idle wait; gateway continues serving")
     return {"cancelled": True, "plan_restored": False}

@@ -29,7 +29,6 @@ import tempfile
 from pathlib import Path
 
 STATUS_FILE_ENV = "HERMES_UPDATE_STATUS_FILE"
-UI_SPAWNED_ENV = "HERMES_UPDATE_UI_ACTIVE"
 MARKER_NAME = ".hermes-update-in-progress"
 
 
@@ -86,54 +85,5 @@ def publish_stage(message: str) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(payload)
         os.replace(tmp, path)
-    except OSError:
-        pass
-
-
-def _ui_present_in_log(log_text: str) -> bool:
-    """True when THIS hand-off run started a browser/panel window.
-
-    Reads the shim's own log lines from the tail (the run's shim logs 'shim:
-    app window …' or 'shim: status panel pid=…' when a renderer exists,
-    '… skipping UI' when it does not). Unparseable → False: spawning a
-    duplicate panel is cosmetic; leaving a Safari user with no UI at all is
-    the bug being fixed.
-    """
-    tail = "\n".join(log_text.splitlines()[-40:])
-    return "app window" in tail or "status panel pid=" in tail
-
-
-def ensure_panel(update_root: Path) -> None:
-    """Pop the native status panel when no renderer is up (macOS, old→new).
-
-    An old shim has no panel of its own and skipped its browser window on a
-    non-Chromium default — its whole update then runs invisible. The freshly
-    pulled tree ships update-panel.js, so the takeover child can
-    start it against the discovered status file. Best-effort end to end: any
-    failure leaves the update running exactly as UI-less as before.
-    """
-    if os.environ.get(UI_SPAWNED_ENV) or os.name != "posix" or os.uname().sysname != "Darwin":
-        return
-    if status_file() is None:
-        return
-    panel = update_root / "scripts" / "desktop-update" / "update-panel.js"
-    if not panel.is_file():
-        return
-    try:
-        log = _process_home() / "logs" / "desktop-update-handoff.log"
-        if log.is_file() and _ui_present_in_log(log.read_text(encoding="utf-8-sig", errors="replace")[-8000:]):
-            return
-        import subprocess
-
-        # Own session + devnull stdio: the panel must outlive this child the
-        # same way the shim-spawned UI outlives the shim's stages, and it
-        # self-exits when the shim publishes a terminal state.
-        subprocess.Popen(
-            ["/usr/bin/osascript", "-l", "JavaScript", str(panel), str(status_file())],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            # detached-spawn: ok — update progress panel, self-exits on the terminal state
-            stderr=subprocess.DEVNULL, start_new_session=True,
-        )
-        os.environ[UI_SPAWNED_ENV] = "1"  # inherited: never spawn twice per chain
     except OSError:
         pass

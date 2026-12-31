@@ -108,7 +108,7 @@ _CLI_DEFAULTS: tuple[tuple[tuple[str, str], Any], ...] = (
 
 #: terminal.* keys the classic CLI exports as defaults even when unset in config/env.
 _TERMINAL_DEFAULTS_BRIDGED = (
-    "cwd", "home_mode", "lifetime_seconds", "docker_image", "docker_forward_env", "modal_image",
+    "cwd", "home_mode", "lifetime_seconds", "docker_image", "docker_forward_env",
     "daytona_image", "docker_volumes", "docker_mount_cwd_to_workspace", "docker_shared_container_key",
 )
 

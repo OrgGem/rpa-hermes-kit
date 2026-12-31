@@ -127,9 +127,6 @@ def _restart_notify_payload(event: MessageEvent) -> dict:
     source = event.source
     data = {"platform": source.platform.value if source.platform else None,
             "chat_id": source.chat_id, "chat_type": source.chat_type}
-    if source.delivered_via_upstream_relay is True:
-        data["delivered_via_upstream_relay"] = True
-        data.update({k: getattr(source, k) for k in ("user_id", "scope_id") if getattr(source, k)})
     optional = (("thread_id", source.thread_id), ("message_id", event.message_id),
                 ("profile", getattr(source, "profile", None)))
     data.update({k: v for k, v in optional if v})
@@ -977,24 +974,14 @@ class GatewaySlashCommandsMixin(
         chat_name = source.chat_name or chat_id
         if source.platform is None:
             return t("gateway.set_home.save_failed", error=t("gateway.set_home.err_missing_platform"))
-        via_relay = getattr(source, "delivered_via_upstream_relay", False) is True
-        if via_relay:
-            adapter_for_source = getattr(self, "_intake_adapter_for", None)
-            relay_adapter = adapter_for_source(source) if callable(adapter_for_source) else None
-            fronts_platform = getattr(relay_adapter, "fronts_platform", None)
-            if (source.platform in {None, Platform.LOCAL, Platform.RELAY}
-                    or not getattr(source, "user_id", None)
-                    or not callable(fronts_platform) or not fronts_platform(source.platform)):
-                return t("gateway.set_home.save_failed", error=t("gateway.set_home.err_relay_unauthenticated"))
         thread_id = _home_thread_from_source(source)
         home = HomeChannel(
             platform=source.platform, chat_id=str(chat_id), name=chat_name, thread_id=thread_id,
             user_id=str(source.user_id) if getattr(source, "user_id", None) else None,
             scope_id=str(source.scope_id) if getattr(source, "scope_id", None) else None)
-        # config.yaml is canonical because it can persist the authenticated logical-target
-        # provenance required by Relay after a restart.
+        # config.yaml is canonical.
         try:
-            persist_home_channel(home, enabled_if_new=not via_relay)
+            persist_home_channel(home)
         except Exception as e:
             return t("gateway.set_home.save_failed", error=e)
         # Preserve legacy home env vars for existing cron/setup consumers.
@@ -1006,7 +993,7 @@ class GatewaySlashCommandsMixin(
             logger.warning("Home config saved but legacy env persistence failed: %s", e)
         # Keep the running gateway config in sync too. The pre-restart notification path reads
         # self.config before the process reloads config.
-        platform_config = self.config.platforms.setdefault(source.platform, PlatformConfig(enabled=not via_relay))
+        platform_config = self.config.platforms.setdefault(source.platform, PlatformConfig(enabled=True))
         platform_config.home_channel = home
         return t("gateway.set_home.success", name=chat_name, chat_id=chat_id)
 
@@ -1646,13 +1633,12 @@ class GatewaySlashCommandsMixin(
         from approval.schedule_card import has_required_approval, typed_answer_targets
         session_key = self._session_key_for_source(event.source)
         if has_blocking_approval(session_key):
-            from gateway.relay.admitted_authors import answer_admitted
             from gateway.approval_actor import answerable_request_ids, refusal_text
             from gateway.slash_access import policy_for_runner_source
             targets = typed_answer_targets(session_key, target=target, resolve_all=resolve_all, approve=choice != "deny",
                                            numbers=numbers)
             may_answer = partial(answerable_request_ids, session_key, event.sender_id(), choice=choice,
-                                 admin_ids=policy_for_runner_source(self, event.source), admitted=answer_admitted(event))
+                                 admin_ids=policy_for_runner_source(self, event.source))
             if targets is None:
                 if not has_required_approval(session_key):
                     return session_key, t("gateway.approve.suggestion_waiting"), []

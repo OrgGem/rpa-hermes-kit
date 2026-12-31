@@ -47,9 +47,7 @@ def _add_server_runtime_args(parser) -> None:
             "(password or OAuth). Bind 127.0.0.1 + tunnel to keep it local.")
     parser.add_argument(
         "--skip-build", action="store_true",
-        help="Skip the web UI build step and serve the existing dist directly. "
-            "Useful for non-interactive contexts (Windows Scheduled Tasks, CI) "
-            "where pnpm may not be available. Pre-build with: pnpm --dir web run build")
+        help=argparse.SUPPRESS)  # nothing is built here; older launch commands still pass it
     parser.add_argument(
         "--isolated", action="store_true",
         help="When launched from a named profile, run a dedicated server scoped "
@@ -106,7 +104,7 @@ def build_dashboard_parser(
     subparsers, *, cmd_dashboard: Callable) -> None:
     """Attach ``dashboard`` (browser UI) and ``serve`` (headless backend the desktop spawns)."""
     dashboard_parser = subparsers.add_parser(
-        "dashboard", help="Start the web UI dashboard (deprecated)",
+        "dashboard", help="Manage running Hermes web servers and the Webapp sign-in password",
         description="Launch the Hermes Agent web dashboard for managing config, API keys, and sessions",
         epilog=DASHBOARD_DEPRECATION,
     )

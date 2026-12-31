@@ -16,11 +16,7 @@ def prepare(request: dict) -> tuple[Path, dict[str, str]]:
     """Provision the new graph before entering its application interpreter."""
     root = Path(request["root"])
     sys.path.insert(0, str(root))
-    # The old shim's UI has been frozen since the pull; from here the new
-    # tree can publish stages (and pop the panel the old shim couldn't).
-    from hermes_cli.update_stage import ensure_panel, publish_stage
-
-    ensure_panel(root)
+    from hermes_cli.update_stage import publish_stage
     # An older updater hands off here instead of update_completion._prepare.
     from hermes_cli.gitlock import convert_treeless_checkout_first
     convert_treeless_checkout_first(root)

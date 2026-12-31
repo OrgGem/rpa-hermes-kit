@@ -17,8 +17,7 @@ def read_yaml_layers(home: Path, *, strict_managed: bool = False, local_file: bo
     Raises on a malformed user file (the loader then falls back to env + gateway.json WITHOUT the
     managed layer). An ABSENT user file is an empty layer, not a reason to skip the administrator's
     values: a fleet host with no ``config.yaml`` must still honor them. Any pre-activation predicate
-    (``gateway.relay.relay_explicitly_disabled``) reads through here so it cannot disagree with
-    ``load_gateway_config()`` on which files count. *strict_managed* raises instead of silently
+    reads through here so it cannot disagree with ``load_gateway_config()`` on which files count. *strict_managed* raises instead of silently
     dropping an unreadable or malformed managed layer. *local_file* reads the file on disk instead of
     the selected config backend, whose client may lock or refresh credentials in *home*.
     """

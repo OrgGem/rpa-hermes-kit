@@ -178,7 +178,6 @@ def render() -> dict[str, bytes]:
         **appx(light),
         "apps/desktop/packaging/dmg-volume.icns": icns(mac),
         "apps/desktop/public/apple-touch-icon.png": png(sized(light, 1024)),
-        "web/public/favicon.ico": ico(light, (16, 32, 48)),
     }
 
 

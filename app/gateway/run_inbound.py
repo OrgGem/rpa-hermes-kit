@@ -225,9 +225,6 @@ class GatewayInboundMixin(
         if getattr(event, "_fifo_only", False):  # a slash command's queued turn: its command passed ingress
             return event, source, False
 
-        # scale-to-zero: only real user-originated inbound stamps the last-inbound clock;
-        # counting internal/system events would keep a genuinely idle gateway awake.
-        self._scale_to_zero_note_real_inbound()
         dispatched = await self._hm_pre_gateway_dispatch_hook(event, source)
         if dispatched is None:
             return None
@@ -465,18 +462,15 @@ class GatewayInboundMixin(
     def _refused_clarify(self, event: MessageEvent, clarify_id: str) -> Optional[str]:
         """The localized refusal when *event*'s sender may not answer clarify *clarify_id* (not its
         requester, an approver, or this bot's admin), else None."""
-        from gateway.relay.admitted_authors import answer_admitted
         from gateway.approval_actor import clarify_refusal, refusal_text
-        requester = clarify_refusal(clarify_id, event.sender_id() or "", admin_ids=self._prompt_admin_ids(event),
-                                    admitted=answer_admitted(event))
+        requester = clarify_refusal(clarify_id, event.sender_id() or "", admin_ids=self._prompt_admin_ids(event))
         return refusal_text(requester) if requester else None
 
     def _refused_slash_confirm(self, event: MessageEvent, session_key: str, confirm_id: str) -> Optional[str]:
         """The localized refusal when *event*'s sender may not answer slash confirm *confirm_id*, else None."""
-        from gateway.relay.admitted_authors import answer_admitted
         from gateway.approval_actor import refusal_text, slash_confirm_refusal
         requester = slash_confirm_refusal(session_key, confirm_id, event.sender_id() or "",
-                                          admin_ids=self._prompt_admin_ids(event), admitted=answer_admitted(event))
+                                          admin_ids=self._prompt_admin_ids(event))
         return refusal_text(requester) if requester else None
 
     def _prompt_admin_ids(self, event: MessageEvent):

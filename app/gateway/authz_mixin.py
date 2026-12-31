@@ -393,10 +393,9 @@ class GatewayAuthorizationMixin:
 
     def _intake_adapter_for(self, source: Optional[SessionSource]):
         """The adapter that RECEIVED *source*'s event — the only one whose intake policy (ignored
-        channels, relay fronting, re-dispatch of a still-live event) may act on it.
+        channels, re-dispatch of a still-live event) may act on it.
 
-        Live provenance only: the registered transport that built the source, the process-level
-        RelayAdapter for relay-delivered events, or the receiving bot named by a pinned
+        Live provenance only: the registered transport that built the source, or the receiving bot named by a pinned
         ``RoutingIdentity`` (``transport_profile``) when its adapter reconnected. A source with none
         of these (restored row, hand-built) fails closed under multiplexing — nothing can say which
         bot admitted it, and guessing the runtime profile's bot is exactly the shared-bot /
@@ -408,11 +407,6 @@ class GatewayAuthorizationMixin:
         owner = self._transport_owner(source)
         if owner is not None:
             return owner[0]
-        # Relay ingress keeps the underlying platform on the source, but the one process-level
-        # RelayAdapter owns the connector socket; a profile-aware lookup would silently disable
-        # streaming/typing/tool progress.
-        if getattr(source, "delivered_via_upstream_relay", False) is True:
-            return self._primary_adapters().get(Platform.RELAY)
         platform = getattr(source, "platform", None)
         from gateway.session_identity import identity_of
         identity = identity_of(source)
@@ -436,8 +430,7 @@ class GatewayAuthorizationMixin:
         with a bot of its own). With no live provenance the unique owner of ``(platform,
         runtime_profile)`` delivers — ``_adapters_for_profile`` holds one adapter per platform per
         profile, a shared-bot satellite drains through the primary, and a disconnected secondary
-        fails closed to ``{}`` rather than borrowing the default bot. When that profile has no native
-        adapter for the platform, the Relay that fronts it delivers (:meth:`_fronting_relay`).
+        fails closed to ``{}`` rather than borrowing the default bot.
         Restored sessions, cron, kanban and completion notices all rely on this row. Matrix:
         gateway/AGENTS.md § Profile scope.
         """
@@ -467,26 +460,8 @@ class GatewayAuthorizationMixin:
         from gateway.session_identity import identity_of
         identity = identity_of(source)
         if self._names_receiving_bot(source, identity):
-            return self._fronting_relay(platform, identity.transport_profile)
-        # Preserve the routed-primary native fallback before considering Relay.
-        adapter = self._authorization_adapter(platform, profile) or self._routed_primary_adapter(source)
-        return adapter if adapter is not None else self._fronting_relay(platform, profile)
-
-    def _fronting_relay(self, platform: Optional[Platform], profile: Optional[str]):
-        """The Relay in *profile*'s adapter map that fronts *platform*, else None.
-
-        A relayed source loses its wire-invisible relay marker when it is restored from durable state,
-        and the Relay is registered under ``Platform.RELAY``, not the logical platform it fronts, so the
-        native lookups miss it. Same rule as ``resolve_delivery_transport`` (native wins; Relay only
-        when its transport advertises the platform). Only the primary's map holds the Relay, so a
-        secondary that owns its bots still fails closed."""
-        adapters = self._adapters_for_profile(profile)
-        config = getattr(self, "config", None)
-        if platform is None or config is None or Platform.RELAY not in adapters:
             return None
-        from gateway.delivery import resolve_delivery_transport
-        transport = resolve_delivery_transport(platform, config, adapters)
-        return transport.adapter if transport is not None else None
+        return self._authorization_adapter(platform, profile) or self._routed_primary_adapter(source)
 
     def _owning_profile(self, adapter, platform):
         """Return (registered, profile) for a live adapter: profile is None for primary."""
@@ -601,19 +576,13 @@ class GatewayAuthorizationMixin:
         source = getattr(entry, "origin", None)
         if source is None:
             return None
-        from gateway.session_identity import identity_of, restore_identity
+        from gateway.session_identity import restore_identity
         restore_identity(source, runner=self, transport_profile=getattr(entry, "transport_profile", None))
-        if (getattr(getattr(self, 'config', None), 'multiplex_profiles', False)
-                and not self._names_receiving_bot(source, identity_of(source))
-                and self._fronting_relay(source.platform, None) is not None):
-            from gateway.session_native_recovery_routes import verified_restored_relay_source
-            if verified := verified_restored_relay_source(self, entry):
-                return verified
         return source
 
     def _adapter_flag(self, platform, name: str, profile) -> bool:
-        """Adapter-declared boolean, False when unknown. ``authorization_is_upstream`` (relay: a trusted
-        authenticated upstream decides) is honored directly; ``enforces_own_access_policy`` (WeCom,
+        """Adapter-declared boolean, False when unknown. ``authorization_is_upstream`` (a trusted
+        authenticated upstream decides, e.g. an A2A peer) is honored directly; ``enforces_own_access_policy`` (WeCom,
         WhatsApp and plugin adapters such as Weixin and QQ Bot that gate at intake) is NOT "already authorized" — those adapters default to
         ``open``, so ``_is_user_authorized`` only trusts them under an actual ``allowlist`` policy."""
         if not platform:
@@ -802,16 +771,10 @@ class GatewayAuthorizationMixin:
 
     def _chat_scoped_grant(self, source, adapter_profile, is_group: bool, allow_adapter_delegation: bool) -> bool:
         """Grants that need no ``user_id`` (checked before the no-user-id guard)."""
-        # Trusted-upstream delegation (relay): the connector authenticates this gateway's WS and
-        # resolves owner bindings BEFORE delivering, so there is no local RELAY_ALLOWED_USERS. Not a
-        # fail-open: fires only for events actually delivered over the relay WS
-        # (``delivered_via_upstream_relay``) or whose adapter declares ``authorization_is_upstream``.
-        # The delivery marker is PRIMARY because a relayed message carries the UNDERLYING platform,
-        # not ``Platform.RELAY``. ``is True``: a MagicMock stand-in must not auto-truthy into authz.
-        if allow_adapter_delegation and (
-            source.delivered_via_upstream_relay is True
-            or self._adapter_flag(source.platform, "authorization_is_upstream", adapter_profile)
-        ):
+        # Trusted-upstream delegation: an adapter declaring ``authorization_is_upstream`` authenticates
+        # the sender itself (A2A peers present a bearer token) before delivering.
+        if allow_adapter_delegation and self._adapter_flag(
+                source.platform, "authorization_is_upstream", adapter_profile):
             return True
         # Chat-scoped group allowlists must work with ``user_id is None`` (anonymous admins,
         # sender_chat posts, channel broadcasts).

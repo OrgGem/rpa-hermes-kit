@@ -4,7 +4,7 @@ import { appVersionInfo } from './app-version'
 import { buildDesktopBackendEnv } from './backend-env'
 import { PROBE_TIMEOUT_MS } from './backend-probes'
 import type { InstallStamp } from './install-stamp'
-import { resolveInstallationLauncherAsync } from './updater-process'
+import { resolveInstallationLauncherAsync } from './installation-launcher'
 import { windowsShellCommand } from './windows-child-options'
 
 export type VersionProbeRunner = (

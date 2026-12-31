@@ -4,8 +4,7 @@ import path from 'node:path'
 
 import { unzipSync } from 'fflate'
 
-import { download, tarFiles } from './light-download'
-import { verifyChannelDownload } from './updater/channel-native'
+import { download, tarFiles, verifyDownload } from './light-download'
 import type { LightRipgrepAction, LightRipgrepState } from './user-device/bridge-types'
 
 interface RipgrepPin {
@@ -34,7 +33,7 @@ async function executableBytes(file: string, pin: RipgrepPin): Promise<Buffer> {
   if (!info.isFile() || info.size > MAX_DOWNLOAD) {
     throw new Error('Invalid package')
   }
-  await verifyChannelDownload([file], { key: pin.url, size: info.size, sha256: pin.sha256 })
+  await verifyDownload([file], { size: info.size, sha256: pin.sha256 })
   const bytes = await readFile(file)
   const base = path.basename(pin.url)
   if (base.endsWith('.zip')) {

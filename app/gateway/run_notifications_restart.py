@@ -107,7 +107,7 @@ class GatewayRestartNoticeMixin:
         if platform_cfg is not None and not platform_cfg.gateway_restart_notification:
             logger.info("Restart notification suppressed: %s has gateway_restart_notification=false", platform_str)
             return None, False
-        # Relay-aware transport over the REQUESTER'S profile adapter map; ``self.adapters`` is the
+        # Transport over the REQUESTER'S profile adapter map; ``self.adapters`` is the
         # default profile's, so a secondary's "restarted" notice would leave through the wrong bot.
         transport = resolve_delivery_transport(
             platform, self.config, self._adapters_for_profile(self._marker_profile(data)))
@@ -115,13 +115,8 @@ class GatewayRestartNoticeMixin:
             logger.info("Restart notification pending: no live transport for %s yet", platform_str)
             return None, True
         metadata = self._pending_marker_metadata(platform, chat_id, data, transport.adapter)
-        if data.get("delivered_via_upstream_relay") is True:
-            metadata = dict(metadata or {})
-            for field in ("user_id", "scope_id"):
-                if data.get(field):
-                    metadata[field] = str(data[field])
         result = await transport.send(
-            platform, str(chat_id), t("gateway.startup.restarted"),
+            str(chat_id), t("gateway.startup.restarted"),
             metadata=_non_conversational_metadata(metadata, platform=platform),
         )
         # adapter.send() catches provider errors (e.g. "Chat not found") and returns

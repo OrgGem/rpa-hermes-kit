@@ -84,7 +84,7 @@ def _settle_env_processes(env: Any) -> None:
     """Settle background processes polled through *env* as lost once it is closed: their
     pollers can no longer reach them and would otherwise poll a closed environment forever.
     Called only after a teardown that succeeded or found the sandbox already gone: a failed
-    one (Modal's sync-back raising before terminate) may leave the sandbox and its processes
+    one (a sync-back raising before terminate) may leave the sandbox and its processes
     running and reachable."""
     from terminal_backends.process_registry import process_registry
     # WARNING, not _quiet's DEBUG: a failed settle leaves pollers spinning on a closed env.
@@ -127,7 +127,7 @@ def _clear_file_ops_cache(task_id: str) -> None:
 def _unregister_env(task_id: str):
     """Pop *task_id* from the env cache, activity map and creation locks; return
     the env (or None). Callers run the (slow) teardown OUTSIDE the lock —
-    Modal/Docker teardown can block 10-15s and would stall every concurrent
+    Docker/Daytona teardown can block 10-15s and would stall every concurrent
     terminal/file tool call."""
     from tools.terminal_tool import (
         _active_environments, _creation_locks, _creation_locks_lock, _env_lock,
@@ -323,7 +323,7 @@ def is_persistent_env(task_id: str) -> bool:
     """True if *task_id*'s active env persists across turns.
 
     The agent loop skips per-turn teardown for these (persistent docker,
-    daytona, modal, …); non-persistent backends are torn down at end of turn
+    daytona, …); non-persistent backends are torn down at end of turn
     to prevent leakage, and the idle reaper handles the rest. Session-scoped
     docker containers count as persistent HERE: their lifetime is the session
     (removed by ``AIAgent.close()`` → ``cleanup_vm`` and the idle reaper).

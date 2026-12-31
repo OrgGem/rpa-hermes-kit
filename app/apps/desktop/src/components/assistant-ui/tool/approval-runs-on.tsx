@@ -9,10 +9,7 @@ const LABELS: Record<string, (copy: ApprovalRunsOnCopy) => string> = {
   device: copy => copy.device,
   ssh: copy => copy.ssh,
   docker: copy => copy.docker,
-  modal: copy => copy.sandbox,
-  managed_modal: copy => copy.sandbox,
-  daytona: copy => copy.sandbox,
-  vercel_sandbox: copy => copy.sandbox
+  daytona: copy => copy.sandbox
 }
 
 export interface ApprovalRunsOnLine {

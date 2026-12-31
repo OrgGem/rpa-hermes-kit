@@ -372,7 +372,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
                             # P5(b): a DECLINE is not "editing unavailable". The
                             # send below re-delivers the whole response to the
                             # chat the connector just refused.
-                            from gateway.relay.egress import declined_send
+                            from gateway.egress_decline import declined_send
 
                             if declined_send(_edit_res):
                                 logger.warning(
@@ -481,15 +481,9 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
         from gateway.run import _non_conversational_metadata
         try:
             metadata = self._thread_metadata_for_target(platform, home.chat_id, home.thread_id, adapter=transport.adapter)
-            if transport.is_relay:
-                metadata = dict(metadata or {})
-                if home.user_id:
-                    metadata["user_id"] = home.user_id
-                if home.scope_id:
-                    metadata["scope_id"] = home.scope_id
             send_metadata = _non_conversational_metadata(metadata, platform=platform)
-            if send_metadata is not None or transport.is_relay:
-                result = await transport.send(platform, str(home.chat_id), message, metadata=send_metadata)
+            if send_metadata is not None:
+                result = await transport.send(str(home.chat_id), message, metadata=send_metadata)
             else:
                 result = await transport.adapter.send(str(home.chat_id), message)
             if _send_failed(result):
@@ -847,8 +841,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
                      if name != primary and session_owned_by_profile(self.config, name, raw_sid)), None)
 
     def _resolve_injection_adapter(self, platform_name: str, source=None):
-        """Adapter for a synthetic-event platform: alias-aware transport resolver first (one
-        Platform.RELAY adapter fronts N logical platforms; native wins), literal ``p.value`` scan as
+        """Adapter for a synthetic-event platform: the transport resolver first, literal ``p.value`` scan as
         fallback for minimal runner stubs / exotic platform strings when the resolver can't run."""
         from gateway.delivery import resolve_delivery_transport
         from gateway.session_detached import detached_route_of
@@ -858,8 +851,6 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
             owner = self._transport_owner(source)
             if owner is not None:
                 return owner[0]
-            if getattr(source, "delivered_via_upstream_relay", False) is True:
-                return self.adapters.get(Platform.RELAY)
         # A pinned identity names the bot that received the conversation: it answers, as
         # ``_delivery_adapter_for`` rules (a ``bot_profile`` route's runtime may own no adapter for this
         # platform, #139726). Otherwise one resolver with authz/kanban/cron: a secondary's own map, or the
@@ -878,32 +869,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
             return _transport.adapter
         if not pinned and source is not None and (borrowed := self._routed_primary_adapter(source)) is not None:
             return borrowed
-        if source is not None and (relay := self._committed_relay_adapter(source)) is not None:
-            return relay
         return next((a for p, a in adapters.items() if p.value == platform_name), None)
-
-    def _committed_relay_adapter(self, source):
-        """The relay a restored *source* was admitted through, proven by its route's last committed
-        admission. Persisted origins omit relay trust, so a connector-stamped profile with no local
-        route to borrow the primary relay by otherwise finds no adapter after a restart."""
-        from gateway.session_authorities import active_authority
-        from gateway.session_automation import committed_route_envelope
-        from gateway.session_envelope import restore_native
-        from persistence.core.errors import AuthorityRefusal
-        authority = active_authority(self)
-        if authority is None:
-            return None
-        entry = self.session_store.lookup_by_session_key(self.session_store._generate_session_key(source))
-        envelope = committed_route_envelope(authority, entry) if entry is not None else None
-        if envelope is None or 'relay' not in envelope['provenance']:
-            return None
-        # The seal is rechecked against the live connector, as ``snapshot_automation`` does.
-        try:
-            restored = restore_native({'text': '', 'native_text_v1': {
-                key: value for key, value in envelope.items() if key != 'media'}}, self)
-        except AuthorityRefusal:
-            return None
-        return self._adapter_for_source(restored.source)
 
     async def _inject_watch_notification(
         self, synth_text: str, evt: dict, *, raise_not_accepted: bool = False,

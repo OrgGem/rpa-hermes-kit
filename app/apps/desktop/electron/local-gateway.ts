@@ -273,12 +273,8 @@ async function reensureDuringRestart(
   }
 }
 
-export function primaryGatewayLaunch(restartStale: StaleGatewayRestart, mode?: 'store-rollback') {
+export function primaryGatewayLaunch(restartStale: StaleGatewayRestart) {
   const args = ['gateway', 'ensure', '--json']
-
-  // A new owner may have won the race after the update marker was withdrawn. Neither
-  // Python's protocol upgrade nor Desktop's code-version check should restart it.
-  if (mode === 'store-rollback') {return { args: [...args, '--no-replace'], restartStale: undefined }}
 
   return { args, restartStale }
 }

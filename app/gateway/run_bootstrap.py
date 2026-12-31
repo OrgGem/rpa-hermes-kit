@@ -360,7 +360,6 @@ async def _start_gateway_start_control_socket(runner):
         from gateway.run_plugin_platforms import reconcile_plugin_platforms_verb
         from gateway.run_active_work_verb import active_work_verb
         from gateway.listener.control import listener_identity, replace_listener_verb
-        from gateway.relay.link import relay_link_verb
         from gateway.cron_fire import FIRE_VERB, RUN_NOW_VERB, cron_fire_verb, cron_run_now_verb
         from gateway.drain_control import RESTART_WAIT_REASON
         descriptor = runner.session_runtime_descriptor
@@ -504,9 +503,6 @@ async def _start_gateway_start_control_socket(runner):
                            # starts/restarts/stops now; the answer is each platform's live state.
                            "reconcile-platforms": reconcile_platforms_verb(runner, _main_loop),
                            "reconcile-plugin-platforms": reconcile_plugin_platforms_verb(runner, _main_loop),
-                           # The per-gateway relay secret exists only in this process: the dashboard
-                           # mints Team Gateway link codes through it.
-                           "relay-link": relay_link_verb,
                            # The hosted dashboard hands each external-provider (Chronos) fire here, so
                            # scheduled jobs never depend on the API server channel.
                            FIRE_VERB: cron_fire_verb(runner, _main_loop),
@@ -1007,11 +1003,6 @@ async def start_gateway(config: Optional[GatewayConfig] = None, replace: bool = 
     """Run the gateway without ever turning an inherited daemon TTY (tmux respawn loop, hidden
     Windows console) into a lazy-install ``input()`` prompt that blocks the event loop (#125607)."""
     from pm.extras import suppress_interactive_install_prompts
-    from hermes_cli.pool_claim import claim_started, is_pool_unclaimed
-    if is_pool_unclaimed() and claim_started().exists():
-        from gateway.restart import GATEWAY_FATAL_CONFIG_EXIT_CODE
-        logger.error("Incomplete pool claim; retire this slot")
-        raise SystemExit(GATEWAY_FATAL_CONFIG_EXIT_CODE)
     with suppress_interactive_install_prompts():
         return await _start_gateway_runtime(config, replace, verbosity, force, idle_exit, sessions_only)
 
@@ -1056,8 +1047,6 @@ async def _start_gateway_runtime(config: Optional[GatewayConfig] = None, replace
     )
     _refuse_profile_run_elsewhere()
     _start_gateway_own_process_env()
-    from hermes_cli.update_proxy_env import restore_user_proxy_env
-    restore_user_proxy_env()  # a gateway an update restarted keeps the user's proxy env, not the update's
     _start_gateway_resolve_terminal_cwd()
 
     from hermes_cli.resource_limits import apply_nofile_soft_limit

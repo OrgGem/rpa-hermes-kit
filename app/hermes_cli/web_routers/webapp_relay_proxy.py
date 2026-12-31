@@ -8,9 +8,7 @@ streamed both ways. Cookies, the browser's own credentials and forwarding header
 headers that describe the body come back, under a sandboxing content policy, and a redirect only
 within the gateway: what it serves never acts on this gateway's origin. A 401 from the gateway means
 the saved credential no longer works there, so the browser gets a 409 ``relay_reconnect`` instead of
-being sent to this gateway's sign-in. A Hermes Cloud row whose machine pass the portal refuses to
-this install's Nous login (a login without the Cloud scope) answers 409 ``cloud_signin_required``:
-only a new Nous sign-in here helps, and the browser offers it.
+being sent to this gateway's sign-in.
 
 Sockets. A relayed socket opens only with this gateway's one-use ``relay`` ticket (``?relay_ticket=``,
 minted by ``POST /api/webapp/socket-ticket?socket=relay``) for the same identity, and is tracked with
@@ -99,29 +97,10 @@ def _available(state) -> bool:
     return policy(state).gateway_connections
 
 
-#: Marks a request no user asked for (the Webapp's roster, keeper and sync reads): a sleeping Hermes
-#: Cloud machine is not woken for it. Every other request goes through and wakes the machine.
-BACKGROUND_HEADER = "x-hermes-background"
-
-
-def _background(request: Request) -> bool:
-    return request.headers.get(BACKGROUND_HEADER) == "1"
-
-
-async def _resolve(state, connection_id: str, rejected: Optional[reach.Target] = None,
-                   background: bool = False, actor_token: str = "") -> Optional[reach.Target]:
-    """*actor_token*: the viewer a Hermes Cloud machine's pass is minted for (``passes.actor_of``):
-    the request's own sign-in, or the one its socket ticket recorded."""
+async def _resolve(state, connection_id: str, rejected: Optional[reach.Target] = None) -> Optional[reach.Target]:
     if not _available(state):
         return None
-    return await reach.resolve_target(connection_id, rejected=rejected, background=background,
-                                      actor_token=actor_token)
-
-
-def _actor(request: Request) -> str:
-    from hermes_cli.cloud_agents.passes import actor_of
-
-    return actor_of(getattr(request.state, "session", None))
+    return await reach.resolve_target(connection_id, rejected=rejected)
 
 
 def _target(scope, gateway_id: str, *, drop_query: frozenset[str] = frozenset()) -> Optional[str]:
@@ -237,8 +216,7 @@ async def _send(request: Request, row: reach.Target, method: str, target: str, h
     if response.status_code != 401 or not row.bearer or has_body:
         return row, response
     await response.aclose()
-    rotated = await _resolve(request.app.state, row.connection_id, rejected=row, background=_background(request),
-                             actor_token=row.actor_token)
+    rotated = await _resolve(request.app.state, row.connection_id, rejected=row)
     if rotated is None or rotated.bearer == row.bearer:
         return row, await once(row)
     return rotated, await once(rotated)
@@ -246,11 +224,9 @@ async def _send(request: Request, row: reach.Target, method: str, target: str, h
 
 #: Names THIS relay's own refusal (its ``error`` code) on the answer. A relayed machine's response keeps
 #: only ``_KEEP_RESPONSE`` headers, so a machine can send the same 409 body but never this mark: the
-#: browser trusts a refusal (``cloud_signin_required`` and the sign-in prompt) only when it is set.
+#: browser trusts a refusal only when it is set.
 RELAY_REFUSAL_HEADER = "X-Hermes-Relay-Refusal"
 
-# Resolution errors can include transport diagnostics. Only send browser-facing guidance.
-_SIGN_IN_DETAIL = "Sign in to Nous again to access this machine."
 _RECONNECT_DETAIL = "Could not connect to this gateway. Check Settings → Gateways."
 
 
@@ -271,11 +247,7 @@ async def relay_http(request: Request, connection_id: str, path: str):
     state = request.app.state
     _signed_in(request)
     try:
-        row = await _resolve(state, connection_id, background=_background(request), actor_token=_actor(request))
-    except reach.Asleep:
-        return _refusal("machine_asleep", connection_id, "Open this machine to wake it.", 409)
-    except reach.SignInRequired as exc:
-        return _refusal("cloud_signin_required", connection_id, _SIGN_IN_DETAIL, 409, reason=exc.reason)
+        row = await _resolve(state, connection_id)
     except reach.Unreachable as exc:
         return _refusal("relay_reconnect", connection_id, _reconnect_detail(exc), 409)
     if row is None:
@@ -291,8 +263,6 @@ async def relay_http(request: Request, connection_id: str, path: str):
         sent = await _send(request, row, method, target, headers, has_body)
     except _TransferTargetChanged:
         return _refusal("transfer_target_changed", connection_id, "Transfer gateway changed.", 409)
-    except reach.SignInRequired as exc:
-        return _refusal("cloud_signin_required", connection_id, _SIGN_IN_DETAIL, 409, reason=exc.reason)
     except reach.Unreachable as exc:
         return _refusal("relay_reconnect", connection_id, _reconnect_detail(exc), 409)
     except httpx.HTTPError as exc:  # transport failure: the gateway is unreachable from here
@@ -467,8 +437,7 @@ async def relay_ws(ws: WebSocket, connection_id: str, path: str) -> None:
         if admitted is not None and path == "api/host-terminal":
             if await serve_ssh_terminal(ws, connection_id, admitted):
                 return
-        actor = str((getattr(ws, "_hermes_auth_identity", None) or {}).get("portal_token") or "")
-        row = await _resolve(ws.app.state, connection_id, actor_token=actor) if admitted is not None and raw_target else None
+        row = await _resolve(ws.app.state, connection_id) if admitted is not None and raw_target else None
         target = raw_target if row else None
         if not target or row is None:
             credential = None

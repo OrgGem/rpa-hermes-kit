@@ -162,13 +162,8 @@ def validate_request(value: object, *, repository: str | None = None,
             raise ChannelError("Release package version mismatch")
         archive_ref = request.get("archiveRef")
         if archive_ref is not None:
-            from scripts.releases.versioning import parse_attempt_ref
-            parsed = parse_attempt_ref(archive_ref) if isinstance(archive_ref, str) else None
-            if parsed is None:
-                if archive_ref != request["releaseTag"]:
-                    raise ChannelError("Invalid archive ref")
-            elif parsed[0] != request["version"]:
-                raise ChannelError("Archive ref does not name the release version")
+            if archive_ref != request["releaseTag"]:
+                raise ChannelError("Invalid archive ref")
         # Stable uses the Store quad with revision zero; canary uses its UTC
         # yy.mmdd.hh.mmss package version.
         pattern = r"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" if policy == "canary-release" else r"[0-9]+\.[0-9]+\.[0-9]+\.0"

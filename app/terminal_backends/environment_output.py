@@ -531,7 +531,7 @@ def _popen_bash(cmd: list[str], stdin_data: str | None = None, **kwargs) -> subp
 
 
 class _ThreadedProcessHandle:
-    """Adapter for SDK backends (Modal, Daytona) that have no real subprocess: runs a blocking
+    """Adapter for SDK backends (Daytona) that have no real subprocess: runs a blocking
     ``exec_fn() -> (output_str, exit_code)`` on a background thread behind a ProcessHandle
     interface. ``cancel_fn`` is invoked on ``kill()`` for backend-specific cancellation."""
 

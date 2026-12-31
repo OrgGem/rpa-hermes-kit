@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-from pathlib import Path
 from typing import Any, Dict, Optional
 
 from agent.secret_scope import UnscopedSecretError, current_secret_scope, get_secret, is_multiplex_active
@@ -12,8 +11,6 @@ from utils import is_truthy_value
 
 logger = logging.getLogger(__name__)
 _DEFAULT_BROWSER_PROVIDER = "local"
-_DEFAULT_MODAL_MODE = "auto"
-_VALID_MODAL_MODES = {"auto", "direct", "managed"}
 
 
 def managed_nous_tools_enabled(*, force_fresh: bool = False) -> bool:
@@ -31,53 +28,6 @@ def normalize_browser_cloud_provider(value: object | None) -> str:
     """Return a normalized browser provider key."""
     provider = str(value or _DEFAULT_BROWSER_PROVIDER).strip().lower()
     return provider or _DEFAULT_BROWSER_PROVIDER
-
-
-def coerce_modal_mode(value: object | None) -> str:
-    """Return the requested modal mode when valid, else the default."""
-    mode = str(value or _DEFAULT_MODAL_MODE).strip().lower()
-    return mode if mode in _VALID_MODAL_MODES else _DEFAULT_MODAL_MODE
-
-
-def has_direct_modal_credentials() -> bool:
-    """Return True when direct Modal credentials/config are available. The token pair is a
-    profile credential: read it through the secret scope so the default profile's Modal
-    account never selects the direct backend for a multiplexed secondary. The host-wide
-    ``~/.modal.toml`` login counts only for the process's own profile: ``ModalEnvironment``
-    refuses it for a routed profile, so selection and status must not offer it there."""
-    from agent.secret_scope import UnscopedSecretError, get_secret, serves_routed_profile
-
-    names = ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET")
-    if serves_routed_profile():
-        try:
-            return all((get_secret(name) or "").strip() for name in names)
-        except UnscopedSecretError:
-            return False
-    if all(_scoped_credential(name) for name in names):
-        return True
-    try:
-        return (Path.home() / ".modal.toml").exists()
-    except OSError:  # includes PermissionError on Path.home()
-        return False
-
-
-def resolve_modal_backend_state(modal_mode: object | None, *, has_direct: bool,
-                                managed_ready: bool,
-                                managed_enabled: bool | None = None) -> dict[str, Any]:
-    """Resolve direct vs managed Modal backend: ``direct``/``managed`` are exclusive; ``auto``
-    prefers managed when available, else direct."""
-    requested_mode = coerce_modal_mode(modal_mode)
-    if managed_enabled is None:
-        managed_enabled = managed_nous_tools_enabled()
-    managed_ok = managed_enabled and managed_ready
-    exclusive = {"managed": "managed" if managed_ok else None,
-                 "direct": "direct" if has_direct else None}
-    selected_backend = exclusive.get(
-        requested_mode, "managed" if managed_ok else "direct" if has_direct else None)
-    return {"requested_mode": requested_mode, "mode": requested_mode, "has_direct": has_direct,
-            "managed_ready": managed_ready,
-            "managed_mode_blocked": requested_mode == "managed" and not managed_enabled,
-            "selected_backend": selected_backend}
 
 
 def _scoped_credential(name: str) -> str:

@@ -166,7 +166,7 @@ def mount_spa(application: FastAPI):
     from hermes_cli.web_deps import _server
     from hermes_cli.web_server_surface import policy
     from hermes_cli.web_server_static_assets import (
-        BundleAssetFiles, NO_STORE_STATIC_FILES, is_static_asset_path, precompressed_response, public_font_file,
+        BundleAssetFiles, NO_STORE_STATIC_FILES, is_static_asset_path, precompressed_response,
     )
 
     # `hermes serve` is the headless backend: it must NEVER serve the browser SPA, even if a
@@ -207,7 +207,7 @@ def mount_spa(application: FastAPI):
             # Webapp's bundle is built by `hermes webapp`, not by the dashboard's web project.
             webapp = getattr(application.state, "ui_surface", "dashboard") == "webapp"
             missing = ("The Webapp is not built. Run: hermes webapp" if webapp
-                       else "Frontend not built. Run: pnpm --dir web run build")
+                       else "This app has no web dashboard. Run: hermes webapp")
             return _bundle_unavailable(request, missing, 404)
         if getattr(application.state, "ui_surface", "dashboard") == "webapp":
             # A bundle `hermes update` could not rebuild was built for the code before the update:
@@ -332,9 +332,6 @@ def mount_spa(application: FastAPI):
             headers = _NO_STORE if full_path in NO_STORE_STATIC_FILES else None
             return precompressed_response(file_path, request.headers, headers) or FileResponse(file_path, headers=headers)
         if is_static_asset_path(full_path):
-            font = public_font_file(dist, WEB_DIST, full_path)
-            if font is not None:
-                return FileResponse(font)
             return JSONResponse({"error": "not found"}, status_code=404)
         return _serve_index(request, prefix)
 

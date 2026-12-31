@@ -302,16 +302,14 @@ def _committed_arrival_context(payload, retained):
     envelope = {**envelope, 'event': event}
     source = envelope.get('source', {})
     prior = retained['native_text_v1'].get('source', {})
-    if (source.get('chat_type') == prior.get('chat_type') == 'dm'
-            and 'relay' not in envelope.get('provenance', {})):
+    if (source.get('chat_type') == prior.get('chat_type') == 'dm'):
         source = {key: value for key, value in source.items() if key not in _ARRIVAL_DM_SOURCE_FIELDS}
         source.update({key: prior[key] for key in _ARRIVAL_DM_SOURCE_FIELDS if key in prior})
         envelope['source'] = source
     # Slack resolves this label from users.info on each fresh process. It is not sender
-    # identity. Never replace IDs or other source fields, nor a relay's sealed source.
+    # identity. Never replace IDs or other source fields.
     if (source.get('platform') == prior.get('platform') == 'slack'
-            and source.get('user_id') and source['user_id'] == prior.get('user_id')
-            and 'relay' not in envelope.get('provenance', {})):
+            and source.get('user_id') and source['user_id'] == prior.get('user_id')):
         source = {key: value for key, value in source.items() if key != 'user_name'}
         if 'user_name' in prior:
             source['user_name'] = prior['user_name']

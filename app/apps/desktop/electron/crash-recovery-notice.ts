@@ -75,9 +75,8 @@ function parseRunState(text: string | null): RunState | null {
 const RECOVERED_REASONS = new Set(['crashed', 'oom', 'killed', 'abnormal-exit', 'integrity-failure'])
 
 export interface CrashRecoveryTracker {
-  /** Primary instance only: read the last run's state, then mark this run as running.
-   *  `afterUpdate`: this launch is the reopen of a finished update, which is what ended that run. */
-  beginRun(afterUpdate?: boolean): void
+  /** Primary instance only: read the last run's state, then mark this run as running. */
+  beginRun(): void
   /** Every intentional exit path: quit, in-app relaunch, update handoff. */
   markCleanExit(): void
   /** A live window's renderer died; recorded only for reasons the app recovers from. */
@@ -106,10 +105,10 @@ export function createCrashRecoveryTracker(options: {
   }
 
   return {
-    beginRun(afterUpdate = false) {
+    beginRun() {
       const previous = parseRunState(options.store.read())
 
-      if (previous?.state === 'running' && !afterUpdate) {
+      if (previous?.state === 'running') {
         log('[crash-notice] previous run did not reach a normal quit; will tell the user once')
         pending.push({
           kind: 'previous-run-unclean',

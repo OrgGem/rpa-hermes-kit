@@ -54,7 +54,7 @@ FLOOD_MARKER = ("♻️ Recovered reply — the messaging platform's rate limit 
 # used to strand the reply in ``failed`` until the next restart), but only after a backoff that grows
 # with the attempts already spent, so a platform-side outage is not hammered by the redelivery timer.
 # A whole-chat death (blocked bot, deleted group, deactivated user) is never retried: the target is gone.
-_RUNTIME_RETRYABLE_ERRORS = frozenset({"send_path_degraded", "relay routing metadata unavailable"})
+_RUNTIME_RETRYABLE_ERRORS = frozenset({"send_path_degraded"})
 # One tier per in-process retry; the last budgeted attempt is left to the boot sweep (retry_not_before).
 _RETRY_BACKOFF_SECONDS = (30.0, 120.0)
 assert len(_RETRY_BACKOFF_SECONDS) == MAX_ATTEMPTS - 1
@@ -375,8 +375,7 @@ def sweep_recoverable(now: Optional[float] = None, *, deliverable_platforms: Opt
 
 
 def sweep_failed_for_runtime(platform: str, now: Optional[float] = None, *,
-                             profile: Optional[str] = None,
-                             relay_reconnected: bool = False) -> list[dict[str, Any]]:
+                             profile: Optional[str] = None) -> list[dict[str, Any]]:
     """Claim this process's failed rows that are due for another send, for one adapter.
 
     ``profile`` scopes multiplexed gateways to the bot identity that owned the failed send (``None`` =
@@ -396,11 +395,7 @@ def sweep_failed_for_runtime(platform: str, now: Optional[float] = None, *,
         # it is as the read saw it; a row with no deadline is left alone.
         due = []
         for row in store.coordination.list_runtime_retry_candidates(platform, profile=profile, owner=owner):
-            if relay_reconnected and row.last_error == "relay transport not connected":
-                # The handshake is the recovery signal for a send refused before writing a frame.
-                not_before = now
-            else:
-                not_before = retry_not_before(row.updated_at, row.last_error, row.attempts)
+            not_before = retry_not_before(row.updated_at, row.last_error, row.attempts)
             if not_before is not None:
                 due.append(RetryDue(obligation_id=row.obligation_id, updated_at=row.updated_at,
                                     last_error=row.last_error, attempts=row.attempts, not_before=not_before))

@@ -1,7 +1,7 @@
 /**
  * The update-marker judge as programs that run ON an SSH remote.
  *
- * Same contract as `update-marker-judge.ts` (`tests/fixtures/update_marker_corpus.json`),
+ * Same contract as `process-identity.ts` (`tests/fixtures/update_marker_corpus.json`),
  * with its constants interpolated so no copy can drift: an identity (pid, ct)
  * is live when the pid is alive and its creation time is within
  * CREATE_TIME_TOLERANCE_S of the recorded `ct:`; with no recorded/readable ct it
@@ -14,7 +14,7 @@
  * as a PowerShell native argument, and PowerShell 5.1 does not escape them.
  */
 
-import { CREATE_TIME_TOLERANCE_S, OWN_CT_EPSILON_S, V1_MAX_AGE_S } from './update-marker-judge'
+import { CREATE_TIME_TOLERANCE_S, OWN_CT_EPSILON_S, V1_MAX_AGE_S } from './process-identity'
 
 /** Defines `marker_judge(text, env)` (corpus-shaped, injectable facts) and `marker_verdict(raw_bytes_or_None)`. */
 export const REMOTE_MARKER_JUDGE_PY = String.raw`

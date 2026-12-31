@@ -1,5 +1,4 @@
-// Native MSIX identity/version derivation and artifact content types.
-// App Installer XML and feed publication belong to scripts.bundles.release_artifacts.
+// Native MSIX identity and version derivation.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -53,36 +52,6 @@ export function channelBuildRequest(env = process.env) {
 // manifest can never drift.
 export const OUT_OF_STORE_PUBLISHER =
   'CN=Nous Research Inc., O=Nous Research Inc., L=Austin, S=Texas, C=US'
-
-// Content-Type for MSIX / App Installer artifacts. Without the right MIME the
-// browser cannot hand a clicked .appinstaller / .msixbundle to the OS App
-// Installer (it would download as octet-stream instead). Everything else
-// stays octet-stream (R2's default) unchanged. Keys match by filename suffix,
-// case-insensitively.
-const CONTENT_TYPES = require('./release-content-types.json')
-
-/**
- * The Content-Type to store for a staged release artifact, if any.
- *
- * Keys starting with '.' (or containing one, like 'release.gpg') match by
- * filename suffix. Extensionless keys (inrelease/release/packages — the apt
- * repo metadata) match by exact basename only, so 'foo-release' or
- * 'xrelease' never collide with the apt 'Release' file.
- * @param {string} filename
- * @returns {string | undefined}
- */
-export function contentTypeFor(filename) {
-  const lower = String(filename).toLowerCase()
-  const base = lower.slice(lower.lastIndexOf('/') + 1)
-  for (const [key, mime] of Object.entries(CONTENT_TYPES)) {
-    if (key.includes('.')) {
-      if (lower.endsWith(key)) return mime
-    } else if (base === key) {
-      return mime
-    }
-  }
-  return undefined
-}
 
 const VERSION_CORE = '(?:0|[1-9]\\d{0,2})\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)'
 // canary.<stamp>-v<stable> (hermes_cli/update_channel.py _CANARY_TAG_RE): group 1 is the stamp,

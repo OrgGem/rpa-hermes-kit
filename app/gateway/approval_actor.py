@@ -55,8 +55,7 @@ def may_answer(authority: dict, actor_id: Any, admin_ids: Any = (), extra: Any =
     narrowed, an entry with no requester recorded (a turn merged from two senders) is answered by
     approvers and admins only, never by anyone.
 
-    ``admitted=False`` marks an answer whose sender no allowlist admitted (a relayed Discord sender the
-    connector never delivered a message from, ``gateway.relay.admitted_authors``): under ``"*"`` the
+    ``admitted=False`` marks an answer whose sender no allowlist admitted: under ``"*"`` the
     sender must then pass the slash floor AND be the requester or an admin, as with ``approvers`` narrowed."""
     return _refusal(authority, actor_id, admin_ids, extra, commands, admitted) is None
 

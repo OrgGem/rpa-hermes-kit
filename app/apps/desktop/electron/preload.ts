@@ -753,12 +753,6 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
 
     return () => ipcRenderer.removeListener('hermes:open-folder-requested', listener)
   },
-  onOpenUpdatesRequested: callback => {
-    const listener = () => callback()
-    ipcRenderer.on('hermes:open-updates', listener)
-
-    return () => ipcRenderer.removeListener('hermes:open-updates', listener)
-  },
   onDeepLink: callback => {
     const listener = (_event, payload) => callback(payload)
     ipcRenderer.on('hermes:deep-link', listener)
@@ -878,12 +872,6 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   continueBootstrapLocal: () => ipcRenderer.invoke('hermes:bootstrap:continue-local'),
   recycleBackend: profile => ipcRenderer.invoke('hermes:backend:recycle', profile),
   resetBootstrap: () => ipcRenderer.invoke('hermes:bootstrap:reset'),
-  updateHold: {
-    recheck: () => ipcRenderer.invoke('hermes:update-hold:recheck'),
-    quit: () => ipcRenderer.invoke('hermes:update-hold:quit'),
-    startAnyway: (request: { holdId: string; confirmed: true }) =>
-      ipcRenderer.invoke('hermes:update-hold:start-anyway', request)
-  },
   repairBootstrap: () => ipcRenderer.invoke('hermes:bootstrap:repair'),
   cancelBootstrap: () => ipcRenderer.invoke('hermes:bootstrap:cancel'),
   onBootstrapEvent: callback => {
@@ -900,25 +888,6 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
     summary: () => ipcRenderer.invoke('hermes:uninstall:summary'),
     run: mode => ipcRenderer.invoke('hermes:uninstall:run', { mode }),
     openAppsSettings: () => ipcRenderer.invoke('hermes:uninstall:openAppsSettings')
-  },
-  updates: {
-    check: opts => ipcRenderer.invoke('hermes:updates:check', opts),
-    apply: opts => ipcRenderer.invoke('hermes:updates:apply', opts),
-    setChannel: name => ipcRenderer.invoke('hermes:updates:channel:set', name),
-    getPrestage: () => ipcRenderer.invoke('hermes:updates:prestage:get'),
-    setPrestage: enabled => ipcRenderer.invoke('hermes:updates:prestage:set', enabled),
-    onStatus: callback => {
-      const listener = (_event, payload) => callback(payload)
-      ipcRenderer.on('hermes:updates:status', listener)
-
-      return () => ipcRenderer.removeListener('hermes:updates:status', listener)
-    },
-    onProgress: callback => {
-      const listener = (_event, payload) => callback(payload)
-      ipcRenderer.on('hermes:updates:progress', listener)
-
-      return () => ipcRenderer.removeListener('hermes:updates:progress', listener)
-    }
   },
   // Find-in-page (Ctrl/Cmd+F): delegates to Electron's
   // webContents.findInPage on the IPC sender's window so a Cmd+F pressed

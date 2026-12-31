@@ -11,9 +11,8 @@ const SYNC_CHILD_PROCESS_LEGACY = [
   'electron/mac-lock-owner.ts',
   'electron/main.ts',
   'electron/no-console-git.ts',
-  'electron/update-marker.ts',
-  'electron/updater-process.ts',
-  'electron/updater/appimage-client.ts',
+  'electron/installation-launcher.ts',
+  'electron/process-liveness.ts',
   'electron/user-device/descriptor.ts',
   'electron/windows-user-env.ts',
 ]

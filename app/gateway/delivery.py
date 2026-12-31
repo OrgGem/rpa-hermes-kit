@@ -50,47 +50,20 @@ class DeliveryTransport:
     """Resolved live transport for one logical delivery platform."""
     adapter: Any
     config: Optional[PlatformConfig]
-    transport_platform: Platform
 
-    @property
-    def is_relay(self) -> bool:
-        return self.transport_platform == Platform.RELAY
-
-    async def send(self, logical_platform: Platform, chat_id: str, content: str,
-                   metadata: Optional[dict[str, Any]]) -> Any:
-        """Send through this transport while preserving the logical platform."""
-        return await (self.adapter.send_for_platform(logical_platform, chat_id, content, metadata=metadata)
-                      if self.is_relay else self.adapter.send(chat_id, content, metadata=metadata))
+    async def send(self, chat_id: str, content: str, metadata: Optional[dict[str, Any]]) -> Any:
+        return await self.adapter.send(chat_id, content, metadata=metadata)
 
 
 def resolve_delivery_transport(platform: Platform, config: GatewayConfig,
                                adapters: Optional[dict[Platform, Any]]) -> Optional[DeliveryTransport]:
-    """Resolve a logical platform to its live delivery transport. A concrete native adapter always wins;
-    Relay is eligible only when its authenticated transport explicitly advertises that it fronts the
-    logical platform, so restart-time delivery is independent of per-chat caches without letting Relay
-    hijack unrelated platform targets."""
+    """The live adapter that delivers to *platform*, with its config; None when there is none."""
     live_adapters = adapters or {}
     native, native_config = live_adapters.get(platform), config.platforms.get(platform)
-    # Explicitly supplied live adapters with no config block are honored, but an
-    # explicitly disabled native adapter never shadows an enabled Relay transport.
+    # A live adapter with no config block is honored; an explicitly disabled one is not.
     if native is not None and (native_config is None or native_config.enabled):
-        return DeliveryTransport(native, native_config, platform)
-    relay, relay_config = live_adapters.get(Platform.RELAY), config.platforms.get(Platform.RELAY)
-    fronts_platform = getattr(relay, "fronts_platform", None)
-    if (relay is not None and (relay_config is None or relay_config.enabled)
-            and callable(fronts_platform) and fronts_platform(platform)):
-        return DeliveryTransport(relay, relay_config, Platform.RELAY)
+        return DeliveryTransport(native, native_config)
     return None
-
-
-def prime_revived_egress(adapter: Any, event: Any) -> None:
-    """Warm *adapter*'s per-chat egress routing (Relay) before an event revived from durable state
-    reaches it. Those caches fill only on live inbound, so after a restart the revived turn's replies
-    would leave without the tenant discriminators the connector requires and be declined."""
-    # Relay priming is fill-only, so a restored source with verified relay provenance is safe too.
-    prime = getattr(adapter, "prime_routing_cache", None)
-    if callable(prime):
-        prime(event)
 
 
 def looks_like_telegram_private_chat_id(chat_id: Optional[str]) -> bool:
@@ -333,9 +306,6 @@ class DeliveryRouter:
             return {"success": True, "filtered": "silence_narration", "delivered": False}
 
         send_metadata = dict(metadata or {})
-        home = self.config.get_home_channel(target.platform) if transport.is_relay else None
-        if home is not None and home.chat_id == target.chat_id:
-            send_metadata.update({k: v for k, v in (("user_id", home.user_id), ("scope_id", home.scope_id)) if v})
 
         # Caller-supplied thread routing always wins over target.thread_id.
         named_topic: Optional[str] = None  # named Telegram private topic created for this send
@@ -359,7 +329,7 @@ class DeliveryRouter:
                     send_metadata["telegram_dm_topic_reply_fallback"] = True
 
         for retry in (False, True):
-            result = await transport.send(target.platform, target.chat_id, content, metadata=send_metadata or None)
+            result = await transport.send(target.chat_id, content, metadata=send_metadata or None)
             error = _send_result_error(result)
             if retry or error is None or not named_topic or "thread not found" not in error.lower():
                 break

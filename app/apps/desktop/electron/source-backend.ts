@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { buildDesktopBackendEnv } from './backend-env'
 import { execProbe, isTimeoutError, PROBE_TIMEOUT_MS } from './backend-probes'
-import { type InstallationLauncherIdentity, resolveInstallationLauncherIdentity } from './updater-process'
+import { type InstallationLauncherIdentity, resolveInstallationLauncherIdentity } from './installation-launcher'
 
 export interface SourceBackend {
   kind: 'command' | 'python'

@@ -917,7 +917,6 @@ from hermes_cli.web_routers import (
     config_env as _config_env_routes,
     models as _models_routes,
     messaging as _messaging_routes,
-    messaging_relay as _messaging_relay_routes,
     oauth as _oauth_routes,
     cron as _cron_routes,
     mcp as _mcp_routes,
@@ -965,7 +964,6 @@ app.include_router(_config_env_routes.config_router)
 app.include_router(_models_routes.router)
 app.include_router(_config_env_routes.router)
 app.include_router(_messaging_routes.router)
-app.include_router(_messaging_relay_routes.router)
 app.include_router(_oauth_routes.router)
 app.include_router(_sessions_routes.manage_router)
 app.include_router(_status_routes.logs_router)
@@ -1007,18 +1005,7 @@ def _no_auth_provider_message(host: str) -> str:
     Names the exact trigger: on a loopback bind the ONLY trigger is the public URL
     (dashboard.public_url, or webapp.public_url for the gateway's Webapp listener),
     so print the offending URL and the remove-it exit.
-    Bundled providers expose ``LAST_SKIP_REASON`` so an installed-but-
-    unconfigured provider is not reported as merely "no providers".
     """
-    skip_reasons: list[str] = []
-    try:
-        from plugins.dashboard_auth import nous as _nous_plugin
-
-        if _nous_plugin.LAST_SKIP_REASON:
-            skip_reasons.append(f"  • nous: {_nous_plugin.LAST_SKIP_REASON}")
-    except Exception:
-        pass
-
     # A listener that declares its own public URL (the gateway's Webapp: webapp.public_url) is
     # gated by that setting, never by dashboard.public_url.
     own_url = getattr(app.state, "listener_public_url", None)
@@ -1048,18 +1035,12 @@ def _no_auth_provider_message(host: str) -> str:
         gate_reason = f"the auth gate engages on non-loopback binds ({host})"
         fix_hint = ""
 
-    oauth_hint = (
-        "  • OAuth: install a DashboardAuthProvider plugin.\n"
-        if own_url is not None
-        else "  • OAuth: set dashboard.oauth.client_id / HERMES_DASHBOARD_OAUTH_CLIENT_ID "
-        "or install a DashboardAuthProvider plugin.\n"
-    )
     fix_hint += (
         "Configure an auth provider before exposing the Webapp or dashboard:\n"
         "  • Password: run `hermes webapp password` (stores a password hash "
         "under dashboard.basic_auth in config.yaml).\n"
-        + oauth_hint
-        + "  • Deployment token: provision HERMES_DASHBOARD_SESSION_TOKEN "
+        "  • OAuth: install a DashboardAuthProvider plugin.\n"
+        "  • Deployment token: provision HERMES_DASHBOARD_SESSION_TOKEN "
         "(a literal token, or 'file:<path>' naming a secret-manager-decrypted "
         "token file) — the bundled session-token provider then authorizes "
         "bearer REST + /api/ws ?token= for token-mode clients such as the "
@@ -1094,8 +1075,6 @@ def _no_auth_provider_message(host: str) -> str:
         f"Refusing to bind dashboard to {host} — {gate_reason}, "
         f"but no auth providers are registered.\n\n"
     )
-    if skip_reasons:
-        msg += "Bundled providers reported these issues:\n" + "\n".join(skip_reasons) + "\n\n"
     return msg + fix_hint
 
 
@@ -1627,8 +1606,6 @@ def _start_server_runtime(
     until the ready sentinel is written so its SDK import can't hold the GIL
     against the pre-bind path.
     """
-    from hermes_cli.update_proxy_env import restore_user_proxy_env
-    restore_user_proxy_env()  # a backend an update replayed keeps the user's proxy env, not the update's
     _apply_ssh_session_token(ssh_session_token or "")
     _apply_ssh_owner_nonce(ssh_owner_nonce)
 

@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 
 from agent import auxiliary_client
 from gateway.config import Platform
-from gateway.delivery import prime_revived_egress
 from gateway.run_loop_acceptance import LOOP_TICK_METADATA, claim_of_identity, loop_tick_id
 from gateway.platforms.event import MessageEvent, MessageType
 from persistence.core.errors import AuthorityRefusal
@@ -178,7 +177,6 @@ class GatewayGoalsMixin:
         if local and viewer_driven(adapter.authority, source.chat_id, "viewer_heartbeat"):
             return  # the classic CLI's watchdog fires it: that CLI paints only the turns it submits
         # Both lanes below answer through this adapter: warm a Relay's egress routing first.
-        self._prime_revived_route(adapter, source)
         # Under an authority the tick is admitted to its FIFO. A route that has committed no human
         # input yet (only slash commands) gives that admission no provenance to borrow, and the
         # authority refuses a non-internal synthetic event too: the tick runs as an internal turn
@@ -242,13 +240,6 @@ class GatewayGoalsMixin:
                            kind, session_id, getattr(getattr(source, "platform", None), "value", "?"))
         return False
 
-    @staticmethod
-    def _prime_revived_route(adapter: Any, source: Any) -> None:
-        """Warm *adapter*'s per-chat egress routing (a Relay's) before a prompt revived from saved
-        state (heartbeat, /loop wakeup) answers through it. Those caches fill only on live inbound,
-        so after a restart the reply would leave without the chat's ``user_id`` and be declined."""
-        prime_revived_egress(adapter, MessageEvent(text="", source=source))
-
     def _start_heartbeat_poller(self) -> None:
         """Start the single gateway-wide heartbeat poll task (idempotent)."""
         existing = getattr(self, "_heartbeat_poll_task", None)
@@ -269,7 +260,7 @@ class GatewayGoalsMixin:
         try:
             task = self._heartbeat_poll_task = asyncio.create_task(_poll_loop())
             # PERMANENT once started (infinite loop) — tag it like a _spawn_supervised watcher so
-            # _scale_to_zero_has_live_background_work() doesn't treat the gateway as busy forever.
+            # _has_live_background_work() doesn't treat the gateway as busy forever.
             task._hermes_supervised_watcher = True  # type: ignore[attr-defined]
             _bg = getattr(self, "_background_tasks", None)
             if _bg is not None:
@@ -863,7 +854,6 @@ class GatewayGoalsMixin:
         # #85957: same client-owns-the-turn rule as the raw-key branch above — persist the completion as a
         # delivery row, never self-post it as a new role=user prompt.
         # After a restart nothing warmed this chat's Relay egress yet: the reply would be declined.
-        self._prime_revived_route(adapter, source)
         try:
             logger.info(
                 "loop wakeup #%s — injecting for %s chat=%s thread=%s",

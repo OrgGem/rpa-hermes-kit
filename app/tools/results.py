@@ -588,8 +588,8 @@ def _safe_result_filename(tool_use_id: str, ext: str = "txt") -> str:
 
 
 # Built-in backends that publish ``cache/pruned`` (``terminal_backends.credential_files._CACHE_DIRS``): persistent Docker
-# bind-mounts it, modal/ssh/daytona/vercel_sandbox file-sync it, at the path ``to_agent_visible_cache_path`` names.
-_ARCHIVE_PUBLISHING_BACKENDS = frozenset({"docker", "modal", "ssh", "daytona", "vercel_sandbox"})
+# bind-mounts it, ssh/daytona file-sync it, at the path ``to_agent_visible_cache_path`` names.
+_ARCHIVE_PUBLISHING_BACKENDS = frozenset({"docker", "ssh", "daytona"})
 
 
 def _archive_backend() -> str | None:

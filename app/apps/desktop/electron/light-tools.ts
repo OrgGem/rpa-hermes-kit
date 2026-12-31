@@ -12,8 +12,7 @@ import { unzipSync } from 'fflate'
 
 import { resolveDesktopUserData } from './data-paths'
 import { isLightVariant } from './install-stamp'
-import { download, tarFiles } from './light-download'
-import { verifyChannelDownload } from './updater/channel-native'
+import { download, tarFiles, verifyDownload } from './light-download'
 import type { LightToolName, LightToolsAction, LightToolsState } from './user-device/bridge-types'
 import { CUA_DRIVER_FILES } from './user-device/descriptor'
 
@@ -240,7 +239,7 @@ export class LightTools {
       this.percent = undefined
     }
     const { size } = await stat(archive)
-    await verifyChannelDownload([archive], { key: pin.url, sha256: pin.sha256, size })
+    await verifyDownload([archive], { sha256: pin.sha256, size })
     await unpackInto(archive, target, signal)
     if (!hasProgram(name, target)) {
       throw new Error(`The ${name} package has no program in it`)

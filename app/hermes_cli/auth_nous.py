@@ -336,8 +336,7 @@ def nous_refresh_scope(granted: Any) -> Optional[str]:
     login already granted the Cloud scope keeps it on every refresh, and a Cloud machine never asks.
     Asking is harmless where the Portal grants the scope only at a consented sign-in: it answers with
     the stored scope, which is what gets saved, and the next refresh asks again (one request per
-    refresh, never an error or a re-login). Such a login shows ``cloud_scope_required`` on the
-    Machines page (``cloud_agents.machines``) until it signs in again."""
+    refresh, never an error or a re-login)."""
     if hosting.hosted_by_nous_cloud() or NOUS_CLOUD_AGENTS_MANAGE_SCOPE in _scope_values(granted):
         return None
     return nous_install_scope(granted)

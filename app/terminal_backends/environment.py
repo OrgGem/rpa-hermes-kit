@@ -169,7 +169,7 @@ def _update_json_store(path: Path, update: Callable[[dict], None]) -> None:
     Concurrent sandbox cleanups (delegate children, gateway sessions, the idle reaper) each
     record a snapshot id; an unlocked load/mutate/save lets one cleanup drop the other's entry.
     An unusable lock (no flock on the filesystem, a wedged holder) degrades to an unlocked
-    update: a sandbox lifecycle step (modal's restore fallback included) must not abort on it."""
+    update: a sandbox lifecycle step (a restore fallback included) must not abort on it."""
     from contextlib import ExitStack
 
     from hermes_cli.auth import _file_lock
@@ -226,7 +226,7 @@ class BaseEnvironment(LongLivedProcessMixin, ABC):
 
     # How execute() hands stdin to _run_bash: "pipe" (process stdin, default),
     # "payload" (passed through as stdin_data; the backend transports it via its
-    # SDK -- Modal/managed Modal stream it, Daytona/Vercel stage a file) or
+    # SDK -- Daytona stages a file) or
     # "heredoc" (embedded in the command; no built-in backend, plugins only).
     _stdin_mode: str = "pipe"  # "pipe" | "payload" | "heredoc"
 
@@ -701,7 +701,7 @@ class BaseEnvironment(LongLivedProcessMixin, ABC):
 
     # --- Hooks ---
     def _before_execute(self) -> None:
-        """Hook before each command. Remote backends (SSH, Modal, Daytona)
+        """Hook before each command. Remote backends (SSH, Daytona)
         trigger their FileSyncManager here; bind-mount backends and Local don't."""
 
     def _mark_recreated(self) -> None:
@@ -914,7 +914,7 @@ class BaseEnvironment(LongLivedProcessMixin, ABC):
     def __del__(self):
         # A finalizer runs on whichever thread triggered the collection, and every backend's
         # cleanup() can block: SSH and the file-sync backends download the remote tree and wait on
-        # the profile-wide sync lock, modal/daytona/vercel make API calls. On an event-loop thread
+        # the profile-wide sync lock, daytona makes API calls. On an event-loop thread
         # (gateway, TUI and dashboard servers) that stalls the loop until the liveness watchdog
         # exits 75; on a thread already inside a teardown it waits on a lock that thread holds and
         # wedges the cyclic GC for good (#158591). Those threads, and another profile's env, hand

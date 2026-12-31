@@ -5,8 +5,7 @@ The HTTP leg is the one Desktop runs first: ``GET <url>/api/status`` with the cr
 saves (``X-Hermes-Session-Token`` for a token-mode remote, ``Authorization: Bearer`` for an
 oauth-mode sign-in in ``gateway-connection-tokens.json``) plus its extra headers. ``local`` is the
 serving gateway itself. SSH entries use the shared reach module's managed tunnel and its
-session token, then run the same authenticated HTTP probe; so does a Hermes Cloud machine row (any
-row with the machine link): the relay's machine pass, refused while the machine sleeps.
+session token, then run the same authenticated HTTP probe.
 """
 
 from __future__ import annotations
@@ -17,7 +16,6 @@ from starlette.concurrency import run_in_threadpool
 
 from hermes_cli import gateway_connections as store
 from hermes_cli import gateway_connections_reach as reach
-from hermes_cli.cloud_agents import sync
 
 _TIMEOUT_S = 8.0
 
@@ -61,9 +59,8 @@ async def _probe(base_url: str, headers: dict[str, str]) -> dict[str, Any]:
     return {"ok": True, "baseUrl": base_url, "version": (body or {}).get("version") or None}
 
 
-async def probe_connection(connection_id: str, actor_token: str = "") -> dict[str, Any]:
-    """Raises the store's and the reach path's own errors; the route maps them to HTTP.
-    *actor_token*: the viewer a Hermes Cloud machine's pass is minted for (``passes.actor_of``)."""
+async def probe_connection(connection_id: str) -> dict[str, Any]:
+    """Raises the store's and the reach path's own errors; the route maps them to HTTP."""
     entry = store.find_connection(connection_id)
     if entry is None:
         raise store.NoSuchConnection(f'No connection with id "{connection_id}".')
@@ -71,9 +68,7 @@ async def probe_connection(connection_id: str, actor_token: str = "") -> dict[st
         from hermes_cli import __version__
 
         return {"ok": True, "baseUrl": None, "version": __version__}
-    # A Cloud machine row (the machine link, whatever its kind) is reached the way the relay
-    # reaches it: with its pass, and never while its machine sleeps.
-    if entry["kind"] == "ssh" or sync.machine_link(entry) is not None:
-        target = await run_in_threadpool(reach.resolve_target, connection_id, actor_token=actor_token)
+    if entry["kind"] == "ssh":
+        target = await run_in_threadpool(reach.resolve_target, connection_id)
         return await _probe(*target)
     return await _probe(*_credential_headers(entry["id"]))

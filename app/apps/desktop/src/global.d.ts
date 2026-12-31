@@ -15,7 +15,6 @@ import type { KeepAwakeMode } from '../electron/power-save'
 import type { PresenceSnapshot } from '../electron/presence'
 import type { PreviewSignInCredentials, PreviewSignInEvent } from '../electron/preview-guest-sign-in'
 import type { QuickEntryWindowCaptureResult, QuickEntryWindowList } from '../electron/quick-entry-window-picker'
-import type { UpdateHoldWire } from '../electron/update-hold-types'
 import type { UserDeviceBridge } from '../electron/user-device/bridge-types'
 import type { DialedGateway } from '../electron/user-device/target'
 import type { WindowSizeMode } from '../electron/window-size-types'
@@ -814,7 +813,6 @@ declare global {
       onPreviewGuestPopup?: (inFront: (guestId: number) => boolean) => () => void
       onPreviewNav?: (callback: (command: 'back' | 'forward' | 'reload') => boolean | void) => () => void
       onOpenFolderRequested?: (callback: () => void) => () => void
-      onOpenUpdatesRequested?: (callback: () => void) => () => void
       onDeepLink?: (
         callback: (payload: { kind: string; name: string; params: Record<string, string> }) => void
       ) => () => void
@@ -909,12 +907,6 @@ declare global {
       continueBootstrapLocal: () => Promise<{ ok: boolean }>
       recycleBackend?: (profile?: null | string) => Promise<{ ok: boolean }>
       resetBootstrap: () => Promise<{ ok: boolean }>
-      // The blocked boot screen's actions (an earlier update still holds the install).
-      updateHold: {
-        recheck: () => Promise<{ ok: boolean }>
-        quit: () => Promise<{ ok: boolean }>
-        startAnyway: (request: { holdId: string; confirmed: true }) => Promise<{ ok: boolean }>
-      }
       repairBootstrap: () => Promise<{ ok: boolean; error?: string }>
       cancelBootstrap: () => Promise<{ ok: boolean; cancelled: boolean }>
       onBootstrapEvent: (callback: (payload: DesktopBootstrapEvent) => void) => () => void
@@ -927,16 +919,6 @@ declare global {
       /** Restart the app in place — loads the swapped bundle when bundleSwapPending. */
       relaunchApp?: () => Promise<void>
       getRemoteDisplayReason?: () => Promise<string | null>
-      updates: {
-        check: (opts?: { force?: boolean }) => Promise<DesktopUpdateStatus>
-        apply: (opts?: DesktopUpdateApplyOptions) => Promise<DesktopUpdateApplyResult>
-        /** Persist this source install's update channel and return the fresh check. */
-        setChannel?: (name: 'stable' | 'canary' | 'main') => Promise<DesktopUpdateStatus>
-        getPrestage?: () => Promise<DesktopUpdatePrestagePreference>
-        setPrestage?: (enabled: boolean) => Promise<DesktopUpdatePrestagePreference>
-        onStatus?: (callback: (patch: DesktopUpdateStatusPatch) => void) => () => void
-        onProgress: (callback: (payload: DesktopUpdateProgress) => void) => () => void
-      }
       uninstall: {
         summary: () => Promise<DesktopUninstallSummary>
         run: (mode: DesktopUninstallMode) => Promise<DesktopUninstallResult>
@@ -1106,17 +1088,6 @@ export type UpdaterMechanismClient =
 
 export type DesktopUpdatePrestageState = 'idle' | 'staging' | 'ready' | 'failed'
 
-export interface DesktopUpdatePrestagePreference {
-  enabled: boolean
-  supported: boolean
-}
-
-export interface DesktopUpdateStatusPatch {
-  preparedVersion?: string
-  prestageStatus: DesktopUpdatePrestageState
-  prestageSupported: boolean
-}
-
 export interface DesktopUpdateStatus {
   supported: boolean
   retirement?: {
@@ -1235,14 +1206,6 @@ export type DesktopUpdateStage =
    *  started it asks the user. */
   | 'activeWork'
   | 'error'
-
-export interface DesktopUpdateProgress {
-  stage: DesktopUpdateStage
-  message: string
-  percent: number | null
-  error: string | null
-  at: number
-}
 
 export interface DesktopPluginProfileRoute {
   // Registry source identity. Pair with profile; profile names are not unique
@@ -1803,13 +1766,9 @@ export interface DesktopBootProgress {
   /** Structured HTTP status when the boot failure carried one (e.g. 503). */
   statusCode?: number | null
   timestamp: number
-  /** Set while an earlier update's hold keeps the local backend from starting (blocked boot screen). */
-  updateHold?: UpdateHoldWire | null
 }
 
-/** What holds the install while the boot is blocked: one definition, shared with the main process. */
 export type { GatewayServiceBridge, GatewayServiceStatus } from '../electron/gateway-service-types'
-export type { UpdateHoldWire } from '../electron/update-hold-types'
 
 // First-launch install ("bootstrap") event types -- emitted by
 // electron/bootstrap-runner.ts and observed by the renderer install overlay.

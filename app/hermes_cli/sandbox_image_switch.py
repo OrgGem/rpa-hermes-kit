@@ -9,7 +9,7 @@ which also ends the notice). Surfaces: the interactive CLI startup offer here, t
 switch action (``display.switchSandboxImage``) and the plain ``hermes config set``. Headless
 surfaces (gateway, cron) never decide; they keep the sandbox and log.
 
-Modal restores its snapshot and Daytona reuses its labeled sandbox regardless of the configured
+Daytona reuses its labeled sandbox regardless of the configured
 image, so existing sandboxes there are untouched without any gate; only fresh ones get the new
 image.
 """

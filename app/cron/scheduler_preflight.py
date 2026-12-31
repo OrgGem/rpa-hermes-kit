@@ -376,14 +376,7 @@ class SharedRouteAdapters:
         return owned if owned is not None else ()
 
     def __bool__(self) -> bool:
-        return bool(self.relay_adapters()) or (bool(self._primary) and bool(self._routes))
-
-    def relay_adapters(self) -> dict:
-        """Expose only the shared Relay; delivery checks fronting and this profile's opt-out."""
-        from gateway.config import Platform
-
-        relay = self._primary.get(Platform.RELAY)
-        return {Platform.RELAY: relay} if relay is not None else {}
+        return bool(self._primary) and bool(self._routes)
 
     def owns(self, platform) -> bool:
         """Whether the profile has a bot of its own on *platform* (connected or not)."""
@@ -570,7 +563,6 @@ def _preflight_check_delivery(job: dict) -> Optional[str]:
                 from gateway.config import load_gateway_config
                 gateway_config = load_gateway_config()
                 connected = {p.value for p in gateway_config.get_connected_platforms()}
-                connected |= _delivery._relay_fronted_delivery_platforms(connected)
             except Exception:
                 logger.debug(
                     "preflight: gateway config unavailable — skipping "

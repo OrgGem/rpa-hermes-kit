@@ -378,8 +378,7 @@ class SavedRoutes:
         try:
             for key in filter(self.owns, tuple(self.service.peer_routes)):
                 try:
-                    with machine_link.upkeep():
-                        self._keep_route(key)
+                    self._keep_route(key)
                 except Exception as exc:  # health: allow BLE001 -- recorded; one route's fault must not stop the others' renewal
                     self.service.runtime._record_error(f"saved-machine route {key[0]}:{key[1]}: {exc}")
         finally:
@@ -388,7 +387,7 @@ class SavedRoutes:
 
     def _keep_route(self, key: Key) -> None:
         """Renew a route before it lapses, and look again at one that was not reachable, so an idle room
-        recovers before its next message. Runs as upkeep: never wakes a sleeping Cloud machine."""
+        recovers before its next message."""
         route = self.service.peer_routes.get(key)
         if route is None:
             return
@@ -416,7 +415,4 @@ class SavedRoutes:
 
     def pay_revoke(self, pay: Callable[[], Any]) -> None:
         """An owed revoke for a saved machine, off the supervisor thread."""
-        def upkeep() -> None:
-            with machine_link.upkeep():
-                pay()
-        self._spawn(upkeep, "room-link-revoke")
+        self._spawn(pay, "room-link-revoke")

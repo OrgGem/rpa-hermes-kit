@@ -67,7 +67,6 @@ import { createAppRelauncher, relaunchApp } from './app-relaunch'
 import {
   appVersionInfo,
   type AppVersionInfo,
-  assertSourceUpdateChannel,
   desktopVersionInfo,
   nativeAboutVersion,
   packagedReleaseChannel
@@ -136,11 +135,7 @@ import {
   runSecondaryBundleHandoff
 } from './bundle-launch-handoff'
 import { createBundleSkewChecker } from './bundle-skew'
-import {
-  BUNDLE_SWAP_RELAUNCH_FAILSAFE_MS,
-  detectBundleSwap,
-  relaunchIntoSwappedBundle
-} from './bundle-swap'
+import { detectBundleSwap } from './bundle-swap'
 import { CHALLENGE_PARTITION } from './challenge-window'
 import { registerChallengeWindowIpc } from './challenge-window-ipc'
 import { readClipboardImagePng } from './clipboard-image'
@@ -305,7 +300,7 @@ import {
 } from './find-in-page'
 import { createFirstRunSetupGate, type LocalSetupKind, reachesEveryWindow } from './first-run-setup-gate'
 import { registerFsIpc } from './fs-ipc'
-import { directoryExists, fileExists, isGitCheckout, resolveVersionRoot } from './fs-probes'
+import { directoryExists, fileExists, resolveVersionRoot } from './fs-probes'
 import { type ConnectionsChange, createDesktopGatewayConnectionsStore, type RegistrySnapshots } from './gateway-connections-store'
 import { createGatewayDownloader, type GatewayFileConnection } from './gateway-download-router'
 import type {
@@ -398,7 +393,6 @@ import { resolveDesktopClientVersion } from './local-runtime-version'
 import { localSkinProfileKey, registerLocalSkinIpc } from './local-skin'
 import { ACTIVE_LOG_POLL_MS, planLogRotation, reclaimActiveLogIfOversized } from './log-rotation'
 import type { MacApplicationsGuardResult } from './mac-applications-guard'
-import { resolveMacAppBundle } from './mac-bundle-location'
 import { resolvePosixGitBinary, runOptionalGit } from './mac-clt-git'
 import { createMachineNotes } from './machine-notes'
 import { registerMachineProfile } from './machine-profile'
@@ -411,7 +405,6 @@ import {
   assertManagedUpdatePreflightClear,
   executeManagedRemoteUpdate,
   fenceManagedSshBootstrapPublication,
-  joinManagedUpdatesForApply,
   ManagedConnectionUpdateGate,
   managedSshDrainBlocker,
   managedSshScopeRole,
@@ -468,15 +461,7 @@ import {
 import { requestWithSessionCookieRecovery, type SessionCookieOwner, sessionCookiesIn } from './oauth-session-recovery'
 import { wireOauthSessionResponse } from './oauth-session-response'
 import { listWindowsProcesses, reapPackageRootedProcesses } from './package-process-reap'
-import {
-  bundledPayload,
-  installIdForRoot,
-  type PayloadInfo,
-  payloadPythonPath,
-  payloadTicketRuntime,
-  requireBundledPayload,
-  runnableBundledPayload
-} from './payload-backend'
+import { bundledPayload, installIdForRoot, payloadTicketRuntime, runnableBundledPayload } from './payload-backend'
 import {
   buildRegistryProfileRoutes,
   isLocalEnumerationFailure,
@@ -485,7 +470,6 @@ import {
   undialedSshRouteSeeds
 } from './plugin-profile-routes'
 import { resolvePortalBaseUrl } from './portal-session'
-import { readPreUpdateBackupEnabled } from './pre-update-backup-config'
 import { pendingSubmissionWrites, registerPreparedSubmissions } from './prepared-submissions'
 import { attachPresenceSource, sendToEveryWindow } from './presence'
 import { capturePreviewContents } from './preview-capture'
@@ -580,7 +564,6 @@ import {
 import { ensureRegistryLocalBackend, type RegistryLocalBackendDeps, registryLocalDescriptorKeys } from './registry-local-backend'
 import { mergeRegistrySessionRows, primaryRowsPerConnection } from './registry-session-merge'
 import { collectRegistrySessionSources } from './registry-session-sources'
-import { releaseHolderRetry } from './release-holder-consent'
 import { resolveRemoteLaunchTarget, waitForRemoteBackendWithCloudCascade } from './remote-launch-target'
 import * as remoteLifecycle from './remote-lifecycle'
 import {
@@ -684,64 +667,8 @@ import {
 import { tryReadUiPreferences, uiPreferencesPath, uiPreferencesRoot } from './ui-preferences'
 import { registerMachineUiPreferences } from './ui-preferences-ipc'
 import { confirmQuit, confirmUpdateDiscardsUnsaved, installUnsavedEditsUnloadGuard, revealUnsavedWindow } from './unsaved-edits-guard'
-import {
-  UPDATE_HANDOFF_DWELL_MS,
-  UPDATE_WAIT_POLL_MS,
-  UPDATE_WAIT_TIMEOUT_MS,
-  waitForUpdateClearance
-} from './update-gate'
-import { parkedRunReport } from './update-handoff-report'
-import type { UpdateHoldWire } from './update-hold-types'
-import {
-  createUpdateHoldScreen,
-  type MarkerGateCallbacks,
-  markerGateProbe,
-  registerUpdateHoldIpc,
-  waitForPoolUpdateClearance
-} from './update-hold-wiring'
-import {
-  describeSkippedPrewrite,
-  readLiveUpdateMarker,
-  updateHandoffConflict,
-  writeUpdateMarker
-} from './update-marker'
-import { heldWaitMessage, holdTicker } from './update-marker-gate'
 import { updateAllConnections } from './update-order'
-import {
-  resolveUpdaterMechanism,
-  type UpdaterApplyResultWire,
-  type UpdaterStatusWire,
-  type UpdaterStrategy
-} from './updater'
-import {
-  launcherInstallRoot,
-  observeUpdaterHandoff,
-  repairMacUpdaterHelper,
-  resolveInstallationLauncher,
-  resolveStagedUpdaterBinary,
-  resolveVenvDir,
-  spawnUpdaterProcess,
-  stagedUpdaterSupportsPrewrittenMarker
-} from './updater-process'
-import type { ChannelTarget } from './updater/channel'
-import type { CheckoutStrategy } from './updater/checkout'
-import type { SourceUpdate } from './updater/checkout-source'
-import type { ElectronUpdaterClientDeps } from './updater/electron-updater-client'
-import { ExternalStrategy } from './updater/external'
-import { readUpdatesFeedBaseFromConfig, resolveFeedBaseUrl } from './updater/feed-config'
-import { UpdateOperation } from './updater/operation'
-import { packageUpdateGateways, type PackageUpdateHandoff, STORE_GATEWAY_EXIT_WAIT_SECONDS, STORE_RELAUNCH_WAITER_SECONDS } from './updater/package-update-gateways'
-import { createDesktopPrestageController, registerPrestageIpc } from './updater/prestage-controller'
-import {
-  type ConsumedRelaunch,
-  consumePendingRelaunch,
-  registerUpdateRelaunch,
-  type RelaunchRegistration,
-  reportFailedMacUpdate
-} from './updater/relaunch'
-import { startUpdateRelaunchWaiter } from './updater/relaunch-waiter'
-import { localUpdateAllRow, runningWorkRefusal } from './updater/running-work'
-import { preflightStateDb } from './updater/state-db-preflight'
+import { launcherInstallRoot, resolveVenvDir } from './installation-launcher'
 import { filenameFromUrl } from './url-filename'
 import { dialedRoute, dialedSource, registerUserDeviceIpc } from './user-device/ipc'
 import { isExternalVenvHolder, isHermesOwnedVenvDaemon } from './venv-holder-select'
@@ -771,7 +698,7 @@ import {
   windowSize
 } from './window-state'
 import { hiddenWindowsChildOptions } from './windows-child-options'
-import { buildPathExtCandidates, chooseUpdaterArgs, resolveVenvHermesCommand } from './windows-hermes-path'
+import { buildPathExtCandidates, resolveVenvHermesCommand } from './windows-hermes-path'
 import {
   connectWindowsRemote,
   detectRemotePlatform,
@@ -1384,7 +1311,6 @@ const BOOTSTRAP_MARKER_SCHEMA_VERSION = 1
 
 const DESKTOP_CONNECTION_CONFIG_PATH = path.join(app.getPath('userData'), 'connection.json')
 const DESKTOP_INSTALLATION_PATH = path.join(app.getPath('userData'), 'desktop-installation.json')
-const DESKTOP_UPDATE_CONFIG_PATH = path.join(app.getPath('userData'), 'updates.json')
 const DESKTOP_WINDOW_STATE_PATH = path.join(app.getPath('userData'), 'window-state.json')
 const DESKTOP_BACKEND_OWNERSHIP_PATH = path.join(app.getPath('userData'), 'backend-ownership.json')
 const DESKTOP_MANAGED_SSH_RECOVERY_PATH = path.join(app.getPath('userData'), 'managed-ssh-update-recovery.json')
@@ -1401,11 +1327,6 @@ const { readManagedSshRecoveryRecords, persistManagedSshRecovery, markManagedSsh
 // Mirrors hermes_cli.profiles._PROFILE_ID_RE so we never hand the backend a
 // value its profile resolver would reject and exit on.
 const PROFILE_NAME_RE = DESKTOP_PROFILE_NAME_RE
-// Branch we track for self-update. The GUI work has merged to main, so this
-// tracks main. User can also override at runtime via
-// hermesDesktop.updates.setBranch().
-const DEFAULT_UPDATE_BRANCH = 'main'
-// desktop.log lives under HERMES_HOME/logs/ so it sits next to agent.log,
 // errors.log, gateway.log produced by hermes_logging.setup_logging — one log
 // directory per user, regardless of which UI surface produced the line.
 const DESKTOP_LOG_PATH = path.join(HERMES_HOME, 'logs', 'desktop.log')
@@ -2039,7 +1960,6 @@ let bootProgressState = {
   timestamp: Date.now(),
   // The blocked boot screen (R8 D3): set while an update hold keeps the local
   // backend from starting, null otherwise.
-  updateHold: null as UpdateHoldWire | null
 }
 
 // Chromium owns its --log-file for the life of the process, so the startup
@@ -2661,179 +2581,6 @@ async function advanceBootProgress(phase, message, progress) {
   }
 }
 
-// --- in-app update mutual exclusion (#50238) -------------------------------
-// The Tauri updater writes HERMES_HOME/.hermes-update-in-progress for the whole
-// duration of an `--update` run (see update.rs UpdateMarkerGuard). If the user
-// relaunches the desktop mid-update — because the window vanished with no
-// progress and looks crashed — a fresh instance must NOT spawn its own local
-// backend: that backend re-locks the venv shim, the updater's straggler cleanup
-// (`force_kill_other_hermes`, taskkill /IM hermes.exe) kills it, the launch
-// fails with the 45s "backend didn't come up" error, and the relaunch/kill
-// cycle loops. Instead the fresh instance parks until the update finishes, then
-// brings the backend up itself (it is the surviving instance — the updater's
-// own relaunch hits our single-instance lock and quits). Marker parsing +
-// staleness self-heal live in update-marker.ts (unit-tested).
-
-// Gate deps shared by the primary-window boot path and the pool-backend
-// spawn path. Consulting the on-disk marker, the in-process updateInFlight
-// flag, AND the successful detached hand-off state is load-bearing (#73822):
-// applyUpdates stops its own backend before committing the update hand-off.
-// A marker-only gate lets the renderer's reconnect respawn a backend during
-// that critical section, racing the update and leaving a live process on the
-// runtime being replaced.
-// The hand-off state closes the later Windows `cmd start` wrapper gap: the
-// wrapper exits 0 before the real PowerShell script claims the marker, and
-// `finally` clears updateInFlight immediately after the hand-off is accepted.
-function updateGateDeps(callbacks: MarkerGateCallbacks = {}) {
-  return {
-    hasLiveMarker: markerGateProbe(
-      { hermesHome: HERMES_HOME, isWindows: IS_WINDOWS, log: rememberLog, updateRoot: resolveUpdateRoot },
-      callbacks
-    ),
-    isUpdateInFlight: () => updateInFlight,
-    isHandoffActive: () => isQuittingForHandoff
-  }
-}
-
-// The blocked boot screen (R8 D3) every update wait publishes its hold on.
-const updateHoldScreen = createUpdateHoldScreen({
-  hermesHome: HERMES_HOME,
-  log: rememberLog,
-  bootHold: () => bootProgressState.updateHold,
-  updateBootProgress
-})
-
-const clearUpdateHold = updateHoldScreen.clear
-const showUpdateHold = updateHoldScreen.show
-
-// Block until no live update is in progress (or we hit the wait timeout).
-// Emits a boot-progress phase so the renderer shows "Update in progress…"
-// rather than a frozen splash. Returns true if it parked at all.
-async function waitForUpdateToFinish() {
-  let announced = false
-  let longWaitAnnounced = false
-  const parkedRun = parkedRunReport()
-  // A dead marker whose checkout a leftover process still holds (R6), or whose
-  // ownership the helper could not establish (the blocked screen, R8 D3).
-  const hold = holdTicker({ show: state => showUpdateHold(state), clear: () => clearUpdateHold() })
-  // The wait ended because the user chose Start anyway, not because the
-  // update finished (R8 m7): no bundle-swap relaunch mid-hold.
-  let overridden = false
-
-  const gateDeps = updateGateDeps({
-    onLiveMarker: marker => {
-      parkedRun.park(marker)
-      overridden = false
-    },
-    onHeld: hold.onHeld,
-    onOverride: () => {
-      overridden = true
-    }
-  })
-
-  const outcome = await waitForUpdateClearance(gateDeps, {
-    signal: localBackendLifecycle.signal,
-    onWaitTick: async (reason, waitedMs) => {
-      if (!announced) {
-        announced = true
-        rememberLog(`[updates] update in progress (${reason}); deferring backend start until it finishes`)
-      }
-
-      // Never a timeout (R8 D3): past the grace the boot shows the blocked
-      // screen and stays parked until the hold ends, the user quits, or the
-      // user confirms Start anyway (registerUpdateHoldIpc).
-      const { held: heldNow, shown } = hold.tick(reason)
-
-      if (shown) {
-        return
-      }
-
-      if (reason === 'marker' && heldNow) {
-        await advanceBootProgress('backend.update-wait', heldWaitMessage(heldNow), 12)
-
-        return
-      }
-
-      // A live update owner is waited out, never aged out (C1 rule 3): booting
-      // a backend into a half-replaced runtime is the failure this gate exists
-      // for. Past the old ceiling, say so instead of silently counting down.
-      if (reason === 'marker' && waitedMs >= UPDATE_WAIT_TIMEOUT_MS) {
-        if (!longWaitAnnounced) {
-          longWaitAnnounced = true
-          rememberLog('[updates] update still running past 20 minutes; its owner is alive, so the boot keeps waiting')
-        }
-
-        await advanceBootProgress(
-          'backend.update-wait',
-          'An update is still running — Hermes will start automatically when it finishes. Its progress is in logs/update.log.',
-          12
-        )
-
-        return
-      }
-
-      await advanceBootProgress(
-        'backend.update-wait',
-        'An update is finishing — Hermes will start automatically when it completes…',
-        12
-      )
-    },
-    pollMs: UPDATE_WAIT_POLL_MS,
-    timeoutMs: UPDATE_WAIT_TIMEOUT_MS
-  })
-
-  clearUpdateHold()
-
-  // A detached update's result file is the only way the user learns it
-  // failed: consumed once, here, where boot passes the update gate.
-  parkedRun.report({
-    hermesHome: HERMES_HOME,
-    log: rememberLog,
-    dialog,
-    shell,
-    openUpdates: sendOpenUpdatesRequested,
-    closeHoldersAndRetry: releaseHolderRetry({ isWindows: IS_WINDOWS, resolveUpdateRoot, applyUpdates, log: rememberLog })
-  })
-
-  if (outcome === 'cancelled') {
-    localBackendLifecycle.assertCanStart()
-  }
-
-  if (outcome === 'clear') {
-    return false
-  }
-
-  if (outcome === 'timeout') {
-    rememberLog('[updates] update still in progress after wait timeout; starting backend anyway')
-  } else if (overridden) {
-    rememberLog('[updates] proceeding with backend start over a held update (user chose Start anyway); no relaunch')
-  } else if (
-    // With unsaved edits this build carries on, as it does when the relaunch fails.
-    !mergeActiveWork(activeWorkByWebContents.values()).unsavedFiles && relaunchIntoSwappedBundle({
-      isPackaged: IS_PACKAGED,
-      argv: process.argv,
-      running: INSTALL_STAMP,
-      resourcesPath: process.resourcesPath,
-      relaunch: extraArgs =>
-        relaunchApp(relauncher, { args: [...buildNoSandboxRelaunchArgs(process.argv.slice(1)), ...extraArgs] }),
-      exit: () => void exitAfterBackendShutdown(0),
-      log: rememberLog
-    })
-  ) {
-    await advanceBootProgress('backend.update-restart', 'Restarting Hermes to load the updated app…', 14)
-    // Park while the scheduled exit lands so this stale build never starts a
-    // backend; the failsafe below only runs if the exit somehow does not.
-    await new Promise(resolve => setTimeout(resolve, BUNDLE_SWAP_RELAUNCH_FAILSAFE_MS))
-    rememberLog(
-      `[updates] relaunch did not land within ${BUNDLE_SWAP_RELAUNCH_FAILSAFE_MS}ms; continuing with the current build`
-    )
-  } else {
-    rememberLog('[updates] update finished; proceeding with backend start')
-  }
-
-  return true
-}
-
 function unpackedPathFor(filePath) {
   return filePath.replace(/app\.asar(?=$|[\\/])/, 'app.asar.unpacked')
 }
@@ -3115,17 +2862,6 @@ const resolveGitBinary = cachedBinaryResolver(async () => {
 
 // ─── Self-update (git-pull against the running backend's hermes root) ──────
 
-function readDesktopUpdateConfig(): { branch: string; branchExplicit: boolean } {
-  try {
-    const parsed: { branch?: unknown } | null = JSON.parse(fs.readFileSync(DESKTOP_UPDATE_CONFIG_PATH, 'utf8'))
-    const branch: string = typeof parsed?.branch === 'string' ? parsed.branch.trim() : ''
-
-    return { branch: branch || DEFAULT_UPDATE_BRANCH, branchExplicit: branch.length > 0 }
-  } catch {
-    return { branch: DEFAULT_UPDATE_BRANCH, branchExplicit: false }
-  }
-}
-
 // Atomic file write: temp + rename (atomic on all platforms). Prevents
 // partial writes on crash/power loss that corrupt JSON config files.
 function writeFileAtomic(targetPath, data, encoding?: BufferEncoding) {
@@ -3208,285 +2944,6 @@ function writeZoomState(zoomLevel) {
   }
 }
 
-// Match the backend's source resolution but bias toward a real git checkout.
-// Dev → SOURCE_REPO_ROOT. Packaged/CLI install → ACTIVE_HERMES_ROOT.
-// HERMES_DESKTOP_HERMES_ROOT always wins so devs can pin a worktree.
-function resolveUpdateRoot() {
-  const candidates = [
-    process.env.HERMES_DESKTOP_HERMES_ROOT && path.resolve(process.env.HERMES_DESKTOP_HERMES_ROOT),
-    !IS_PACKAGED && isHermesSourceRoot(SOURCE_REPO_ROOT) ? SOURCE_REPO_ROOT : null,
-    isHermesSourceRoot(ACTIVE_HERMES_ROOT) ? ACTIVE_HERMES_ROOT : null
-  ].filter((x): x is string => Boolean(x))
-
-  return candidates.find(isGitCheckout) || candidates[0] || ACTIVE_HERMES_ROOT
-}
-
-function emitUpdateProgress(payload) {
-  const merged = { stage: 'idle', message: '', percent: null, error: null, ...payload, at: Date.now() }
-  rememberLog(`[updates] ${merged.stage}: ${merged.message || merged.error || ''}`)
-
-  sendToEveryWindow(BrowserWindow.getAllWindows(), 'hermes:updates:progress', merged)
-}
-
-async function checkUpdates(opts: { force?: boolean } = {}): Promise<UpdaterStatusWire> {
-  // A packaged install delegates to the update owner named by its stamp.
-  let strategy: UpdaterStrategy | null = null
-
-  try {
-    strategy = await resolvePackagedUpdateStrategy()
-
-    if (strategy) {
-      return prestageController.observeCheck(await strategy.check(opts), strategy, opts)
-    }
-  } catch (error) {
-    return {
-      supported: true,
-      mechanism: strategy?.mechanism,
-      error: 'check-failed',
-      message: error instanceof Error ? error.message : String(error),
-      fetchedAt: Date.now()
-    }
-  }
-
-  return (await resolveCheckoutUpdateStrategy()).check(opts)
-}
-
-let updateInFlight = false
-const prestageController = createDesktopPrestageController(DESKTOP_UPDATE_CONFIG_PATH, BrowserWindow, rememberLog)
-
-const updateOperation: UpdateOperation = new UpdateOperation(createPackagedUpdateStrategy, active =>
-  prestageController.markApplying(active)
-)
-
-
-function resolvePackagedUpdateStrategy(): Promise<UpdaterStrategy | null> {
-  return updateOperation.resolve()
-}
-
-async function createPackagedUpdateStrategy(): Promise<UpdaterStrategy | null> {
-  const mechanism = resolveUpdaterMechanism({
-    platform: process.platform,
-    updateMechanism: INSTALL_STAMP?.updateMechanism,
-    source: INSTALL_STAMP?.source
-  })
-
-  if (mechanism === 'windows-handoff' || mechanism === 'posix-handoff') {
-    return null
-  }
-
-  const [electronUpdaterMod, appInstallerMod, storeMod] = [
-    mechanism === 'electron-updater' ? await import('./updater/electron-updater-client') : null,
-    mechanism === 'app-installer' ? await import('./updater/app-installer-client') : null,
-    mechanism === 'microsoft-store' ? await import('./updater/store-client') : null
-  ]
-
-  const buildNative = (target?: ChannelTarget): UpdaterStrategy => {
-    if (electronUpdaterMod) {
-      return electronUpdaterMod.createElectronUpdaterStrategy(
-        {
-          channel: resolveUpdaterChannelFromStamp(), light: isLightVariant(), hermesHome: HERMES_HOME, relaunchApp: app,
-          feedBaseUrl: resolveDesktopFeedBaseUrl(), appVersion: app.getVersion(),
-          log: rememberLog, emitProgress: emitUpdateProgress,
-          beforeInstall: teardownBundledBackend, onInstallFailure: restoreBundledBackend
-        } satisfies ElectronUpdaterClientDeps,
-        target
-      )
-    }
-
-    if (appInstallerMod) {
-      const payload: PayloadInfo | null = isLightVariant() ? null : requireBundledPayload(mechanism)
-      const handoff = payload ? packageUpdateHandoff(payload) : { activeWork: undefined, teardown: teardownBundledBackend, restore: () => restoreBundledBackend() }
-
-      return appInstallerMod.createAppInstallerStrategy(
-        {
-          app, openPath: file => shell.openPath(file), checkPackage: payload
-            ? appInstallerMod.payloadPackageCheck(payload.storePython, payloadPythonPath(payload), process.env)
-            : appInstallerMod.lightPackageCheck(app, PRODUCT_IDENTITY.msixAppIdWithOrg),
-          channel: resolveUpdaterChannelFromStamp(), light: isLightVariant(), resourcesPath: process.resourcesPath,
-          feedBaseUrl: resolveDesktopFeedBaseUrl(), identityName: PRODUCT_IDENTITY.msixAppIdWithOrg,
-          appVersion: INSTALL_STAMP?.channelBuild?.windowsVersion ?? app.getVersion(),
-          log: rememberLog, teardownBundledBackend: handoff.teardown, restoreBundledBackend: handoff.restore,
-          emitUpdateProgress, activeWork: handoff.activeWork
-        },
-        target
-      )
-    }
-
-    if (storeMod) {
-      const payload: PayloadInfo = requireBundledPayload(mechanism)
-      const handoff = packageUpdateHandoff(payload, STORE_GATEWAY_EXIT_WAIT_SECONDS)
-
-      return storeMod.createStoreStrategy({
-        python: payload.storePython, module: 'hermes_cli.windows_store_update',
-        pythonPath: payloadPythonPath(payload), env: process.env, channel: resolveUpdaterChannelFromStamp(),
-        windowHandle: () => (focusedAppWindow() ?? mainWindow)?.getNativeWindowHandle() ?? null,
-        appVersion: app.getVersion(), teardown: handoff.teardown, restore: handoff.restore,
-        emitProgress: emitUpdateProgress, quit: () => app.quit(),
-        registerPendingRelaunch: (fromVersion: string): Promise<RelaunchRegistration> =>
-          registerUpdateRelaunch(app, fromVersion, {
-            relaunch: () => startUpdateRelaunchWaiter(PRODUCT_IDENTITY.storeMsix!.identityName, process.resourcesPath, rememberLog, STORE_RELAUNCH_WAITER_SECONDS)
-          })
-      })
-    }
-
-    return new ExternalStrategy(INSTALL_STAMP)
-  }
-
-  if (INSTALL_STAMP?.channelBuild && (mechanism === 'electron-updater' || mechanism === 'app-installer')) {
-    const build = INSTALL_STAMP.channelBuild
-    const [{ inspectRunningChannelApp }, { ChannelResolver }, { ChannelStrategy }] = await Promise.all([
-      import('./updater/channel-native'), import('./updater/channel'), import('./updater/channel-strategy')
-    ])
-    const installed = await inspectRunningChannelApp(build)
-
-    if ((process.platform !== 'darwin' && process.platform !== 'win32') || (process.arch !== 'arm64' && process.arch !== 'x64')) {
-      throw new Error('Channel updates require a supported packaged application')
-    }
-
-    return new ChannelStrategy({
-      build, mechanism,
-      resolver: new ChannelResolver({ build, platform: process.platform, arch: process.arch, signer: installed.signer }),
-      nativeFactory: (target: ChannelTarget): UpdaterStrategy => buildNative(target)
-    })
-  }
-
-  return buildNative()
-}
-
-async function resolveCheckoutUpdateStrategy(): Promise<CheckoutStrategy> {
-  const [{ createCheckoutStrategy }, { readSourceUpdate }] = await Promise.all([
-    import('./updater/checkout'), import('./updater/checkout-source')
-  ])
-
-  return createCheckoutStrategy({
-    hermesHome: HERMES_HOME,
-    isWindows: IS_WINDOWS,
-    isMac: IS_MAC,
-    defaultUpdateBranch: DEFAULT_UPDATE_BRANCH,
-    updateHandoffDwellMs: UPDATE_HANDOFF_DWELL_MS,
-    readSourceUpdate: async (
-      updateRoot: string,
-      opts: { force?: boolean; setChannel?: 'stable' | 'canary' | 'main' }
-    ): Promise<SourceUpdate | null> =>
-      readSourceUpdate({
-        python: await findPythonForRoot(updateRoot),
-        git: await resolveGitBinary(),
-        updateRoot,
-        hermesHome: HERMES_HOME,
-        branchConfigPath: DESKTOP_UPDATE_CONFIG_PATH,
-        force: opts.force,
-        setChannel: opts.setChannel
-      }),
-    resolveUpdateRoot,
-    resolveUpdaterBinary,
-    remoteGatewayActive: globalRemoteActive,
-
-    emitUpdateProgress,
-    rememberLog,
-    startHermes,
-    stopBackendsForUpdate,
-    repairMacUpdaterHelper: updater => repairMacUpdaterHelper(updater, { isMac: IS_MAC, log: rememberLog }),
-    preflightStateDb: async (home: string, log: (message: string) => void): Promise<void> => {
-      const root: string = resolveUpdateRoot()
-
-      // `updates.pre_update_backup: off` is the CLI's opt-out for the whole
-      // pre-update backup family; the Desktop's emergency snapshot honours it
-      // too (4de06d1dbf7b). An unreadable answer keeps the snapshot.
-      if (
-        !(await readPreUpdateBackupEnabled(
-          resolveHermesBackend(['config', 'get', 'updates.pre_update_backup', '--json']),
-          home
-        ))
-      ) {
-        log('[updates] emergency state.db backup disabled by updates.pre_update_backup')
-
-        return
-      }
-
-      // PM-managed checkouts carry no venv of their own: the installation
-      // launcher owns interpreter and generation selection there — same
-      // contract as readSourceUpdate and the hand-off script.
-      const managed: boolean = directoryExists(path.join(root, 'pm'))
-
-      const launcher: string | null = managed ? resolveInstallationLauncher(root, IS_WINDOWS, HERMES_HOME) : null
-
-      if (managed && !launcher) {
-        const message =
-          `state.db pre-flight failed: the installation launcher under ${root} is missing. ` +
-          'Update cancelled before backend shutdown. Repair this installation before retrying.'
-
-        log(`[updates] ${message}`)
-        throw new Error(message)
-      }
-
-      await preflightStateDb({
-        python: managed ? null : await findPythonForRoot(root),
-        launcher,
-        script: path.join(root, 'hermes_cli', 'backup_sqlite.py'),
-        home,
-        log
-      })
-    },
-    runningAppBundle: () => resolveMacAppBundle(app.getPath('exe'), process.platform),
-    markQuittingForHandoff: () => {
-      isQuittingForHandoff = true
-    },
-    quit: () => app.quit()
-  })
-}
-
-/**
- * The App Installer feed base URL for a bundled MSIX install: config.yaml's
- * `updates.desktop_feed_base_url`, else Windows' registered App Installer
- * source.
- */
-function resolveDesktopFeedBaseUrl(): string {
-  return resolveFeedBaseUrl(readUpdatesFeedBaseFromConfig(path.join(HERMES_HOME, 'config.yaml')))
-}
-
-/** The updater channel from the baked install stamp ('canary' vs 'stable'). */
-function resolveUpdaterChannelFromStamp(): string {
-  return packagedReleaseChannel(INSTALL_STAMP) ?? 'stable'
-}
-
-/** Invalidate connections and wait for every owned backend before the swap. */
-async function teardownBundledBackend(): Promise<void> {
-  isQuittingForHandoff = true
-
-  const results = await Promise.allSettled([
-    teardownPrimaryBackendAndWait(backendTeardownOptions('reconnect')),
-    stopAllPoolBackends()
-  ])
-
-  const errors = results.filter(result => result.status === 'rejected').map(result => result.reason)
-
-  if (errors.length) {
-    // An incomplete shutdown blocks replacement until a retry proves exit.
-    backendStartFailure = new AggregateError(errors, 'Backend shutdown failed')
-    throw backendStartFailure
-  }
-}
-
-function packageUpdateHandoff(payload: PayloadInfo, waitForExitSeconds?: number): PackageUpdateHandoff {
-  return packageUpdateGateways({
-    python: payload.storePython, pythonPath: payloadPythonPath(payload), env: process.env, hermesHome: HERMES_HOME,
-    ownerPid: process.pid, log: rememberLog, teardown: teardownBundledBackend, restore: restoreBundledBackend, waitForExitSeconds
-  })
-}
-
-async function restoreBundledBackend(mode?: 'store-rollback'): Promise<void> {
-  try {
-    // A failed stop retains its process handle. Retry before enabling a new start.
-    await teardownBundledBackend()
-  } finally {
-    isQuittingForHandoff = false
-    updateInFlight = false
-  }
-
-  backendStartFailure = null
-  await startHermes(undefined, false, mode)
-}
-
 // Set to true when the desktop is about to quit so a detached swap/install/
 // uninstall script can take over. On macOS, app.quit() closes windows but
 // window-all-closed deliberately keeps the process alive (standard Electron
@@ -3502,16 +2959,6 @@ let isQuittingForHandoff = false
 // (the app.quit() that follows re-enters before-quit and must pass through).
 let quitPromptOpen = false
 let quitConfirmedWithActiveWork = false
-
-// Resolve the staged updater binary the desktop may hand an update to. On
-// Windows that binary owns ALL repo mutation — running `hermes update` +
-// rebuilding the desktop — so the desktop never touches its own bits while
-// running. macOS/Linux stage the same binary but deliberately do not use it;
-// see resolveStagedUpdaterBinary for the policy and for #74836. Returns null
-// whenever no hand-off applies; callers degrade gracefully.
-function resolveUpdaterBinary() {
-  return resolveStagedUpdaterBinary(HERMES_HOME, { fileExists, isWindows: IS_WINDOWS })
-}
 
 // Path to the venv shim whose lock decides whether `hermes update` can write
 // fresh entry points. On Windows this is the file the running backend
@@ -3988,17 +3435,6 @@ function reapOrphanedBackendsOnce() {
   return backendOrphanReapPromise
 }
 
-// Stop app-owned Windows backends before replacing application outputs.
-// PM generations can retain live readers. Gateway draining/restart belongs to
-// `hermes update`; neither venv scans nor a second fleet stop belong here.
-async function stopBackendsForUpdate(): Promise<void> {
-  closeGatewayTicketBridges()
-
-  if (IS_WINDOWS) {
-    await Promise.all([teardownPrimaryBackendAndWait(backendTeardownOptions('reconnect')), stopAllPoolBackends()])
-  }
-}
-
 // Uninstall still deletes the installation and its historical venv. Unlike
 // generation updates, deletion must wait for those old files to be released.
 async function releaseBackendLock(updateRoot: string, tag: string): Promise<{ unlocked: boolean }> {
@@ -4100,178 +3536,6 @@ const unsavedEditsWindow = () => revealUnsavedWindow(BrowserWindow.getAllWindows
 const declinedRestartForUnsavedEdits = (action: UnsavedEditsAction = 'update') =>
   confirmUpdateDiscardsUnsaved(activeWorkByWebContents.values(), focusedAppWindow() ?? unsavedEditsWindow(), dialog, action)
 
-// applyUpdates — hand off to the installer's --update flow, then exit.
-//
-// The desktop is a pure consumer: it does NOT git pull / pip install / rebuild
-// itself (the old open-coded git dance lived here and drifted from
-// `hermes update`). Instead we spawn the staged Hermes-Setup binary with
-// --update and quit, so it can run `hermes update` (which refuses while we
-// hold the venv shim) and rebuild the desktop with our exe already gone.
-//
-// Detection (checkUpdates / commit changelog / "N behind") stays in the UI;
-// only this apply action changed.
-async function applyUpdates(opts?: { confirmActiveWork?: boolean }): Promise<UpdaterApplyResultWire> {
-  return updateOperation.apply(async (): Promise<UpdaterApplyResultWire> => {
-    const declined = await declinedRestartForUnsavedEdits()
-
-    if (declined) { return declined }
-
-    updateInFlight = true
-    let handedOff: boolean = false
-
-    try {
-      // The local handoff asks the window to exit and the update scripts only
-      // wait so long for that PID — never start that deadline while quit would
-      // still be gated on a managed SSH update or its recovery transaction
-      // (before-quit joins the same operations; the updater must not race them).
-      // Bounded (review H3): a refusal leaves the remote operations running.
-      const managedBusy = await joinManagedUpdatesForApply(
-        () => [...managedConnectionUpdates.values(), ...managedConnectionRecoveries.values()],
-        rememberLog
-      )
-
-      if (managedBusy) {
-        return managedBusy
-      }
-
-      const packaged: UpdaterStrategy | null = await resolvePackagedUpdateStrategy()
-      const strategy: UpdaterStrategy = packaged ?? (await resolveCheckoutUpdateStrategy())
-      const refusal = await runningWorkRefusal(strategy, opts?.confirmActiveWork === true)
-      const result: UpdaterApplyResultWire = refusal ?? (await strategy.apply(opts))
-      handedOff = result.handedOff === true
-
-      return result
-    } finally {
-      if (!handedOff) {
-        updateInFlight = false
-      }
-    }
-  })
-}
-
-async function handOffWindowsBootstrapRecovery(reason) {
-  if (!IS_WINDOWS || !IS_PACKAGED) {
-    return false
-  }
-
-  // A bundled install does not own %LOCALAPPDATA%\hermes — the updater
-  // would try to heal a tree the app never created. The payload IS the
-  // runtime; recovery means reinstalling the app, not spawning the
-  // updater. (ensureRuntime's bundled guard also short-circuits before
-  // this call; this is the belt-and-suspenders check.)
-  if (installShape() === 'bundled') {
-    rememberLog('[bootstrap] refusing updater recovery hand-off on a bundled install; reinstall the app')
-
-    return false
-  }
-
-  const updater = resolveUpdaterBinary()
-
-  if (!updater) {
-    return false
-  }
-
-  const declined = await declinedRestartForUnsavedEdits('leave')
-
-  if (declined) {
-    bootstrapRepairRequested = false
-    throw (bootstrapFailure = bootstrapFailureError(declined.message, { bootstrapCancelled: true }))
-  }
-
-  const handoffConflict = await updateHandoffConflict(HERMES_HOME)
-
-  if (handoffConflict) {
-    // Same hazard as applyUpdates (#75778): a live foreign updater already
-    // owns the marker. Spawning another here would overwrite its claim and
-    // race a second updater over the same install tree. The live updater
-    // is already working on this exact install and will restart us when
-    // it finishes, so treat this the same as a successful hand-off instead
-    // of clobbering it with our own.
-    rememberLog(`[bootstrap] refusing recovery hand-off: ${handoffConflict.message}`)
-    isQuittingForHandoff = true
-    setTimeout(() => {
-      app.quit()
-    }, UPDATE_HANDOFF_DWELL_MS)
-
-    return true
-  }
-
-  const updateRoot = resolveUpdateRoot()
-  const { branch: configuredBranch } = readDesktopUpdateConfig()
-
-  // Recovery can run without Python. Keep the chosen branch; do not guess a replacement.
-  const branch: string = configuredBranch || DEFAULT_UPDATE_BRANCH
-
-  const updaterArgs: string[] = chooseUpdaterArgs({ runtimeUsable: await isSourceRuntimeUsable(updateRoot) }, branch)
-
-  await stopBackendsForUpdate()
-
-  const child = spawnUpdaterProcess(updater, updaterArgs, {
-    cwd: HERMES_HOME,
-    env: {
-      ...process.env,
-      HERMES_HOME,
-      HERMES_INSTALL_ROOT: updateRoot
-    },
-    detached: true,
-    stdio: 'ignore'
-  })
-
-  // Same marker pre-write as applyUpdates — see comment there. The recovery
-  // hand-off has the same window where the renderer can respawn a backend
-  // before the updater writes its own marker, and the same stale-updater
-  // exclusion: a pre-#74782 binary would refuse its own pre-written claim and
-  // strand the very recovery meant to heal the install.
-  //
-  // Exclusive create only (A7 rule 3): over any existing marker the pre-write
-  // is skipped — the staged updater claims (and reclaims) for itself.
-  if (child.pid !== undefined && Number.isInteger(child.pid) && stagedUpdaterSupportsPrewrittenMarker(updater)) {
-    const prewrite = await writeUpdateMarker(HERMES_HOME, child.pid)
-
-    if (!prewrite.ok) {
-      rememberLog(`[bootstrap] skipping marker pre-write: ${describeSkippedPrewrite(prewrite)}`)
-    }
-  } else if (Number.isInteger(child.pid)) {
-    rememberLog(
-      `[bootstrap] skipping marker pre-write: staged updater predates self-adopt (${updater}); it would refuse its own claim`
-    )
-  }
-
-  rememberLog(
-    `[bootstrap] handed off ${reason} recovery to updater: ${updater} ${updaterArgs.join(' ')}; exiting desktop to release app.asar`
-  )
-  // Same dwell as the in-app update hand-off (#50419): give the updater's
-  // window time to appear before we vanish, so the recovery doesn't look like
-  // a crash and provoke a mid-recovery relaunch. The dwell doubles as the
-  // hand-off settle window (#66753): a spawn error or early updater death
-  // returns false so the caller falls through to its next recovery path
-  // instead of quitting into nothing.
-  const dwellStartedAt = Date.now()
-  const handoffOutcome = await observeUpdaterHandoff(child, UPDATE_HANDOFF_DWELL_MS)
-
-  if (!handoffOutcome.ok) {
-    rememberLog(`[bootstrap] recovery hand-off not viable, staying alive: ${handoffOutcome.message}`)
-
-    return false
-  }
-
-  isQuittingForHandoff = true
-  setTimeout(
-    () => {
-      app.quit()
-    },
-    Math.max(0, UPDATE_HANDOFF_DWELL_MS - (Date.now() - dwellStartedAt))
-  )
-
-  return true
-}
-
-// macOS/Linux update hand-off: spawn the repo-owned posix orchestrator
-// (scripts/desktop-update/posix.sh) detached and QUIT. The script waits us
-// out, runs `hermes update`, swaps/relaunches the app bundle, and writes
-// .hermes-update-result.json for the relaunched Desktop to surface. It shows
-// its own tiny shim window (or nothing, headless) — this process only needs
-// to leave. Checkouts that predate the script get the manual card once.
 async function readJson(filePath) {
   try {
     return JSON.parse(await fs.promises.readFile(filePath, 'utf8'))
@@ -4296,15 +3560,6 @@ async function readJson(filePath) {
 //   }
 function readBootstrapMarker() {
   return readJson(BOOTSTRAP_COMPLETE_MARKER)
-}
-
-// Marker-independent: is the canonical install at ACTIVE_HERMES_ROOT actually
-// runnable right now? A complete CLI install (`install.sh --include-desktop`)
-// or a DMG launch over a prior CLI install satisfies this WITHOUT the desktop
-// ever having written the bootstrap marker -- so we must be able to recognise
-// "already installed" off the filesystem alone, not just the marker.
-async function isSourceRuntimeUsable(root: string): Promise<boolean> {
-  return (await resolveSourceInstallationBackend(root, [], { hermesHome: HERMES_HOME })) !== null
 }
 
 async function activeRuntimeState(backend: SourceBackend | null): Promise<ActiveRuntimeState> {
@@ -4850,13 +4105,6 @@ async function ensureRuntime(
   if (backend.kind === 'bootstrap-needed') {
     getFirstRunSetupGate().refuseReinstallAfterReady(backend, bootstrapRepairRequested)
     rememberLog('[bootstrap] no Hermes install found; starting first-launch bootstrap')
-
-    if (await handOffWindowsBootstrapRecovery('bootstrap-needed')) {
-      throw (bootstrapFailure = bootstrapFailureError(
-        'Hermes recovery was handed off to Hermes Setup. The desktop will restart when recovery completes.',
-        { bootstrapHandedOff: true }
-      ))
-    }
 
     // Eagerly flip the bootstrap UI state to 'active' so the renderer
     // shows the install overlay BEFORE the runner finishes fetching the
@@ -5757,36 +5005,6 @@ function getAppIconPath() {
     return resolveAppIcon([nativeBranding.logoPath() ?? '', ...APP_ICON_PATHS])
   } catch {
     return undefined
-  }
-}
-
-function sendOpenUpdatesRequested() {
-  // The renderer mounts its open-updates listener in the same effect pass that
-  // signals deep-link readiness. Before that (e.g. a boot-time dialog answered
-  // before the window is up) queue the request; 'hermes:deep-link-ready' flushes it.
-  if (!_rendererReadyForDeepLink || !mainWindow || mainWindow.isDestroyed()) {
-    _pendingOpenUpdates = true
-
-    return
-  }
-
-  const { webContents } = mainWindow
-
-  if (!webContents || webContents.isDestroyed()) {
-    return
-  }
-
-  webContents.send('hermes:open-updates')
-
-  // #83998: never pump the Windows foreground from an ambient surface —
-  // showInactive + a guarded focus keep the raise from dismissing another
-  // app's native dialog.
-  if (!mainWindow.isVisible()) {
-    mainWindow.showInactive()
-  }
-
-  if (shouldFocusToTakeKeyboard(mainWindow)) {
-    mainWindow.focus()
   }
 }
 
@@ -10177,21 +9395,7 @@ async function dialPoolBackend(profile, entry, opts: { forceLocal?: boolean; poo
     // Never another profile's dotenv credentials from the Desktop env (#68367).
     return preflightGateway.run(backend, profile, { once: preflightOnce, timeoutSeconds: DEFAULT_PLUGINS_POOL_PREFLIGHT_TIMEOUT_SECONDS, onAfter: () => { localBackendLifecycle.assertCanStart(); profileDeletionGate.assertCanStart(profile); assertPoolEntryStillOwned(poolKey, entry) } })
   }, async () => {
-    // Same update mutual exclusion as the primary's waitForLocalStart (#73822);
-    // a held update shows the window's blocked screen for this profile too.
-    await waitForPoolUpdateClearance({
-      profile,
-      poolKey,
-      gateDeps: updateGateDeps,
-      signal: localBackendLifecycle.signal,
-      isCancelled: (): boolean => backendPool.get(poolKey) !== entry,
-      log: rememberLog,
-      showHold: showUpdateHold,
-      clearHold: clearUpdateHold,
-      pollMs: UPDATE_WAIT_POLL_MS,
-      timeoutMs: UPDATE_WAIT_TIMEOUT_MS
-    })
-    // Update waits yield: retirement or profile deletion may win in that gap.
+    assertNotUninstalling()
     assertPoolEntryStillOwned(poolKey, entry)
     assertLocalProfileCanStart(profile, profileDeletionGate, key => directoryExists(path.join(HERMES_HOME, 'profiles', key)))
   }, restartStaleLocalGateway)
@@ -10418,7 +9622,14 @@ async function prepareProfileRenameRequest(request) {
   })
 }
 
-// A quit or update handoff kills renderers while their windows can still report
+// The uninstaller is about to delete this installation: nothing may start from it again.
+function assertNotUninstalling(): void {
+  if (isQuittingForHandoff) {
+    throw new Error('Hermes is being uninstalled.')
+  }
+}
+
+// A quit or uninstall handoff kills renderers while their windows can still report
 // live; the renderer lifecycle must treat that as teardown, not a crash to reload.
 function rendererTeardownInProgress(): boolean {
   return isQuittingForHandoff || backendShutdown.hasStarted()
@@ -10433,7 +9644,7 @@ function latchedBootFailure(): Error | null {
   return bootstrapFailure ?? backendStartFailure ?? remoteReauthFailure ?? null
 }
 
-async function startHermes(requestedProfile?: string, inheritsPrimary = false, mode?: 'store-rollback') {
+async function startHermes(requestedProfile?: string, inheritsPrimary = false) {
   // Only the single-instance lock holder may reap/spawn/claim the desktop
   // backend. A lock-losing instance must stay inert even if some path reaches
   // here (e.g. the deferred-quit window before `ready`): its reapOrphans()
@@ -10558,7 +9769,7 @@ async function startHermes(requestedProfile?: string, inheritsPrimary = false, m
       rememberLog(`[env] login-shell PATH resolution unavailable (${loginShellPath.reason}); keeping inherited PATH`)
     }
 
-    const { args: backendArgs, restartStale } = primaryGatewayLaunch(restartStaleLocalGateway, mode)
+    const { args: backendArgs, restartStale } = primaryGatewayLaunch(restartStaleLocalGateway)
 
     // Pin the desktop's chosen profile via the global --profile flag. This is
     // deterministic (it wins over the sticky ~/.hermes/active_profile file) and
@@ -10592,18 +9803,16 @@ async function startHermes(requestedProfile?: string, inheritsPrimary = false, m
         return resolveRemoteBackend(primaryProfile, { primary: true })
       },
       selectRegistryPrimary: async () => {
-        // The pre-update resolve can miss a registry primary (stale cache, v1
-        // mode=local winning the first read). Re-read after the update gate
-        // and select launchMode=primary before any local attach or spawn.
+        // The first resolve can miss a registry primary (stale cache, v1
+        // mode=local winning the first read). Re-read and select
+        // launchMode=primary before any local attach or spawn.
         gatewayConnectionsStore.invalidate()
         attemptedRemote = true
 
         return resolveRemoteBackend(primaryProfile, { primary: true, forceRegistryPrimary: true })
       },
       waitForDecision: backend => getFirstRunSetupGate().wait(backend, bootstrapRepairRequested),
-      // Mutual exclusion with an in-app update (#50238). Remote connections
-      // return before this waiter; local starts park until the updater exits.
-      waitForLocalStart: waitForUpdateToFinish
+      beforeLocalStart: assertNotUninstalling
     })
 
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
@@ -10627,8 +9836,7 @@ async function startHermes(requestedProfile?: string, inheritsPrimary = false, m
     setWslBridgeProfileState(primaryProfile, true)
 
     gatewayTickets.reuse(setup.backend)
-    // `store-rollback` keeps `ensure --no-replace`'s verdict.
-    const running = mode ? null : await attachRunningLocalGateway({ git: resolveGitBinary, hermesHome: HERMES_HOME, installRoot: setup.backend.root, profile: activeProfile }, rememberLog, () => preflightGateway.settleLater(setup.backend, primaryProfile))
+    const running = await attachRunningLocalGateway({ git: resolveGitBinary, hermesHome: HERMES_HOME, installRoot: setup.backend.root, profile: activeProfile }, rememberLog, () => preflightGateway.settleLater(setup.backend, primaryProfile))
 
     const connection = running ?? await ensureLocalGateway(
       await preflightGateway.prepare(setup.backend, primaryProfile, {
@@ -12423,6 +11631,8 @@ function createWindow(bootRenderer?: { index: string; missing: string[] } | null
   })
 }
 
+// The boot snapshot every window pulls on mount.
+ipcMain.handle('hermes:boot-progress:get', () => bootProgressState)
 ipcMain.handle('hermes:connection', withCloudSignInSentinel(withSshGatewayAttachKind(async (event, profile, opts) => {
   const source = windowConnectionRoutes.get(event.sender.id) ?? null
   const route = resolveDesktopConnectionRequest(profile, source, primaryProfileKey())
@@ -12857,16 +12067,6 @@ ipcMain.handle('hermes:bootstrap:repair', async (): Promise<{ ok: boolean; bundl
   await teardownPrimaryBackendAndWait()
 
   return { ok: true }
-})
-
-registerUpdateHoldIpc(ipcMain, {
-  isPrimaryBootSender: event =>
-    Boolean(mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents),
-  bootProgress: () => bootProgressState,
-  currentHold: updateHoldScreen.current,
-  log: rememberLog,
-  flushLog: flushDesktopLogBufferSync,
-  quit: () => app.quit()
 })
 
 ipcMain.handle('hermes:bootstrap:continue-local', async () => {
@@ -13495,9 +12695,8 @@ ipcMain.handle('hermes:connections:update-all', async (_event, payload) => {
 
       try {
         if (connection.kind === 'local') {
-          // The app-managed runtime updates through the same pipeline as the
-          // Settings → Updates button (marker + venv gate + relaunch flow).
-          return localUpdateAllRow(base, await applyUpdates())
+          // This installation is replaced by unpacking a new zip.
+          return { ...base, ok: false, skipped: true, reason: 'manual' }
         }
 
         if (connection.kind === 'ssh') {
@@ -14969,7 +14168,7 @@ ipcMain.on('hermes:feature-flags', (event: IpcMainEvent): void => {
   const isMainSender = !mainWindow || mainWindow.isDestroyed() || event.sender.id === mainWindow.webContents.id
   const isRemote = Boolean(windowConnectionRoutes.get(event.sender.id) || primaryBackendIsRemote())
   const remoteLaunch = !isMainSender || windowConnectionRoutes.get(event.sender.id) || !primaryBackendIsRemote() ? null : resolveRemoteLaunchTarget({ profile: primaryProfileKey(), config: readDesktopConnectionConfig(), registry: readAvailableConnections(), env: { token: process.env.HERMES_DESKTOP_REMOTE_TOKEN, url: process.env.HERMES_DESKTOP_REMOTE_URL }, normalizeBaseUrl: normalizeRemoteBaseUrl, loadNativeTokens: _loadNativeTokens, decryptHeaders: decryptRemoteHeaders, decryptSecret: decryptDesktopSecret })
-  event.returnValue = resolveLaunchFacts({ argv: process.argv, canary: resolveUpdaterChannelFromStamp() === 'canary', localProfile: isRemote ? null : profileBeforeConnect({ hermesHome: HERMES_HOME, profile: readActiveDesktopProfile() }, primaryProfileKey()), packaged: app.isPackaged, remoteLaunch })
+  event.returnValue = resolveLaunchFacts({ argv: process.argv, canary: packagedReleaseChannel(INSTALL_STAMP) === 'canary', localProfile: isRemote ? null : profileBeforeConnect({ hermesHome: HERMES_HOME, profile: readActiveDesktopProfile() }, primaryProfileKey()), packaged: app.isPackaged, remoteLaunch })
 })
 
 ipcMain.on('hermes:translucency', (_event, payload) => {
@@ -15430,37 +14629,6 @@ const userDeviceIpc = registerUserDeviceIpc({
   rememberLog
 })
 
-ipcMain.handle(
-  'hermes:updates:check',
-  async (_event: Electron.IpcMainInvokeEvent, opts?: { force?: boolean }): Promise<UpdaterStatusWire> =>
-    checkUpdates({ force: Boolean(opts?.force) }).catch((error: Error): UpdaterStatusWire => ({
-      supported: true,
-      branch: readDesktopUpdateConfig().branch,
-      error: 'check-failed',
-      message: error?.message || String(error),
-      fetchedAt: Date.now()
-    }))
-)
-
-ipcMain.handle('hermes:updates:apply', async (_event, payload) =>
-  applyUpdates(payload).catch(error => ({
-    ok: false,
-    error: 'apply-failed',
-    message: error?.message || String(error)
-  }))
-)
-
-ipcMain.handle('hermes:updates:channel:set', async (_event, name: unknown): Promise<UpdaterStatusWire> => {
-  assertSourceUpdateChannel(INSTALL_STAMP)
-  const [{ sourceChannelName }, strategy] = await Promise.all([
-    import('./updater/checkout-source'),
-    resolveCheckoutUpdateStrategy()
-  ])
-
-  return strategy.check({ force: true, setChannel: sourceChannelName(name) })
-})
-registerPrestageIpc(ipcMain, prestageController, resolvePackagedUpdateStrategy)
-
 function resolveHermesVersion(scope: { connectionId?: string; profile?: string } = {}): Promise<string> {
   return resolveGatewayVersion(path => handleHermesApiRequest({ ...scope, path, timeoutMs: 5000 }))
 }
@@ -15477,9 +14645,7 @@ function resolveHermesVersion(scope: { connectionId?: string; profile?: string }
 const checkRendererSkew = createBundleSkewChecker(
   INSTALL_STAMP,
   async (args, options) => runOptionalGit(await resolveGitBinary(), args, options, execGit),
-  // Only a LIVE marker defers the warning: Desktop never deletes a dead one,
-  // so a leftover file would otherwise suppress it indefinitely.
-  { isUpdating: async () => updateInFlight || isQuittingForHandoff || Boolean(await readLiveUpdateMarker(HERMES_HOME)) }
+  { isUpdating: () => isQuittingForHandoff }
 )
 
 function versionRoot() {
@@ -15879,8 +15045,6 @@ const HERMES_PROTOCOL = DEV_SERVER ? 'hermes-dev' : 'hermes'
 const DEEPLINK_SCHEMES = DEV_SERVER ? ['hermes-dev', 'hermes'] : ['hermes']
 let _pendingDeepLink: { kind: string; name: string; params: Record<string, string> } | null = null
 let _rendererReadyForDeepLink = false
-// Set by sendOpenUpdatesRequested() when the renderer cannot hear it yet.
-let _pendingOpenUpdates = false
 
 const revealedMainWindows = new WeakSet()
 const launchTarget = () => ({ ready: Boolean(mainWindow && revealedMainWindows.has(mainWindow)), activate: () => activateWindow(mainWindow) })
@@ -15982,11 +15146,6 @@ routeCloudSignInToMainWindow(ipcMain, { activate: activateWindow, createMainWind
 // a link that arrived during boot/install is flushed exactly once.
 ipcMain.handle('hermes:deep-link-ready', () => {
   _rendererReadyForDeepLink = true
-
-  if (_pendingOpenUpdates) {
-    _pendingOpenUpdates = false
-    sendOpenUpdatesRequested()
-  }
 
   if (_pendingDeepLink) {
     const queued = _pendingDeepLink
@@ -16107,15 +15266,7 @@ app.whenReady().then(async () => {
     rememberLog(nvidiaEglRecovery.startupMessage)
   }
 
-  // Check the OS package swap once, even when this launch only connects to a remote gateway.
-  const relaunchInfo: ConsumedRelaunch = consumePendingRelaunch(app, app.getVersion())
-  crashRecovery.beginRun(relaunchInfo.wasUpdateRelaunch)
-
-  if (IS_MAC && relaunchInfo.failedTarget) {
-    void reportFailedMacUpdate(app.getVersion(), relaunchInfo.failedTarget, dialog, sendOpenUpdatesRequested, rememberLog)
-  } else if (relaunchInfo.wasUpdateRelaunch) {
-    rememberLog(`[updates] post-update relaunch detected (from ${relaunchInfo.fromVersion})`)
-  }
+  crashRecovery.beginRun()
 
   // Warm the login-shell PATH resolution immediately so it usually completes
   // before the backend start path awaits the same single-flight promise.

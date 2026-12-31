@@ -34,7 +34,6 @@ import {
 import {
   $desktopBoot,
   applyDesktopBootProgress,
-  applyDesktopUpdateHold,
   completeDesktopBoot,
   failDesktopBoot,
   isPluginPreflightPhase,
@@ -1081,12 +1080,6 @@ export function useGatewayBoot({
 
       // Late progress must not hide recovery or a healthy chat; only confirmed reauth interrupts reconnect.
       if ($gatewaySwitching.get() || bootCompleted || bootFailed) {
-        // The blocked-update screen is not a boot step: a pool/profile backend
-        // can meet a hold after the primary booted (R8 M6).
-        if (payload.updateHold !== undefined) {
-          applyDesktopUpdateHold(payload.updateHold)
-        }
-
         if (payload.error && shouldApplyPostBootProgressError(payload.error)) {
           primaryReauth.setProgressError(payload.error)
 

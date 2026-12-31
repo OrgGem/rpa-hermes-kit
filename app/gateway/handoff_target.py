@@ -17,15 +17,6 @@ class HandoffTargetError(ValueError):
         self.reason, self.platform = reason, platform
 
 
-def _relay_fronts(config, platform_name: str) -> bool:
-    """A relay-fronted gateway has only a RELAY block, yet the platforms it fronts are deliverable."""
-    relay = config.platforms.get(Platform.RELAY)
-    if not (relay and relay.enabled):
-        return False
-    from gateway.relay import relay_platform_identities
-    return platform_name in {name for name, _bot in relay_platform_identities()}
-
-
 def resolve_handoff_home(platform_name: str) -> HomeChannel:
     """The current profile's home channel for *platform_name*; raises ``HandoffTargetError``.
     Reads the scoped profile's config, so the caller binds the owning profile first."""
@@ -35,7 +26,7 @@ def resolve_handoff_home(platform_name: str) -> HomeChannel:
         raise HandoffTargetError('unknown_platform', platform_name) from None
     config = gateway_config.load_gateway_config()
     native = config.platforms.get(platform)
-    if not (native and native.enabled) and not _relay_fronts(config, platform_name):
+    if not (native and native.enabled):
         raise HandoffTargetError('platform_not_enabled', platform_name)
     home = config.get_home_channel(platform)
     if not home or not home.chat_id:

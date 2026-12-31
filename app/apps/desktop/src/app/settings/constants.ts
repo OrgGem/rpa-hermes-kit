@@ -905,7 +905,6 @@ export const SECTIONS: DesktopConfigSection[] = [
       'terminal.timeout',
       'terminal.docker_image',
       'terminal.singularity_image',
-      'terminal.modal_image',
       'terminal.daytona_image',
       'tool_output.max_bytes',
       'tool_output.max_lines',

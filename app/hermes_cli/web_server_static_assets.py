@@ -1,13 +1,5 @@
 """Static asset lookups the SPA catch-all must not answer with ``index.html``.
 
-The dashboard loads its bundled fonts (the terminal face) from ``/fonts/`` and
-``/fonts-terminal/``. Those files ship in the dashboard's ``web/public`` tree, which the dashboard
-build copies into its own dist, but the Webapp serves ``apps/desktop/dist-webapp`` and has no
-``fonts/`` dir. A font missing
-from the served dist is read from the packaged dashboard dist (``HERMES_WEB_DIST`` / ``web_dist``,
-which is all a Nix or wheel install ships, since those exclude ``web/``), then from a source
-checkout's ``web/public``.
-
 The builders also write a Brotli and a gzip copy beside each compressible file (``precompress`` in
 ``scripts/build/frontend-common.mjs``). :func:`precompressed_response` serves the one the browser accepts,
 so a bundle travels compressed without being compressed again for every request.
@@ -17,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from mimetypes import guess_type
 import os
-from pathlib import Path
 import re
 import stat
 
@@ -25,7 +16,6 @@ from starlette.datastructures import Headers
 from starlette.responses import FileResponse
 from starlette.staticfiles import NotModifiedResponse, StaticFiles
 
-from hermes_cli._startup_fast import project_root_str
 
 # Requests under these prefixes are files, never client-side routes, so a miss is a 404 rather
 # than the SPA shell (a font answered with HTML renders in a fallback face, silently).
@@ -40,26 +30,8 @@ NO_STORE_STATIC_FILES: frozenset[str] = frozenset({"notification-worker.js"})
 # loopback, so a phone on plain http across the LAN takes the gzip copy.
 _PRECOMPRESSED: tuple[tuple[str, str], ...] = (("br", ".br"), ("gzip", ".gz"))
 _CODING_RE = re.compile(r"([\w-]+)(?:\s*;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?", re.IGNORECASE)
-_PUBLIC_FONT_DIRS: tuple[str, ...] = ("fonts", "fonts-terminal")
-_WEB_PUBLIC = Path(project_root_str()) / "web" / "public"
-
-
 def is_static_asset_path(full_path: str) -> bool:
     return full_path in STATIC_ASSET_FILES or full_path.startswith(STATIC_ASSET_PREFIXES)
-
-
-def public_font_file(dist: Path, dashboard_dist: Path, full_path: str) -> Path | None:
-    """The served dist's copy of ``fonts/<name>`` (or ``fonts-terminal/<name>``), else the packaged
-    dashboard dist's, else the ``web/public`` copy the dashboard build takes it from; ``None`` when
-    none has it."""
-    folder, _, name = full_path.partition("/")
-    if folder not in _PUBLIC_FONT_DIRS or not name:
-        return None
-    for root in (dist / folder, dashboard_dist / folder, _WEB_PUBLIC / folder):
-        candidate = root / name
-        if candidate.is_file() and candidate.resolve().is_relative_to(root.resolve()):
-            return candidate
-    return None
 
 
 def offers_coding(accept_encoding: str, coding: str) -> bool:

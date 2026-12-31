@@ -548,16 +548,6 @@ async function expendableBuilds(host: CleanupHost, keepPrevious: boolean): Promi
   return builds.filter(build => build !== previous).map(build => build.dir)
 }
 
-/** Stop holding a copy this process does not run (see holdPayloadCopy). */
-export function releasePayloadCopy(build: string): void {
-  const fd: number | undefined = heldCopies.get(build)
-
-  if (fd !== undefined) {
-    heldCopies.delete(build)
-    fs.close(fd, () => undefined)
-  }
-}
-
 /**
  * Hold this build's marker open for the life of the process, then check it is still complete. An
  * open Desktop runs Electron from its mount, so until its gateway starts nothing under the copy shows

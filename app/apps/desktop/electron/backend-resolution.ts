@@ -1,5 +1,5 @@
 import { resolveSourceInstallationBackend, type SourceBackend } from './source-backend'
-import { discoverUserLauncherInstall, type UserLauncherDiscovery } from './updater-process'
+import { discoverUserLauncherInstall, type UserLauncherDiscovery } from './installation-launcher'
 
 export type InstalledRuntimeGate = ReturnType<typeof createInstalledRuntimeGate>
 

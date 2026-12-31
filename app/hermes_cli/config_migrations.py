@@ -864,7 +864,7 @@ def _migrate_to_48(config: dict[str, Any], results: dict[str, Any], quiet: bool)
         (key, old, None, f"terminal.{key} unset (follows the default, {DEFAULT_SANDBOX_IMAGE})",
          f"  ✓ terminal.{key}: was the old default; now follows the default sandbox image ({DEFAULT_SANDBOX_IMAGE})")
         for legacy in LEGACY_SANDBOX_IMAGES
-        for key, old in (("docker_image", legacy), ("modal_image", legacy), ("daytona_image", legacy),
+        for key, old in (("docker_image", legacy), ("daytona_image", legacy),
                          ("singularity_image", f"docker://{legacy}"))])
 
 
@@ -874,33 +874,9 @@ def _migrate_to_48(config: dict[str, Any], results: dict[str, Any], quiet: bool)
 #: earlier steps' normalized documents. v12 is the support floor:
 #: configs already AT v12 still get every step below; only configs BELOW 12 are refused by the
 #: floor gate in run_migrations()'s caller. Versions absent here (15, 18-20, 22, 24, 26-28, 30)
-#: only added a schema default that runtime merging supplies without a write. When adding a step,
+#: only added a schema default that runtime merging supplies without a write, and 49 belonged to a
+#: removed terminal backend. When adding a step,
 #: decide whether it belongs in LEGACY_KEY_STEPS below (the only steps an unversioned file gets).
-
-def _migrate_to_49(config: dict[str, Any], results: dict[str, Any], quiet: bool) -> None:
-    # 48 → 49: Vercel deprecated sandbox runtimes in favour of images; the default moves from the
-    # `node24` runtime to `vercel/sandbox/universal:latest`. A saved runtime still equal to the old
-    # seeded default (config.yaml AND the .env mirror the setup wizard wrote) is the template copied,
-    # not a choice, so both are dropped and fresh sandboxes follow terminal.vercel_image. A runtime
-    # the user chose (node22, python3.13) stays and keeps overriding the image, as before. Persisted
-    # sandboxes are unaffected either way: a snapshot restore never sends a runtime or an image.
-    from hermes_cli.config_defaults import DEFAULT_VERCEL_IMAGE, LEGACY_VERCEL_RUNTIME
-    _rewrite_stale_default(
-        section="terminal", key="vercel_runtime", old=LEGACY_VERCEL_RUNTIME, new=None,
-        added=f"terminal.vercel_runtime unset (fresh sandboxes use terminal.vercel_image, {DEFAULT_VERCEL_IMAGE})",
-        message=f"  ✓ terminal.vercel_runtime: was the old default; fresh sandboxes now use the managed image "
-                f"({DEFAULT_VERCEL_IMAGE})",
-    )(config, results, quiet)
-    if _local_files_allowed():
-        _defer(
-            RemoveEnvIfEquals(
-                name="TERMINAL_VERCEL_RUNTIME",
-                value=LEGACY_VERCEL_RUNTIME,
-                notice="  ✓ Cleared TERMINAL_VERCEL_RUNTIME from .env (was the old default; the image is used instead)",
-                quiet=quiet,
-            )
-        )  # a failing removal is only a warning (finish_migration_effects), not retried
-
 
 # 43 → 44: curator prunes faster — stale 30→14 days, archive 90→30 days. A skill nobody has
 # touched in a month is prompt weight, not knowledge; archival is recoverable. Only the OLD
@@ -1304,8 +1280,6 @@ MIGRATIONS: tuple[tuple[int, Callable[[dict[str, Any], dict[str, Any], bool], No
             "to a token count to cap it on purpose."))),
     # 47 → 48: a saved old-default sandbox image is dropped so the file follows the new default (see _migrate_to_48).
     (48, _migrate_to_48),
-    # 48 → 49: the seeded Vercel runtime pin is dropped so fresh sandboxes use the managed image (see _migrate_to_49).
-    (49, _migrate_to_49),
     # 49 → 50: security.tirith_* dropped; the bundled scanner is gone (see _migrate_to_50).
     (50, _migrate_to_50),
     # 50 → 51: cron.bot_chat_delivery_timeout_seconds is gone with the local `hermes chat`

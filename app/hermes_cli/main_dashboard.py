@@ -19,9 +19,6 @@ from hermes_cli.process_identity import is_desktop_owned_backend as _is_desktop_
 from hermes_cli._startup_fast import project_root_str
 from hermes_cli.web_server_boundary import DashboardAuthRefusal
 
-_PRE_BUILD_HINT = "  Pre-build first:  pnpm install --frozen-lockfile --filter web... && pnpm --dir web run build"
-
-
 def _find_stale_dashboard_pids(*, exclude_pids: set[int] | None = None,
                                scope_home: str | None = None) -> list[int]:
     """PIDs of running ``dashboard``/``serve`` backends the caller may stop.
@@ -1237,69 +1234,28 @@ def _route_named_profile_dashboard(
 
 
 def _resolve_dashboard_web_dist(args, _headless_backend: bool) -> None:
-    """Build or validate the web UI dist before the server imports.
+    """Say which browser page this server serves before the server imports.
 
-    ``serve`` sets HERMES_SERVE_HEADLESS so mount_spa() stays off. Otherwise build
-    unless HERMES_WEB_DIST / --skip-build promise a dist — then verify index.html
-    (else the server serves 404s). --skip-build on the default location gets ONE
-    recovery build; a caller-managed HERMES_WEB_DIST can't be populated.
+    ``serve`` sets HERMES_SERVE_HEADLESS so mount_spa() stays off. The kit ships no dashboard page, so
+    ``hermes dashboard`` only serves one the caller built and named in HERMES_WEB_DIST.
     """
-    from hermes_cli.main import PROJECT_ROOT
-    from hermes_cli.main_web_build import _build_web_ui
     from hermes_cli.process_identity import mark_serve_backend
     mark_serve_backend()  # every backend passes here before its plugins load, whose setup may ask for the role
-    skip_build = getattr(args, "skip_build", False)
     if _headless_backend:
         os.environ["HERMES_SERVE_HEADLESS"] = "1"  # set before web_server import
-    elif "HERMES_WEB_DIST" not in os.environ and not skip_build:
-        if not _build_web_ui(PROJECT_ROOT / "web", fatal=True):
-            sys.exit(1)
-    elif skip_build:
-        _dist_root = (
-            # --build-mode skip trusts the caller to have pre-built the web UI. Verify the dist actually
-            # exists; otherwise the server will start and serve 404s with no obvious cause (issue #23817).
-            Path(os.environ["HERMES_WEB_DIST"])
-            if "HERMES_WEB_DIST" in os.environ
-            else PROJECT_ROOT / "hermes_cli" / "web_dist"
-        )
-        if not (_dist_root / "index.html").exists():
-            # Only the default dist location is recoverable (desktop launches with
-            # --build-mode skip after a wipe of web_dist); a custom HERMES_WEB_DIST
-            # is a caller-managed directory the build cannot populate.
-            # The caller promised a pre-built dist but there isn't one. Instead of hard-failing (issue
-            # #59288 — desktop launches with --build-mode skip after a wipe of web_dist), warn and attempt
-            # ONE recovery build through the normal build path.
-            _recoverable = "HERMES_WEB_DIST" not in os.environ
-            if _recoverable:
-                print(f"⚠ --skip-build was passed but no web dist found at: {_dist_root}")
-                print("  Attempting one recovery build of the web UI...")
-                _build_web_ui(PROJECT_ROOT / "web", fatal=True)
-            if not (_dist_root / "index.html").exists():
-                print(f"✗ --skip-build was passed but no web dist found at: {_dist_root}")
-                if _recoverable:
-                    print("  The recovery build did not produce a usable dist.")
-                print(_PRE_BUILD_HINT)
-                print("  Or drop --skip-build to build automatically.")
-                sys.exit(1)
-            print("  ✓ Recovery build produced a web dist")
-        print(f"→ Skipping web UI build (--skip-build); using dist at {_dist_root}")
-    else:
-        # HERMES_WEB_DIST without --skip-build: the env var points at a
-        # caller-managed dist, so validate it like the --skip-build branch.
-        # HERMES_WEB_DIST is set without --skip-build: the build is skipped (the env var points at a
-        # caller-managed dist), so validate it the same way the --skip-build branch does — otherwise the
-        # server starts and serves 404s with no obvious cause (same failure mode as #23817, via the env-var
-        # path).
-        _dist_root = Path(os.environ["HERMES_WEB_DIST"]).expanduser()
-        if not (_dist_root / "index.html").exists():
-            print(f"✗ HERMES_WEB_DIST is set but no web dist found at: {_dist_root}")
-            print(_PRE_BUILD_HINT)
-            print("  Or unset HERMES_WEB_DIST to build and use the default web UI dist.")
-            sys.exit(1)
-        # web_server reads HERMES_WEB_DIST raw at import (no expanduser), so a
-        # validated "~/dist" would otherwise pass here and still 404 there.
-        os.environ["HERMES_WEB_DIST"] = str(_dist_root)
-        print(f"→ Using web dist from HERMES_WEB_DIST: {_dist_root}")
+        return
+    if "HERMES_WEB_DIST" not in os.environ:
+        print("The old web dashboard is not part of this app. Use the desktop app (hermes desktop), "
+              "or hermes webapp to open it in a browser.")
+        sys.exit(1)
+    _dist_root = Path(os.environ["HERMES_WEB_DIST"]).expanduser()
+    if not (_dist_root / "index.html").exists():
+        print(f"✗ HERMES_WEB_DIST is set but no web dist found at: {_dist_root}")
+        sys.exit(1)
+    # web_server reads HERMES_WEB_DIST raw at import (no expanduser), so a
+    # validated "~/dist" would otherwise pass here and still 404 there.
+    os.environ["HERMES_WEB_DIST"] = str(_dist_root)
+    print(f"→ Using web dist from HERMES_WEB_DIST: {_dist_root}")
 
 
 def _dashboard_validate_serve_args(args, headless_backend, token_file):

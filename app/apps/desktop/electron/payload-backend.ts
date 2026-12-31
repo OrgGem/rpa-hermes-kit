@@ -94,21 +94,6 @@ export function payloadTicketRuntime(
   }
 }
 
-/**
- * The bundled Python payload for a strategy whose update check runs inside
- * it. A stamp that names such a mechanism without a payload is a broken
- * install; say so instead of failing on `payload.storePython`.
- */
-export function requireBundledPayload(mechanism: string, resourcesPath = process.resourcesPath): PayloadInfo {
-  const payload: PayloadInfo | null = bundledPayload(resourcesPath)
-
-  if (!payload) {
-    throw new Error(`${mechanism} updates require the bundled application payload, which this install has none of`)
-  }
-
-  return payload
-}
-
 // ─── update channel ─────────────────────────────────────────────────────────
 //
 // The CLI owns the channel records; Electron only reads the install id for

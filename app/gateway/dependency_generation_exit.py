@@ -94,7 +94,7 @@ def restart_blocker(runner) -> Optional[str]:
             return "agent work in flight"
         if any_buffered_input(runner):
             return "message waiting for a turn"
-        if background_units(runner) or runner._scale_to_zero_has_live_background_work():
+        if background_units(runner) or runner._has_live_background_work():
             return "background work in flight"
         return (_dashboard_mount_busy() or _approval_pending() or _cron_running() or _ledger_busy(runner)
                 or _profile_start_busy(runner) or _store_gates_busy(_served_homes(runner)))

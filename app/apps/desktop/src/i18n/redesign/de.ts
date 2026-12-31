@@ -497,10 +497,6 @@ export const deRedesign: RedesignOverlay = {
     restartNeeded: 'Gespeichert. Starten Sie Hermes neu, damit die neuen Einstellungen wirksam werden.',
     restartFailedManual:
       'Hermes-Neustart fehlgeschlagen – starten Sie Hermes manuell neu und prüfen Sie die Hermes-Logs.',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `Team Gateway übernimmt auf dieser Instanz das Messaging, daher schaltet Hermes die direkte ${platform}-Verbindung bei jedem Start ab. Um sie parallel zum Relay zu betreiben, setze GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true in der Umgebung von Hermes (eine direkte Verbindung verhindert das Herunterskalieren auf null und kann Nachrichten doppelt zustellen).`
-    },
     telegramQr: {
       savedRestarting: 'Telegram gespeichert; Hermes wird neu gestartet…',
       savedRestartFailed: detail => `Telegram gespeichert; Hermes-Neustart fehlgeschlagen${detail}`

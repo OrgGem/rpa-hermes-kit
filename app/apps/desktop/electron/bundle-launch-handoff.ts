@@ -25,6 +25,7 @@ import {
   preparePayloadCopy,
   removeSupersededPayloadCopy
 } from './appimage-payload'
+import { relaunchUpdatedAppImage } from './appimage-relaunch'
 import {
   refreshLinuxBundledGatewayService,
   repairLinuxBundledGatewayService,
@@ -85,7 +86,6 @@ import {
   type StateCompatCheckResult,
   unverifiedStateCompat
 } from './state-compat-guard'
-import { relaunchUpdatedAppImage } from './updater/appimage-client'
 import {
   type PackageActivation,
   repairSourceDesktopShortcuts,
@@ -995,8 +995,8 @@ async function runSourceShortcutRepair(
     readShortcutLink: shortcutPath => shortcuts.readShortcutLink(shortcutPath),
     writeShortcutLink: (shortcutPath, operation, options) => shortcuts.writeShortcutLink(shortcutPath, operation, options),
     resolveActivation: async (): Promise<PackageActivation> => {
-      const { runChannelPowerShell } = await import('./updater/channel-native')
-      const result = await runChannelPowerShell(
+      const { runPowerShell } = await import('./windows-powershell')
+      const result = await runPowerShell(
         RESOLVE_PACKAGE_ACTIVATION_PS,
         JSON.stringify({ executable: process.execPath })
       )

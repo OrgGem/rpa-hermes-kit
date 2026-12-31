@@ -22,8 +22,7 @@ reads as signed out, and a registry write that removes an entry or changes its `
 drops that entry's set.
 
 Cloud sync and native Portal identities (:data:`SERVER_FIELDS`) never come from a client save:
-an edit keeps the stored row's identity only at the same address. :func:`mutate_registry` is the
-sync's own writer.
+an edit keeps the stored row's identity only at the same address.
 """
 
 from __future__ import annotations
@@ -71,7 +70,6 @@ __all__ = [
     "drop_tokens",
     "find_connection",
     "local_machine_display_name",
-    "mutate_registry",
     "public_registry",
     "read_registry",
     "read_tokens",
@@ -339,12 +337,6 @@ def save_machine_facts(measured: dict, facts: dict, hermes_present: Optional[boo
         update_note(measured["id"], store_path().parent, facts=facts, target=ssh_target(measured))
         if hermes_present is not None:
             note_hermes(measured, store_path().parent, hermes_present)
-
-
-def mutate_registry(change: Callable[[dict], tuple[dict, Any]]) -> dict:
-    """Apply *change* (registry -> ``(registry, extra)``) to EVERY row under the store lock: the
-    Cloud machine sync (``hermes_cli.cloud_agents.sync``) writes its rows through this."""
-    return _noted(_mutate(change)[0])
 
 
 def remove_connection(connection_id: str) -> dict:

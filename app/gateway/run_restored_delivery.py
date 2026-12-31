@@ -1,4 +1,4 @@
-"""Candidate selection for resumed sessions, including Relay fronted platforms."""
+"""Candidate selection for resumed sessions."""
 import asyncio
 import logging
 from typing import Any, Optional
@@ -39,8 +39,6 @@ def answers_interrupted_turn(store: Any, session_key: str, held_since: Optional[
 
 def resume_pending_candidates(runner: Any, platform: Optional[Platform] = None) -> Optional[list]:
     """Snapshot pending entries unless enumeration fails or the boot loop breaker trips."""
-    relay = runner._primary_adapters().get(Platform.RELAY) if platform == Platform.RELAY else None
-    fronts = getattr(relay, "fronts_platform", None)
     try:
         runner.session_store._ensure_loaded()
         from gateway.delivery_ledger import ledger_enabled, pending_resume_sessions
@@ -57,8 +55,7 @@ def resume_pending_candidates(runner: Any, platform: Optional[Platform] = None) 
                 and not entry.suspended
                 and entry.origin is not None
                 and entry.resume_reason in runner._AUTO_RESUME_REASONS
-                and (platform is None or entry.origin.platform == platform
-                     or (callable(fronts) and fronts(entry.origin.platform)))
+                and (platform is None or entry.origin.platform == platform)
                 and entry.session_key not in owed
             ]
     except Exception as exc:

@@ -25,7 +25,6 @@ import { setWorkspaceScope } from '@/components/pane-shell/workspace-scope'
 import { RemoteDisplayBanner } from '@/components/remote-display-banner'
 import { ShellModalHosts } from '@/components/shell-modal-hosts'
 import { TipHost } from '@/components/tips'
-import { UpdateHoldOverlay } from '@/components/update-hold-overlay'
 import { emitGatewayEvent } from '@/contrib/events'
 import type { HermesConnection } from '@/global'
 import { getLatestSessionMessages } from '@/hermes'
@@ -1342,7 +1341,6 @@ export function ContribWiring({ children }: { children: ReactNode }) {
         />
         <GatewayConnectingOverlay />
         <StartupOverlay />
-        <UpdateHoldOverlay />
         <CommandPalette />
         <PluginInstallModal />
         <SharedWindowDialogs />

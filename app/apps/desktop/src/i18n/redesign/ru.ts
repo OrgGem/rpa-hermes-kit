@@ -415,10 +415,6 @@ export const ruRedesign: RedesignOverlay = {
     connectingLive: 'Hermes подключается с новыми учётными данными.',
     restartNeeded: 'Сохранено. Перезапустите Hermes, чтобы применить новые настройки.',
     restartFailedManual: 'Не удалось перезапустить Hermes — перезапустите его вручную и проверьте журналы.',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `На этом экземпляре сообщения идут через Team Gateway, поэтому Hermes отключает прямое подключение ${platform} при каждом запуске. Чтобы использовать его вместе с ретранслятором, задайте GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true в окружении Hermes (прямое подключение не даёт экземпляру масштабироваться до нуля и может доставлять сообщения дважды).`
-    },
     telegramQr: {
       savedRestarting: 'Telegram сохранён; Hermes перезапускается…',
       savedRestartFailed: detail => `Telegram сохранён; перезапуск Hermes не удался${detail}`

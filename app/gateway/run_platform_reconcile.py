@@ -712,11 +712,9 @@ class GatewayPlatformReconcileMixin:
     def _primary_platform_wanted(self, platform, platform_config) -> bool:
         """Boot's and the reconcile's one filter: enabled, and under multiplex only with a credential in
         the default profile's own secrets (a secondary may own the token instead)."""
-        from gateway.config import Platform
         from gateway.run import _platform_has_bot_credential
-        from hermes_cli.pool_claim import is_pool_unclaimed
-        if not platform_config.enabled or (platform is Platform.RELAY and is_pool_unclaimed()):
-            return False  # an unclaimed warm-pool slot has no login to provision the relay with
+        if not platform_config.enabled:
+            return False
         return not self._multiplex_on() or _platform_has_bot_credential(platform, platform_config)
 
     def _primary_build_print(self, platform, platform_config) -> BuildPrint:
@@ -1278,7 +1276,7 @@ class GatewayPlatformReconcileMixin:
         return states
 
     def _secondary_platform_states(self, profile_name: str) -> dict:
-        from gateway.config import SHARED_LISTENER_MIRROR_PLATFORMS, Platform
+        from gateway.config import SHARED_LISTENER_MIRROR_PLATFORMS
         from gateway.run import _platform_has_bot_credential, _profile_runtime_scope
         cfg = (getattr(self, "_profile_configs", None) or {}).get(profile_name)
         home = (self._served_profile_homes or {}).get(profile_name)
@@ -1292,7 +1290,7 @@ class GatewayPlatformReconcileMixin:
                 states[p.value] = (
                     "connected" if p in live else "retrying" if p in queued else "disabled" if not c.enabled
                     # Served through the default profile's listener / shared ingress (startup's skips).
-                    else "shared" if p is Platform.RELAY or p.value in SHARED_LISTENER_MIRROR_PLATFORMS
+                    else "shared" if p.value in SHARED_LISTENER_MIRROR_PLATFORMS
                     else "unavailable" if _platform_has_bot_credential(p, c) else "not_configured")
         return states
 

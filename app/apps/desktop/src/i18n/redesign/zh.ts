@@ -492,11 +492,6 @@ export const zhRedesign: RedesignOverlay = {
     connectingLive: '正在使用新凭据连接。',
     restartNeeded: '已保存。请重启 Hermes 以应用你的消息设置。',
     restartFailedManual: 'Hermes 重启失败 — 请手动重启并检查 Hermes 日志。',
-    relayLink: {
-      managedNote: (platform: string) =>
-        `此实例的消息由 Team Gateway 承载，因此 Hermes 每次启动都会关闭 ${platform} 的直连。若要与中继同时使用，请在 Hermes 环境中设置 GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true（直连会使实例无法缩容到零，并可能重复投递消息）。`,
-      managedIntro: '此智能体的账号在 Nous Portal 中关联。'
-    },
     telegramQr: {
       savedRestarting: 'Telegram 已保存；Hermes 正在重启…',
       savedRestartFailed: detail => `Telegram 已保存；Hermes 重启失败${detail}`

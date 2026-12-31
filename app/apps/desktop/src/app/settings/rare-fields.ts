@@ -27,7 +27,6 @@ export const RARE_FIELDS: ReadonlySet<string> = new Set([
   'terminal.daytona_image',
   'terminal.docker_image',
   'terminal.env_passthrough',
-  'terminal.modal_image',
   'terminal.persistent_shell',
   'tool_output.max_bytes',
   'tool_output.max_line_length',
