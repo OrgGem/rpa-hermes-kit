@@ -15216,6 +15216,13 @@ app.on('open-url', (event, url) => {
   handleDeepLink(url)
 })
 
+// On Windows and Linux Chromium's spell checker downloads its dictionaries from a Google server, which a
+// restricted network must not see, so every session runs without a spell-check language; turning the
+// checker off instead would come too late to stop the download. macOS uses the system's own checker.
+if (!IS_MAC) {
+  app.on('session-created', created => created.setSpellCheckerLanguages([]))
+}
+
 app.whenReady().then(async () => {
   if (secondaryBundleHandoff) {
     await runSecondaryBundleHandoff({
@@ -15329,7 +15336,6 @@ app.whenReady().then(async () => {
   installPreviewPageZoom()
 
   ensureWslWindowsFonts()
-  configureSpellChecker()
   registerPowerResumeListeners()
   keepAwake.restore()
   void minimizeToTray.start()
@@ -15418,29 +15424,6 @@ app.whenReady().then(async () => {
     }
   })
 })
-
-// Seed Chromium's spellchecker with the system locale (falling back to en-US).
-// On macOS Electron uses the native spellchecker which ignores this list, but
-// on Windows/Linux Chromium downloads Hunspell dictionaries on demand and
-// won't enable any without an explicit language.
-function configureSpellChecker() {
-  try {
-    const defaultSession = session.defaultSession
-
-    if (!defaultSession || typeof defaultSession.setSpellCheckerLanguages !== 'function') {
-      return
-    }
-
-    const available = defaultSession.availableSpellCheckerLanguages || []
-    const locale = (app.getLocale && app.getLocale()) || 'en-US'
-    const candidates = [locale, locale.split('-')[0], 'en-US', 'en']
-    const chosen = candidates.find(lang => available.includes(lang)) || 'en-US'
-
-    defaultSession.setSpellCheckerLanguages([chosen])
-  } catch (error) {
-    rememberLog(`Spellchecker setup failed: ${errorMessage(error)}`)
-  }
-}
 
 // Does quitting take the agent down with the app? Reads the primary profile's
 // route through the same resolver resolveRemoteBackend uses, plus every backend

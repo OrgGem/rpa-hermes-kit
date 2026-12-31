@@ -32,6 +32,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Đã bỏ khác:** tải theme từ VS Code Marketplace và thú ảo (pet). 14 bộ theme có sẵn và phần cá nhân hóa vẫn còn.
 - **Đã bỏ gửi dữ liệu về Nous:** chia sẻ số liệu sử dụng, tải gói chẩn đoán lên máy chủ Nous. Thay bằng nút **Copy debug report** trong Desktop (Settings → System) và lệnh `cli debug share`: báo cáo chỉ nằm trên máy, khóa bí mật được che.
 - **Đã bỏ tải danh mục model lúc khởi động:** app dùng bản chụp danh mục của models.dev (giấy phép MIT) đi kèm trong zip. Muốn dùng máy chủ riêng thì đặt `models_dev.url` hoặc `model_catalog.url` trong `~/.hermes/config.yaml`.
+- **Đã tắt kiểm tra chính tả trên Windows và Linux:** Chromium tải từ điển từ máy chủ của Google. macOS dùng bộ kiểm tra có sẵn của hệ điều hành nên vẫn hoạt động.
 - **Đã bỏ hình ảnh Hermes cũ:** tranh nền, cánh chim, ảnh nhân vật, bộ ảnh đại diện vẽ sẵn, icon pixel, logo và icon ứng dụng cũ.
 - **Đã bỏ phần không dùng cho Desktop và CLI:** giao diện web cũ (thư mục `web/`; lệnh `cli dashboard` không còn trang để mở), toàn bộ cơ chế tự cập nhật của Desktop, phần nối với Nous cloud (`gateway/relay`, `cloud_agents`), chạy lệnh trên Modal và Vercel, công cụ kiểm tra và phát hành của nhóm phát triển Hermes, công cụ tạo dữ liệu huấn luyện (`batch_runner.py`...). Lệnh của agent vẫn chạy được tại máy, trong Docker, qua SSH hoặc Daytona.
 - **Có sẵn trong zip:** toàn bộ tool, 177 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
