@@ -2,11 +2,9 @@ import type { SessionWorktree } from '@hermes/shared'
 import { atom } from 'nanostores'
 
 import { getApiRequestConnection } from '@/api/client'
-import type { HermesBranchPullRequest } from '@/global'
 import type { GitOwnerRoute } from '@/lib/desktop-git'
 
 import { $primaryGatewayGeneration, $primaryGatewayRoute } from './gateway-primary-route'
-import { branchPrKey, ownedRepoKey, pullRequestBucket } from './pull-requests'
 import {
   $activeSessionId,
   $cronSessions,
@@ -139,9 +137,9 @@ export function clearSessionWorktrees(sessionId: string): void {
 
 const trimSlash = (path: string): string => path.replace(/[\\/]+$/, '') || path
 
-/** The gateway whose machine holds a session's checkouts when it is not the window's: its PRs and
- *  diffs are asked there. Undefined for a session on the window's own connection (any profile:
- *  profiles share the machine's git and `gh`) or with no known connection. */
+/** The gateway whose machine holds a session's checkouts when it is not the window's: its diffs are
+ *  asked there. Undefined for a session on the window's own connection (any profile:
+ *  profiles share the machine's git) or with no known connection. */
 export function sessionGitOwner(sessionId: null | string | undefined): GitOwnerRoute | undefined {
   const owner = knownOwnerForSession(sessionId)
 
@@ -152,30 +150,17 @@ export function sessionGitOwner(sessionId: null | string | undefined): GitOwnerR
   return { connectionId: owner.connectionId, profile: owner.targetProfile ?? owner.profile }
 }
 
-/** The PR a checkout's branch has, under the repo-level key the lookups write. */
-export function sessionBranchPr(
-  branch: Pick<SessionBranch, 'branch' | 'repo'>,
-  prs: Record<string, HermesBranchPullRequest>,
-  owner?: GitOwnerRoute
-): HermesBranchPullRequest | undefined {
-  return branch.branch ? prs[branchPrKey(ownedRepoKey(branch.repo, owner), branch.branch)] : undefined
-}
-
 /**
  * The conversation's live checkouts, one per folder: the composer's own folder
  * first, then each lane's in the order the backend first saw it. A subagent is
  * listed under the checkout it reached last: every lane starts in the folder
  * its parent gave it, and naming all twenty under that folder says nothing
- * (another checkout no lane ended in keeps the lanes that touched it). A checkout
- * whose PR merged or closed is finished work and drops out (a removed folder
- * is already gone from the backend's answer), so a 20-lane fan-out lists only
- * the lanes still in flight.
+ * (another checkout no lane ended in keeps the lanes that touched it). A removed
+ * folder is already gone from the backend's answer.
  */
 export function liveSessionBranches(
   rows: readonly SessionWorktree[],
-  prs: Record<string, HermesBranchPullRequest>,
-  folder?: { branch: null | string; path: string },
-  owner?: GitOwnerRoute
+  folder?: { branch: null | string; path: string }
 ): SessionBranch[] {
   const byPath = new Map<string, SessionBranch>()
   const passedThrough = new Map<string, SessionLane[]>()
@@ -231,11 +216,6 @@ export function liveSessionBranches(
           ? entry
           : { ...entry, lanes: passedThrough.get(entry.path) ?? [] }
       )
-      .filter(entry => {
-        const bucket = pullRequestBucket(sessionBranchPr(entry, prs, owner))
-
-        return bucket !== 'merged' && bucket !== 'closed'
-      })
   )
 }
 
@@ -262,17 +242,3 @@ function checkoutOf(folder: string, branch: null | string, rows: readonly Sessio
   return best ?? folder
 }
 
-/** Branch lookups for every recorded checkout, grouped per repository (one `gh` call each). */
-export function sessionBranchLookups(rows: readonly SessionWorktree[]): Record<string, string[]> {
-  const byRepo: Record<string, string[]> = {}
-
-  for (const row of rows) {
-    const repo = row.repo || trimSlash(row.path)
-
-    if (row.branch && !byRepo[repo]?.includes(row.branch)) {
-      byRepo[repo] = [...(byRepo[repo] ?? []), row.branch]
-    }
-  }
-
-  return byRepo
-}

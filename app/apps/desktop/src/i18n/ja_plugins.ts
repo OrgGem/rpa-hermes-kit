@@ -22,7 +22,7 @@ export const jaPluginSettings = {
         'Hermes はインストール結果の待機を終了しましたが、プラグインのインストールはまだ進行中の可能性があります。この画面を閉じ、再インストールする前にプラグイン一覧を再スキャンしてください。',
       installFromGit: 'Git からインストール',
       reviewRepository: 'リポジトリを確認',
-      repoPlaceholder: 'https://github.com/owner/repo',
+      repoPlaceholder: 'https://git.example.com/team/plugin.git',
       toolsConnected: n => `${n} 個のツールを接続しました`,
       skillsReady: names =>
         names.length === 1 ? `スキル ${names[0]} の準備ができました` : `${names.length} 個のスキルの準備ができました`,

@@ -25,7 +25,10 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 - **Không cần API key để cài và mở app:** gateway tự khởi động, Desktop kết nối được. Lần mở đầu chọn "I'll choose a provider later", rồi thêm nhà cung cấp trong Settings → Providers khi cần chat.
 - **Skill từ NocoBase:** Hermes Market liệt kê và cài skill từ Skill Registry của tổ chức, thay cho các kho công cộng trên internet.
 - **Đã bỏ:** Telegram, Discord, Slack, WhatsApp và mọi kênh nhắn tin khác, skill mạng xã hội, các nhà cung cấp LLM còn lại, trang About & Updates cùng mọi nút cập nhật trong Desktop, danh mục skill/plugin công cộng trong Desktop.
-- **Có sẵn trong zip:** toàn bộ tool, 178 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
+- **Đã bỏ liên kết tài liệu:** mọi nút và liên kết mở trang tài liệu, hỗ trợ, mã nguồn bên ngoài trong Desktop. Trang đăng nhập và liên kết nằm trong nội dung chat vẫn mở được.
+- **Đã bỏ GitHub:** tạo/xem pull request, lệnh `gh`, `GITHUB_TOKEN`, skill `github`, cài skill/plugin từ GitHub, webhook trả lời vào GitHub, `cli update`. Git cục bộ (commit, nhánh, worktree, push) vẫn dùng được; plugin cài được bằng URL Git của máy chủ riêng.
+- **Đã bỏ Hugging Face:** nhà cung cấp LLM Hugging Face, trang Local models, tải trace lên Hugging Face, tự tải model giọng nói (xem [Nhận dạng giọng nói tại máy](#nhận-dạng-giọng-nói-tại-máy)).
+- **Có sẵn trong zip:** toàn bộ tool, 177 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)
 
@@ -221,6 +224,17 @@ Mẫu UTCP manual:
 - Chỉ chấp nhận https, trừ địa chỉ trên chính máy này. API nội bộ dùng http: thêm `--allow-http`.
 - Chưa hỗ trợ: tải tệp lên (multipart) và các kiểu gọi `cli`, `mcp`, `sse`, `streamable_http`; các tool đó bị bỏ qua và được liệt kê khi thêm.
 - Tệp nằm ở `~/.hermes/utcp/<tên>.json`, sửa tay được.
+
+## Nhận dạng giọng nói tại máy
+
+Hermes không tự tải model. Muốn chuyển giọng nói thành chữ ngay trên máy thì chép model vào thư mục dữ liệu của Hermes (`~/.hermes`):
+
+| Bộ máy | Chép vào |
+|---|---|
+| faster-whisper | `cache/whisper/<cỡ>/` (ví dụ `cache/whisper/base/`), gồm `model.bin`, `config.json`, `tokenizer.json`, `vocabulary.txt` |
+| whisper.cpp | `cache/whisper.cpp/`, gồm `ggml-base.bin` và `ggml-silero-v6.2.0.bin` |
+
+Thiếu file thì Hermes báo rõ cần file nào, đặt ở đâu.
 
 ## Phát triển
 

@@ -29,22 +29,16 @@ logger = logging.getLogger(__name__)
 # deploy-site.yml mirrors the docs feed here (CDN77 over R2) after every Pages deploy.
 DEFAULT_CATALOG_URL = "https://hermes-assets.nousresearch.com/api/model-catalog.json"
 # The docs URL is the same bytes; the docs site sits behind Vercel, which occasionally 403s
-# non-browser clients (bot challenge), and the raw GitHub copies are not bot-gated.
-# Order matters: the manifest lives in the docs app's public tree, so its raw
-# path is preferred; the legacy website/static path stays last because
-# released clients fetch it and a web redirect cannot repair a raw path.
-# scripts/build_model_catalog.py keeps the two byte-identical.
+# non-browser clients (bot challenge).
 DEFAULT_CATALOG_FALLBACK_URLS: tuple[str, ...] = (
     "https://hermes-agent.nousresearch.com/docs/api/model-catalog.json",
-    "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/apps/docs/public/api/model-catalog.json",
-    "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/website/static/api/model-catalog.json",
 )
 DEFAULT_TTL_MINUTES = 20
 # Legacy key, honoured only when the user set it explicitly; ``ttl_minutes`` is the shipped default.
 DEFAULT_TTL_HOURS = DEFAULT_TTL_MINUTES / 60.0
 DEFAULT_FETCH_TIMEOUT = 8.0
 # After a failed fetch the same URL is not retried in this process for this long: an offline user
-# would otherwise wait out the timeout (primary + 3 fallback URLs, ~32 s) on every cold picker build,
+# would otherwise wait out the timeout (primary + fallback URL, ~16 s) on every cold picker build,
 # or start another background attempt on every stale open. Same window as the models.dev registry's
 # failure backoff.
 FETCH_RETRY_DELAY_SECONDS = 300.0

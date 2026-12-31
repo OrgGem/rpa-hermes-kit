@@ -57,8 +57,7 @@ hermes tools [list|enable NAME|disable NAME]   Per-platform toolsets (curses UI 
 hermes skills list|browse|search QUERY|inspect ID
 hermes skills install ID    Hub identifier OR a direct https://…/SKILL.md URL
 hermes skills config        Enable/disable skills per platform
-hermes skills check|update|uninstall|publish PATH
-hermes skills tap add REPO  Add a GitHub repo as a skill source
+hermes skills check|update|uninstall
 hermes bundles              Skill bundles (one /<name> alias loads several skills)
 ```
 
@@ -133,7 +132,7 @@ hermes send                 One-off message through a gateway platform
 hermes pairing / plugins / insights / journey / computer-use
 hermes acp                  ACP server (IDE integration)
 hermes completion bash|zsh|fish
-hermes update / uninstall
+hermes uninstall
 ```
 
 Plugin- and provider-supplied subcommands (e.g. `hermes photon setup`) only appear once their plugin is installed/active. Importing from OpenClaw, Claude Code, Codex CLI or Cursor (`hermes import-agent <agent>`, plus the older `hermes claw migrate|cleanup`) comes from the `agent-importers` plugin; a fresh `hermes setup` that finds one of those agents offers to install it.

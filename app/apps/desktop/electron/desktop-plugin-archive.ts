@@ -43,10 +43,6 @@ export function resolvePluginArchiveUrl(gitUrl: string, sha: string): string | n
     return null
   }
 
-  if (host === 'github.com' && segments.length === 2) {
-    return `https://codeload.github.com/${segments.join('/')}/zip/${sha}`
-  }
-
   if (host === 'gitlab.com' && segments.length >= 2) {
     return `https://gitlab.com/${segments.join('/')}/-/archive/${sha}/${segments.at(-1)}-${sha}.zip`
   }

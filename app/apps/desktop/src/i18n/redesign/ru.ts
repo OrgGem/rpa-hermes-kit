@@ -637,7 +637,7 @@ export const ruRedesign: RedesignOverlay = {
   },
   statusStack: {
     coding: {
-      agentShip: 'Попросить агента открыть PR'
+      agentShip: 'Попросить агента закоммитить и отправить'
     },
     control: {
       waitSession: target => `Ожидание чата ${target}`,

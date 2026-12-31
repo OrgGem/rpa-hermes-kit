@@ -48,13 +48,13 @@ import { relativeTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { $findInPage } from '@/store/find-in-page'
 
-import { $githubPrCardTarget, closeGithubPrCard, placeGithubPrCard } from './github-pr-link'
-
-// Same rhythm as the PR card and the sidebar's subagent popover (WCAG 1.4.13): a short hover delay so
+// Same rhythm as the sidebar's subagent popover (WCAG 1.4.13): a short hover delay so
 // a pointer crossing the transcript does not flash cards, and a grace period that lets the pointer
 // travel from the link into the card.
 export const LINEAR_CARD_OPEN_DELAY_MS = 240
 export const LINEAR_CARD_HIDE_GRACE_MS = 160
+const CARD_GAP_PX = 6
+const VIEWPORT_MARGIN_PX = 8
 // A link starts its lookup once within this distance of the visible transcript.
 const NEAR_VIEWPORT_MARGIN = '200px'
 // At most this many label tags in the card's footer; the rest are left to Linear itself.
@@ -134,10 +134,8 @@ function heldOpen({ anchorEl }: CardTarget): boolean {
   return pointerAnchor === anchorEl || anchorEl.contains(document.activeElement)
 }
 
-/** Opens a card, closing any open PR card first: one hover card at a time across the chat. */
 function showCard(target: CardTarget) {
   target.onOpen?.()
-  closeGithubPrCard()
   $linearIssueCardTarget.set(target)
 }
 
@@ -195,14 +193,28 @@ export function closeLinearIssueCard() {
   scheduleHide(true)
 }
 
-// A PR card opening elsewhere in the chat takes over: one hover card at a time. Listening here, not
-// in the card, also drops a Linear request still loading or waiting out its open delay, so it can't
-// open beside the PR card later.
-$githubPrCardTarget.listen(target => {
-  if (target) {
-    closeLinearIssueCard()
+/** Below the link when it fits, else above; clamped inside the window's 8px margins. */
+function placeCard(
+  anchor: Pick<DOMRect, 'bottom' | 'left' | 'right' | 'top'>,
+  card: { height: number; width: number },
+  viewport: { height: number; width: number },
+  rtl = false
+): { left: number; placement: 'above' | 'below'; top: number } {
+  const below = anchor.bottom + CARD_GAP_PX
+  const above = anchor.top - CARD_GAP_PX - card.height
+  const fitsBelow = below + card.height <= viewport.height - VIEWPORT_MARGIN_PX
+  const placement = fitsBelow || above < VIEWPORT_MARGIN_PX ? 'below' : 'above'
+  const rawTop = placement === 'below' ? below : above
+  const maxTop = Math.max(VIEWPORT_MARGIN_PX, viewport.height - card.height - VIEWPORT_MARGIN_PX)
+  const rawLeft = rtl ? anchor.right - card.width : anchor.left
+  const maxLeft = Math.max(VIEWPORT_MARGIN_PX, viewport.width - card.width - VIEWPORT_MARGIN_PX)
+
+  return {
+    left: Math.round(Math.max(VIEWPORT_MARGIN_PX, Math.min(maxLeft, rawLeft))),
+    placement,
+    top: Math.round(Math.max(VIEWPORT_MARGIN_PX, Math.min(maxTop, rawTop)))
   }
-})
+}
 
 // ── card ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -360,7 +372,7 @@ function useCardEscape() {
   }, [])
 }
 
-type CardCoords = ReturnType<typeof placeGithubPrCard>
+type CardCoords = ReturnType<typeof placeCard>
 
 function useCardPosition(
   anchorEl: HTMLElement,
@@ -376,7 +388,7 @@ function useCardPosition(
       const rect = toLayoutRect(rawRect, browserUiScale(anchorEl))
 
       setCoords(
-        placeGithubPrCard(
+        placeCard(
           rect,
           { height: el?.offsetHeight || 160, width: el?.offsetWidth || 336 },
           layoutViewport(undefined, el ?? anchorEl),

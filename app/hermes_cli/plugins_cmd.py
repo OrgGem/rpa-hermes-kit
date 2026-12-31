@@ -344,49 +344,38 @@ def _sanitize_plugin_name(name: str, plugins_dir: Path, *, allow_subdir: bool = 
     return target
 
 
-_GITHUB_BROWSER_SEGMENTS = {
-    "actions", "blob", "commit", "commits", "issues", "pull", "pulls", "releases", "tree", "wiki",
-}
 _URL_SCHEMES = ("https://", "http://", "git@", "ssh://", "file://")
 
 
+def _names_github(git_url: str) -> bool:
+    """Whether *git_url* points at github.com (``https://``, ``ssh://`` or ``git@host:path``)."""
+    from urllib.parse import urlsplit
+    authority = git_url.partition(":")[0] if git_url.startswith("git@") else urlsplit(git_url).netloc
+    host = authority.rpartition("@")[2].partition(":")[0].lower()
+    return host == "github.com" or host.endswith(".github.com")
+
+
 def _resolve_git_url(identifier: str) -> tuple[str, Optional[str]]:
-    """Turn an identifier into a cloneable Git URL and optional subdirectory.
+    """Turn a Git URL into a cloneable URL and optional subdirectory. GitHub is refused: this kit runs
+    where it cannot be reached, so plugins come from the organisation's own Git server.
 
     ``http://`` and ``file://`` are accepted but trigger a security warning at install time.
     """
-    if identifier.startswith(_URL_SCHEMES):
-        if identifier.startswith("https://github.com/"):
-            path = identifier[len("https://github.com/") :]
-            path = path.split("?", 1)[0].split("#", 1)[0].strip("/")
-            parts = path.split("/")
-            if len(parts) >= 3 and all(parts[:2]) and parts[2] in _GITHUB_BROWSER_SEGMENTS:
-                repo = parts[1].removesuffix(".git")
-                subdir = None
-                if parts[2] == "tree" and len(parts) >= 5:
-                    subdir = "/".join(p for p in parts[4:] if p).strip("/") or None
-                return f"https://github.com/{parts[0]}/{repo}.git", subdir
-
-        # Explicit ``#subdir`` fragment — unambiguous for any scheme.
-        if "#" in identifier:
-            git_url, _, frag = identifier.partition("#")
-            return git_url, (frag.strip("/") or None)
-        # Natural ``.git/`` boundary (GitHub-style URLs).
-        git_url, marker, subdir = identifier.partition(".git/")
-        if marker:
-            return git_url + ".git", (subdir.strip("/") or None)
-        return identifier, None
-
-    # owner/repo[/subdir...] or owner/repo#subdir shorthand (the catalog spells subdirs with ``#``).
-    identifier, _, fragment = identifier.partition("#")
-    parts = [p for p in identifier.strip("/").split("/") if p]
-    if len(parts) >= 2:
-        subdir = "/".join([*parts[2:], *fragment.split("/")]).strip("/")
-        return f"https://github.com/{parts[0]}/{parts[1]}.git", (subdir or None)
-    raise ValueError(
-        f"Invalid plugin identifier: '{identifier}'. "
-        "Use a Git URL or 'owner/repo' shorthand (optionally with a subdirectory: "
-        "'owner/repo/path/to/plugin').")
+    if not identifier.startswith(_URL_SCHEMES):
+        raise ValueError(
+            f"Invalid plugin identifier: '{identifier}'. Use the full Git URL of your own server "
+            "(optionally with a subdirectory: 'https://git.example.com/team/plugins.git#my-plugin').")
+    if _names_github(identifier):
+        raise ValueError("Installing plugins from GitHub is turned off in this app. Use a Git URL on your own server.")
+    # Explicit ``#subdir`` fragment — unambiguous for any scheme.
+    if "#" in identifier:
+        git_url, _, frag = identifier.partition("#")
+        return git_url, (frag.strip("/") or None)
+    # Natural ``.git/`` boundary.
+    git_url, marker, subdir = identifier.partition(".git/")
+    if marker:
+        return git_url + ".git", (subdir.strip("/") or None)
+    return identifier, None
 
 
 def _resolve_subdir_within(clone_root: Path, subdir: str) -> Path:

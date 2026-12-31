@@ -3,7 +3,7 @@ import { atom, computed } from 'nanostores'
 import { $apiRequestScope } from '@/api/client'
 import { togglePaneReveal } from '@/components/pane-shell'
 import { isNarrowViewport, isPaneVisible, revealTreePane } from '@/components/pane-shell/tree/store'
-import type { HermesReviewFile, HermesReviewList, HermesReviewScope, HermesReviewShipInfo } from '@/global'
+import type { HermesReviewFile, HermesReviewList, HermesReviewScope } from '@/global'
 import { desktopFsCacheKey, type DesktopFsSessionScope, desktopGitRoot } from '@/lib/desktop-fs'
 import { desktopGit, desktopGitFor, type GitOwnerRoute } from '@/lib/desktop-git'
 import { hostHas } from '@/lib/host-capabilities'
@@ -12,9 +12,8 @@ import { isUnderPath } from '@/lib/path-compare'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { modeBound } from '@/store/interface-mode'
 
-import { refreshRepoStatus, repoStatusForCwd } from './coding-status'
+import { refreshRepoStatus } from './coding-status'
 import { noteAreaClosed, recordFeatureUse } from './desktop-metrics'
-import { stampSessionPrBranch } from './pull-requests'
 import {
   canProbeGitRoot,
   matchReviewFile,
@@ -49,7 +48,7 @@ export type { ReviewScopeSource, ReviewTurnFile, ReviewTurnOpenOptions } from '.
 // Diff scope is selectable: 'uncommitted' (the review-before-commit default),
 // 'branch' (committed work vs the trunk merge-base), and 'lastTurn' (everything
 // since the current turn began, driven by $reviewTurnBase or turn fallback).
-// Mutations and the commit/PR ship bar are uncommitted-only.
+// Mutations and the commit ship bar are uncommitted-only.
 
 // Must match the review <Pane id> in desktop-controller (the forced-reveal
 // event is addressed by pane id).
@@ -61,7 +60,6 @@ const TREE_MODE_KEY = 'hermes.desktop.reviewTreeMode'
 const SCOPE_KEY = 'hermes.desktop.reviewScope'
 const SELECTED_KEY = 'hermes.desktop.reviewSelectedPath'
 const REVIEW_REFRESH_DEBOUNCE_MS = 100
-const SHIP_INFO_STALE_MS = 30_000
 
 // Persisted so the pane stays open across reloads (like the other rail panes).
 // Simple mode rests it closed without touching the preference; ⌘G still opens
@@ -188,7 +186,6 @@ export const $reviewDiffLoading = atom(false)
 
 // Ship state: gh availability + this branch's PR, and a busy flag for the
 // commit/push/PR action bar (disables buttons + shows progress).
-export const $reviewShipInfo = atom<HermesReviewShipInfo>({ ghReady: false, pr: null })
 export const $reviewShipBusy = atom(false)
 
 // True while a commit message is being generated (drives the input's spinner).
@@ -310,8 +307,6 @@ let reviewRefreshSeq = 0
 let reviewOpenSeq = 0
 let reviewRefreshTimer: ReturnType<typeof setTimeout> | null = null
 let reviewSelectionSeq = 0
-let shipInfoSeq = 0
-let shipInfoLastCheckedAt = 0
 let suppressScopeMove = false
 let suppressOpenRefresh = false
 
@@ -739,37 +734,6 @@ export function clearReviewSelection(): void {
 
 // ── View state ───────────────────────────────────────────────────────────────
 
-export async function refreshShipInfo(): Promise<void> {
-  const ctx = reviewCtx()
-  const seq = (shipInfoSeq += 1)
-
-  if (!ctx) {
-    $reviewShipInfo.set({ ghReady: false, pr: null })
-
-    return
-  }
-
-  try {
-    const info = await ctx.review.shipInfo(ctx.cwd)
-
-    if (seq === shipInfoSeq && repoCwd() === ctx.cwd) {
-      $reviewShipInfo.set(info)
-      shipInfoLastCheckedAt = Date.now()
-    }
-  } catch {
-    if (seq === shipInfoSeq) {
-      $reviewShipInfo.set({ ghReady: false, pr: null })
-      shipInfoLastCheckedAt = Date.now()
-    }
-  }
-}
-
-function refreshShipInfoIfStale(): void {
-  if (Date.now() - shipInfoLastCheckedAt > SHIP_INFO_STALE_MS) {
-    void refreshShipInfo()
-  }
-}
-
 function revealPaneSurface(wasOpen: boolean): void {
   if (isNarrowViewport()) {
     if (!wasOpen) {
@@ -821,7 +785,6 @@ export function openReview(scopeCwd: null | string = null, scopeTarget = 'main')
   recordFeatureUse('review_pane', Date.now(), !$reviewOpen.get())
   setReviewOpenSilently(true)
   void refreshReview()
-  void refreshShipInfo()
 }
 
 export function closeReview(): void {
@@ -1254,7 +1217,6 @@ async function runTurnOpen(params: TurnOpenParams, openSeq: number): Promise<voi
 
   $reviewScopeSource.set(nextSource)
   setScopeCwdSilently(nextSource === 'session' ? null : targetRepo)
-  void refreshShipInfo()
 
   const repoTurnFiles = turnFilesForRepo(turnFiles, rootByPath, targetRepo)
   const fallbackPaths = (repoTurnFiles.length > 0 ? repoTurnFiles : turnFiles).map(file => file.path)
@@ -1304,7 +1266,6 @@ export function revealReview(
     setReviewOwner(target)
     setScopeCwdSilently(trimmed)
     void refreshReview()
-    void refreshShipInfo()
   }
 
   if (wasOpen && cancelsTurnOpen) {
@@ -1341,7 +1302,6 @@ export async function openReviewForPath(
     if (!wasOpen) {
       setReviewOpenSilently(true)
       recordFeatureUse('review_pane')
-      void refreshShipInfo()
     }
 
     revealPaneSurface(wasOpen)
@@ -1377,7 +1337,6 @@ export async function switchReviewRepo(targetRepo: string): Promise<void> {
   $reviewScopeSource.set(nextSource)
   setScopeCwdSilently(nextSource === 'session' ? null : trimmed)
   clearReviewSelection()
-  void refreshShipInfo()
 
   const turnFiles = $reviewTurnFiles.get()
   const turnRoots = $reviewTurnRoots.get()
@@ -1417,7 +1376,6 @@ export function resetReviewScopeToSession(): void {
 
   if ($reviewOpen.get()) {
     void refreshReview()
-    void refreshShipInfo()
   }
 }
 
@@ -1495,7 +1453,7 @@ export async function confirmRevert(): Promise<void> {
   }
 }
 
-// ── Ship flow (commit / push / PR) ───────────────────────────────────────────
+// ── Ship flow (commit / push) ───────────────────────────────────────────
 
 // Serialize ship actions behind one busy flag so the bar can't double-fire.
 async function runShip<T>(action: () => Promise<T>): Promise<T> {
@@ -1519,7 +1477,6 @@ export async function commitChanges(message: string, opts: { push?: boolean } = 
     await ctx.review.commit(ctx.cwd, message.trim(), Boolean(opts.push))
     await refreshReview()
     void refreshRepoStatus(repoCwd())
-    void refreshShipInfo()
   })
 }
 
@@ -1580,46 +1537,6 @@ export async function pushChanges(): Promise<void> {
 
   await runShip(async () => {
     await ctx.review.push(ctx.cwd)
-    void refreshShipInfo()
-  })
-}
-
-// PR button: open the existing PR in the browser, or create one (pushing first)
-// then open it. Caller gates this on shipInfo.ghReady.
-export async function createOrOpenPr(): Promise<void> {
-  const ctx = reviewCtx()
-
-  if (!ctx) {
-    return
-  }
-
-  const existing = $reviewShipInfo.get().pr
-
-  if (existing?.url) {
-    void window.hermesDesktop?.openExternal?.(existing.url)
-
-    return
-  }
-
-  await runShip(async () => {
-    const { url } = await ctx.review.createPr(ctx.cwd)
-
-    if (url) {
-      void window.hermesDesktop?.openExternal?.(url)
-    }
-
-    // The session recorded its branch when it started; the checkout may have
-    // moved since, so bind the conversation to the branch the PR actually came
-    // from — otherwise a session that began on trunk badges whatever else lives
-    // on trunk, or nothing.
-    const session = $sessions.get().find(s => s.id === $selectedStoredSessionId.get())
-    const branch = repoStatusForCwd(ctx.cwd).get()?.branch
-
-    if (session?.git_repo_root && branch) {
-      stampSessionPrBranch(session.id, session.git_repo_root, branch)
-    }
-
-    void refreshShipInfo()
   })
 }
 
@@ -1647,7 +1564,6 @@ let prevBusy = $busy.get()
 $busy.subscribe(busy => {
   if (prevBusy && !busy && shouldAutoRefreshOpenPane()) {
     scheduleReviewRefresh()
-    refreshShipInfoIfStale()
   }
 
   prevBusy = busy
@@ -1732,7 +1648,6 @@ function onReviewRepoMoved(): void {
     $reviewFiles.set([])
     $reviewLoading.set(true)
     scheduleReviewRefresh()
-    void refreshShipInfo()
   }
 }
 
@@ -1850,7 +1765,6 @@ $reviewOpen.subscribe(open => {
   if (becameOpen && !suppressOpenRefresh && shouldAutoRefreshOpenPane()) {
     $reviewLoading.set(true)
     scheduleReviewRefresh()
-    void refreshShipInfo()
   }
 })
 
@@ -1895,7 +1809,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('focus', () => {
     if (shouldAutoRefreshOpenPane()) {
       scheduleReviewRefresh()
-      refreshShipInfoIfStale()
     }
   })
 }

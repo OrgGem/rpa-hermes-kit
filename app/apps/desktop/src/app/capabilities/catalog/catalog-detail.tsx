@@ -9,7 +9,6 @@ import { DialogTitle } from '@/components/ui/dialog'
 import { Reel } from '@/components/ui/reel'
 import { RowButton } from '@/components/ui/row-button'
 import { useI18n } from '@/i18n'
-import { ExternalLink } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -31,10 +30,8 @@ interface CatalogDetailProps {
   dialog: boolean
 }
 
-/** Title, author line and outbound links at the top of the inspector. */
+/** Title and author line at the top of the inspector. */
 function CatalogDetailHeader({ entry, action, dialog }: { entry: CatalogEntry; action: ReactNode; dialog?: boolean }) {
-  const { t } = useI18n()
-  const c = t.catalog
   const Title = dialog ? DialogTitle : 'h3'
 
   return (
@@ -51,12 +48,6 @@ function CatalogDetailHeader({ entry, action, dialog }: { entry: CatalogEntry; a
               </div>
             </div>
           </div>
-          {(entry.sourceUrl || entry.docsUrl) && (
-            <div className="flex flex-wrap gap-3 text-xs">
-              {entry.sourceUrl && <ExternalLink href={entry.sourceUrl}>{c.repository}</ExternalLink>}
-              {entry.docsUrl && <ExternalLink href={entry.docsUrl}>{c.documentation}</ExternalLink>}
-            </div>
-          )}
         </header>
   )
 }

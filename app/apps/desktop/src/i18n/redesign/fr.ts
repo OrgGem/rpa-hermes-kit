@@ -787,7 +787,7 @@ export const frRedesign: RedesignOverlay = {
   },
   statusStack: {
     coding: {
-      agentShip: 'Demander à l’agent d’ouvrir une PR'
+      agentShip: 'Demander à l’agent de committer et pousser'
     },
     control: {
       loopDeferredNotice: 'Un objectif actif contrôle actuellement la discussion.',

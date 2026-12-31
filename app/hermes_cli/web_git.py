@@ -9,10 +9,8 @@ non-repo; mutations raise so the renderer can toast. ``cwd`` is already hardened
 from __future__ import annotations
 
 import itertools
-import json
 import os
 import re
-import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -509,139 +507,6 @@ def review_commit_context(cwd: str, path_allowed: Callable[[Path], bool] | None 
         if len(untracked) > len(visible):
             diff += f"#   ... {len(untracked) - len(visible)} more omitted\n"
     return {"diff": diff or "", "recent": _git_line(cwd, ["log", "-n", "10", "--pretty=format:%s"])}
-
-
-# ── ship flow (gh) ───────────────────────────────────────────────────────────
-
-
-def _gh(cwd: str, args: list[str]) -> tuple[bool, str, str]:
-    """``(ok, stdout, stderr)`` of ``gh`` in ``cwd``. Never raises on non-zero exit —
-    the caller decides what a failure means, and the real reason rides in stderr."""
-    if not shutil.which("gh"):
-        return False, "", ""
-    # GH_PROMPT_DISABLED: gh's documented kill-switch for interactive prompts.
-    env = noninteractive_git_env()
-    env["GH_PROMPT_DISABLED"] = "1"
-    proc = _run(["gh", *args], cwd, _GH_TIMEOUT, env)
-    if proc is None:
-        return False, "", ""
-    return proc.returncode == 0, proc.stdout or "", proc.stderr or ""
-
-
-def _gh_json(cwd: str, args: list[str]):
-    """Parsed JSON stdout of a successful gh call, else None."""
-    ok, out, _stderr = _gh(cwd, args)
-    if not ok:
-        return None
-    try:
-        return json.loads(out)
-    except json.JSONDecodeError:
-        return None
-
-
-def review_ship_info(cwd: str) -> dict:
-    """gh availability/auth + this branch's PR. ghReady false when gh missing/unauthed, or when git
-    is macOS's CLT stub: gh reads the branch and repo with git, so neither the PR lookup nor
-    Create PR (gated on ghReady) can run without launching it."""
-    if not _is_dir(cwd) or _git_argv0_unusable(["git"], cwd=cwd):
-        return {"ghReady": False, "pr": None}
-    # `auth status` exits 1 when ANY stored account or host is stale; `repo view` then asks whether the
-    # login gh uses for THIS repository works.
-    if not any(_gh(cwd, args)[0] for args in (["auth", "status"], ["repo", "view", "--json", "url"])):
-        return {"ghReady": False, "pr": None}
-    pr = _gh_json(cwd, ["pr", "view", "--json", "url,state,number"])
-    if pr and pr.get("url"):
-        return {"ghReady": True, "pr": {"url": pr["url"], "state": pr.get("state"), "number": pr.get("number")}}
-    return {"ghReady": True, "pr": None}
-
-
-# GraphQL asks per branch so the answer can't be crowded out like a `gh pr list`
-# page. Aliases carry many branches per request; 50 stays inside GitHub's node budget.
-_PR_QUERY_BRANCH_CHUNK = 50
-_PR_QUERY_BRANCH_CAP = 300
-_PR_NODE_FIELDS = "number state isDraft isCrossRepository title url headRefName"
-
-
-def _pr_query(owner: str, name: str, branches: list[str], numbers: list[int]) -> str:
-    fields = [
-        f"b{i}: pullRequests(headRefName: {json.dumps(branch)}, first: 5, "
-        f"orderBy: {{field: CREATED_AT, direction: DESC}}) "
-        f"{{ nodes {{ {_PR_NODE_FIELDS} }} }}"
-        for i, branch in enumerate(branches)
-    ]
-    # A PR recovered from a transcript is known by number; asking directly also
-    # yields its branch, so it lands in the same by-branch map.
-    fields += [f"n{i}: pullRequest(number: {n}) {{ {_PR_NODE_FIELDS} }}" for i, n in enumerate(numbers)]
-    return (f"query {{ repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{\n"
-            + "\n".join(fields) + "\n} }")
-
-
-def _pr_payload(pr: dict) -> dict:
-    return {"branch": str(pr.get("headRefName")), "draft": bool(pr.get("isDraft")),
-            "number": int(pr.get("number") or 0), "state": str(pr.get("state") or "").lower(),
-            "title": str(pr.get("title") or ""), "url": str(pr.get("url") or "")}
-
-
-def _own_pr(key: str, field: dict) -> dict | None:
-    """The PR a GraphQL alias resolved to. Asked-by-number (``n<i>``) → ours by construction (a
-    fork PR can't come from our own transcript). Fork PRs share our branch namespace (a
-    contributor's `main` would badge a trunk session with a stranger's PR), so by-branch
-    lookups only count own-repo nodes."""
-    if key.startswith("n"):
-        return field
-    return next((n for n in (field.get("nodes") or []) if n and not n.get("isCrossRepository")), None)
-
-
-def review_pr_list(cwd: str, branches: list[str], numbers: list[int] | None = None) -> dict:
-    """PRs on the given branches (plus any asked for by number) — queried per branch
-    rather than paging the repo's newest PRs and hoping ours are in the page."""
-    not_ready = {"ghReady": False, "prs": []}
-    if not _is_dir(cwd):
-        return not_ready
-    wanted = list(dict.fromkeys(str(b) for b in (branches or []) if b))[:_PR_QUERY_BRANCH_CAP]
-    by_number = list(dict.fromkeys(int(n) for n in (numbers or []) if n))[:_PR_QUERY_BRANCH_CAP]
-    if (not wanted and not by_number) or _git_argv0_unusable(["git"], cwd=cwd):  # gh reads the repo from git
-        return not_ready
-    repo_ok, repo_out, _repo_err = _gh(cwd, ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])
-    owner, _, name = repo_out.strip().partition("/")
-    if not repo_ok or not owner or not name:
-        # gh missing, unauthenticated, or no GitHub remote — all "nothing to badge".
-        return not_ready
-
-    prs: list[dict] = []
-    step = _PR_QUERY_BRANCH_CHUNK
-    chunks = ([(wanted[i:i + step], []) for i in range(0, len(wanted), step)]
-              + [([], by_number[i:i + step]) for i in range(0, len(by_number), step)])
-    for branch_chunk, number_chunk in chunks:
-        # A failed/malformed chunk drops its branches; the rest still resolve.
-        data = _gh_json(cwd, ["api", "graphql", "-f", f"query={_pr_query(owner, name, branch_chunk, number_chunk)}"])
-        repository = ((data or {}).get("data") or {}).get("repository") or {}
-        for key, field in repository.items():
-            pr = _own_pr(key, field) if field else None
-            if pr and pr.get("headRefName"):
-                prs.append(_pr_payload(pr))
-    return {"ghReady": True, "prs": prs}
-
-
-def review_create_pr(cwd: str) -> dict:
-    """Create a PR for the current branch (push first), letting gh fill title/body."""
-    if _git_argv0_unusable(["git"], cwd=cwd):  # gh pr create --fill reads the branch and commits with git
-        raise RuntimeError("git is not available")
-    try:
-        _review_push(cwd)
-    except RuntimeError:
-        pass
-    created, out, err = _gh(cwd, ["pr", "create", "--fill"])
-    if not created:
-        # gh's own stderr says why the create failed ("no commits between main
-        # and feature", a missing upstream, a publish-email refusal). The generic
-        # fallback lied whenever gh itself was fine — keep it only for the case
-        # gh reported nothing (#87731). Bounded: a toast carries the tail, not
-        # the whole traceback.
-        detail = err.strip()[-_GH_ERR_TAIL_CHARS:] or "is gh installed and authenticated?"
-        raise RuntimeError(f"gh pr create failed: {detail}")
-    url = next((line for line in reversed(out.strip().splitlines()) if line.strip()), "")
-    return {"url": url}
 
 
 # ── worktrees & branches ─────────────────────────────────────────────────────

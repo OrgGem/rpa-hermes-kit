@@ -3,7 +3,7 @@ import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useMemo
 import { Link } from 'react-router'
 
 import { agentCapabilityHref } from '@/app/agent-settings/settings-routes'
-import { settingsOwnerElsewhere, useSettingsOwner } from '@/app/settings/profile-scope'
+import { useSettingsOwner } from '@/app/settings/profile-scope'
 import { PageLoader } from '@/components/page-loader'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -891,19 +891,8 @@ function useLibraryHref(kind: CatalogKind): string {
 }
 
 /** An installed list ends with the one way to more; it has no library to advertise above it. */
-function InstalledListLibraryLink({ shown, to, label }: { shown: boolean; to: string; label: string }) {
-  // The library page reaches only the open machine's agents: for an agent elsewhere it is no way out.
-  const elsewhere = settingsOwnerElsewhere(useSettingsOwner())
-
-  return shown && !elsewhere ? (
-    <Button asChild className="justify-self-start" size="inline" variant="text">
-      <Link to={to}>{label}</Link>
-    </Button>
-  ) : null
-}
-
-/** Nothing to list: an installed-only page with nothing installed says so under its section's head
- *  (the link out follows the list); anything else is a search or filter that matched nothing. */
+/** Nothing to list: an installed-only page with nothing installed says so under its section's head;
+ *  anything else is a search or filter that matched nothing. */
 function AgentCatalogEmpty({
   installedOnly,
   pending,
@@ -1093,7 +1082,6 @@ function AgentCatalog({
           searching={Boolean(query)}
         />
       )}
-      <InstalledListLibraryLink label={banner.browse} shown={Boolean(installedOnly)} to={browse} />
       {selected && (
         <CatalogDetailDialog
           onEscapeKeyDown={event => {

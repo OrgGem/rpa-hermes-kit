@@ -918,7 +918,7 @@ export const esOverrides = {
         runInBackground: 'Ejecutar en segundo plano',
         installFromGit: 'Instalar desde Git',
         reviewRepository: 'Revisar repositorio',
-        repoPlaceholder: 'https://github.com/propietario/repo',
+        repoPlaceholder: 'https://git.example.com/team/plugin.git',
         title: 'Instalar plugin',
         description: 'Revisa qué contiene este repositorio antes de instalar nada.',
         repoLabel: 'Repositorio',
@@ -992,7 +992,7 @@ export const esOverrides = {
     vault: {
       title: 'Contraseñas e inicios de sesión',
       blurb:
-        'Di “inicia sesión en GitHub” y el agente lo hará por ti. La primera vez que encuentre una página de inicio de sesión, te pedirá los datos ahí mismo; después, simplemente funcionará. Las contraseñas se cifran en este equipo y se introducen directamente en la página: el modelo nunca las ve.',
+        'Di “inicia sesión en el portal de la empresa” y el agente lo hará por ti. La primera vez que encuentre una página de inicio de sesión, te pedirá los datos ahí mismo; después, simplemente funcionará. Las contraseñas se cifran en este equipo y se introducen directamente en la página: el modelo nunca las ve.',
       count: n => `${n} guardado${n === 1 ? '' : 's'}`,
       loadFailed: 'No se pudieron cargar los elementos guardados',
       empty: 'Todavía no hay nada guardado',
@@ -1011,10 +1011,10 @@ export const esOverrides = {
         address: 'Dirección'
       },
       labelField: 'Etiqueta',
-      labelPlaceholder: 'p. ej., cuenta de trabajo de GitHub',
+      labelPlaceholder: 'p. ej., cuenta de trabajo de Portal',
       labelRequired: 'La etiqueta es obligatoria.',
       originField: 'Origen del sitio',
-      originPlaceholder: 'https://github.com',
+      originPlaceholder: 'https://portal.example.com',
       originPlaceholderCheckout: 'https://tienda.example.com',
       originInvalid: 'Introduce una URL válida, como https://example.com.',
       identifierTypeField: 'Tipo de identificador',
@@ -2878,7 +2878,7 @@ export const esOverrides = {
       connectedHubs: 'Hubs conectados:',
       featured: 'Skills destacadas',
       landingHint:
-        'Busca en el hub para explorar skills instalables del índice oficial, GitHub y fuentes de la comunidad.',
+        'Busca en el hub para explorar skills instalables de las fuentes disponibles.',
       noResults: 'No se encontraron skills coincidentes en el hub.',
       resultCount: (count, ms) =>
         `${count} ${count === 1 ? 'resultado' : 'resultados'}${ms !== null ? ` en ${ms} ms` : ''}`,
@@ -3587,7 +3587,7 @@ export const esOverrides = {
     fieldDeliver: 'Entregar a',
     fieldDeliverOnly: 'Entregar solo la carga útil',
     fieldSignature: 'Firma',
-    fieldSignatureHint: 'El único esquema de firma que acepta esta ruta. Las entregas de GitHub, GitLab y Linear necesitan su propio esquema.',
+    fieldSignatureHint: 'El único esquema de firma que acepta esta ruta. Las entregas de GitLab y Linear necesitan su propio esquema.',
     signatureOptions: {
       generic: 'Genérica (con marca de tiempo)',
       github: 'GitHub',
@@ -4619,10 +4619,10 @@ export const esOverrides = {
       createPr: 'Crear PR',
       openPr: 'Abrir PR',
       ghMissing: 'Instala GitHub CLI (gh) e inicia sesión para abrir PR',
-      agentShip: 'Pedir a Hermes que abra un PR',
+      agentShip: 'Pedir a Hermes que confirme y suba los cambios',
       agentShipUnavailable: 'El chat al que pertenecen estos cambios no está en pantalla.',
       agentShipPrompt:
-        'Revisa los cambios actuales, haz un commit con un mensaje convencional claro, envía la rama y abre un pull request.',
+        'Revisa los cambios actuales, confírmalos con un mensaje claro de tipo conventional commit y sube la rama.',
       newBranch: 'Nueva rama',
       branchOffFrom: base => `Nueva rama desde ${base}`,
       switchTo: branch => `Cambiar a ${branch}`,

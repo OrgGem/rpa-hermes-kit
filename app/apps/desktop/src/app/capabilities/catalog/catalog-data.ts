@@ -1,8 +1,6 @@
 import { skillCatalogInstallIdentifier } from '@hermes/shared'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
-import { CATALOG_ORIGIN } from '@/lib/plugin-catalog'
-import { queryClient } from '@/lib/query-client'
 import type { CatalogManagedInstallation, CatalogProvider } from '@/types/skill-catalog'
 
 import { curatedFeaturedRank, curationOwnsArtwork, officialCatalogArtwork } from './catalog-curation'
@@ -35,8 +33,6 @@ export interface CatalogEntry {
   middleware?: string[]
   commands?: string[]
   license?: string
-  sourceUrl: string | null
-  docsUrl: string | null
   /** Catalog-provided media, restricted to the same GitHub hosts as the website. */
   imageUrl: string | null
   screenshots?: string[]
@@ -75,12 +71,6 @@ export function catalogImageUrl(value: unknown): string | null {
   return url?.protocol === 'https:' && (IMAGE_HOSTS.has(host) || host.endsWith('.githubusercontent.com'))
     ? url.href
     : null
-}
-
-function webUrl(value: unknown): string | null {
-  const url = parseUrl(value)
-
-  return url?.protocol === 'https:' || url?.protocol === 'http:' ? url.href : null
 }
 
 /** Display form of a source or category id: domains stay verbatim (`browse.sh`),
@@ -126,9 +116,6 @@ function catalogLinks(kind: CatalogKind, row: any, rawName: string, source: stri
             installIdentifier: text(row.installIdentifier)
           })
         : null,
-    sourceUrl: webUrl(row.repo || row.sourceUrl),
-    docsUrl:
-      webUrl(row.docsUrl) || (text(row.docsPath) ? `${CATALOG_ORIGIN}/docs/user-guide/skills/${text(row.docsPath)}` : null),
     imageUrl: curationOwnsArtwork(kind, row) ? officialCatalogArtwork(kind, row) : catalogImageUrl(row.image),
     screenshots:
       kind === 'plugins'
@@ -270,33 +257,4 @@ export function useCatalog(kind: CatalogKind, wanted = true) {
     // user explicitly chooses Try again. A page that lists only what is installed never asks.
     enabled: query => wanted && query.state.status !== 'error'
   })
-}
-
-/** Warm a catalog while the browser is idle so switching tabs doesn't pay the fetch + parse. */
-export function prefetchCatalogWhenIdle(kind: CatalogKind) {
-  const prefetch = () => void queryClient.prefetchQuery(catalogQuery(kind))
-
-  if (typeof window.requestIdleCallback === 'function') {
-    let cancelled = false
-
-    const id = window.requestIdleCallback(() => {
-      if (!cancelled) {
-        prefetch()
-      }
-    }, { timeout: 5_000 })
-
-    return () => {
-      cancelled = true
-
-      if (typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(id)
-      }
-    }
-  }
-
-  const id = window.setTimeout(prefetch, 0)
-
-  return () => {
-    window.clearTimeout(id)
-  }
 }

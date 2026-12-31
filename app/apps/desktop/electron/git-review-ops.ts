@@ -4,7 +4,6 @@
 // results instead of hand-parsing porcelain. Reads degrade to null/empty on a
 // non-repo / remote backend; mutations reject so the renderer can toast.
 
-import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -85,32 +84,6 @@ export function simpleGitHostEnv(base: NodeJS.ProcessEnv | undefined, gitBin: st
   }
 
   return env
-}
-
-// GUI-launched Electron apps on macOS inherit only a minimal PATH (no
-// /opt/homebrew/bin or /usr/local/bin), so `gh` — and the `git` gh shells out
-// to — aren't found. Augment PATH with the resolved gh dir + the common
-// package-manager bins so gh runs the same way it does in a terminal.
-function ghEnv(ghBin) {
-  const extra = [ghBin ? path.dirname(ghBin) : '', '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'].filter(
-    dir => dir && dir !== '.'
-  )
-
-  return { ...process.env, PATH: [...extra, process.env.PATH].filter(Boolean).join(path.delimiter) }
-}
-
-// Run the `gh` CLI in a repo. Resolves { ok, stdout, stderr } so callers branch
-// on availability/auth without a throw. gh missing/unauthed → ok:false.
-function runGh(args, cwd, ghBin): Promise<{ ok: boolean; stdout: string; stderr: string }> {
-  return new Promise(resolve => {
-    execFile(
-      ghBin || 'gh',
-      args,
-      { cwd, env: ghEnv(ghBin), windowsHide: true, timeout: 30_000, maxBuffer: 8 * 1024 * 1024 },
-      (err, stdout, stderr) =>
-        resolve({ ok: !err, stdout: String(stdout || ''), stderr: String(err?.stderr ?? stderr ?? '') })
-    )
-  })
 }
 
 function requireGit(gitBin: string | null | undefined): string | undefined {
@@ -728,180 +701,6 @@ async function reviewPush(repoPath, gitBin) {
   return { ok: true }
 }
 
-// gh availability + auth + whether this branch already has a PR. Reads only;
-// drives the PR button's enabled/label state. `ghReady` is false when gh is
-// missing OR not authenticated — either way the PR action can't run.
-async function reviewShipInfo(repoPath, ghBin, gitBin?: string | null) {
-  if (gitBin === null) {
-    return { ghReady: false, pr: null }
-  }
-
-  let cwd
-
-  try {
-    cwd = resolveRequestedPathForIpc(repoPath, { purpose: 'Review ship info' })
-  } catch {
-    return { ghReady: false, pr: null }
-  }
-
-  // `auth status` exits 1 when ANY stored account or host is stale; `repo view`
-  // then asks whether the login gh uses for THIS repository works.
-  const ready =
-    (await runGh(['auth', 'status'], cwd, ghBin)).ok || (await runGh(['repo', 'view', '--json', 'url'], cwd, ghBin)).ok
-
-  if (!ready) {
-    return { ghReady: false, pr: null }
-  }
-
-  const view = await runGh(['pr', 'view', '--json', 'url,state,number'], cwd, ghBin)
-
-  if (!view.ok) {
-    // gh exits non-zero when no PR exists for the branch — that's not an error.
-    return { ghReady: true, pr: null }
-  }
-
-  try {
-    const pr = JSON.parse(view.stdout)
-
-    return { ghReady: true, pr: pr && pr.url ? { url: pr.url, state: pr.state, number: pr.number } : null }
-  } catch {
-    return { ghReady: true, pr: null }
-  }
-}
-
-// GraphQL asks per branch, so the answer can't be crowded out the way a
-// `gh pr list` page can. Aliases let one request carry many branches; 50 keeps
-// the document well inside GitHub's node budget.
-const PR_QUERY_BRANCH_CHUNK = 50
-const PR_QUERY_BRANCH_CAP = 300
-
-const PR_NODE_FIELDS = 'number state isDraft isCrossRepository title url headRefName'
-
-function prQueryFor(owner, name, branches, numbers) {
-  const fields = [
-    ...branches.map(
-      (branch, i) =>
-        `b${i}: pullRequests(headRefName: ${JSON.stringify(branch)}, first: 5, ` +
-        `orderBy: {field: CREATED_AT, direction: DESC}) ` +
-        `{ nodes { ${PR_NODE_FIELDS} } }`
-    ),
-    // A PR recovered from a transcript is known by number, and asking for it
-    // directly also tells us its branch — so it lands in the same by-branch map
-    // as everything else.
-    ...numbers.map((number, i) => `n${i}: pullRequest(number: ${number}) { ${PR_NODE_FIELDS} }`)
-  ].join('\n')
-
-  return `query { repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) {\n${fields}\n} }`
-}
-
-const prPayload = pr => ({
-  branch: String(pr.headRefName),
-  draft: Boolean(pr.isDraft),
-  number: Number(pr.number) || 0,
-  state: String(pr.state || '').toLowerCase(),
-  title: String(pr.title || ''),
-  url: String(pr.url || '')
-})
-
-// The PR for each of the given branches, keyed by branch. Asks GitHub about the
-// branches we actually have sessions on rather than listing the repo's newest
-// PRs and hoping ours are in the page — on a busy repo they are not. One
-// GraphQL request per 50 branches; reads only.
-async function reviewPrList(repoPath, ghBin, branches, numbers, gitBin?: string | null) {
-  if (gitBin === null) {
-    return { ghReady: false, prs: [] }
-  }
-
-  let cwd
-
-  try {
-    cwd = resolveRequestedPathForIpc(repoPath, { purpose: 'Review PR list' })
-  } catch {
-    return { ghReady: false, prs: [] }
-  }
-
-  const wanted = [...new Set((branches || []).filter(Boolean).map(String))].slice(0, PR_QUERY_BRANCH_CAP)
-  const byNumber = [...new Set((numbers || []).map(Number).filter(Boolean))].slice(0, PR_QUERY_BRANCH_CAP)
-
-  if (wanted.length === 0 && byNumber.length === 0) {
-    return { ghReady: false, prs: [] }
-  }
-
-  const repo = await runGh(['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], cwd, ghBin)
-  const [owner, name] = repo.stdout.trim().split('/')
-
-  if (!repo.ok || !owner || !name) {
-    // gh missing, unauthenticated, or no GitHub remote — all "nothing to badge".
-    return { ghReady: false, prs: [] }
-  }
-
-  const prs: Array<ReturnType<typeof prPayload>> = []
-  const chunks: Array<[unknown[], unknown[]]> = []
-
-  for (let start = 0; start < wanted.length; start += PR_QUERY_BRANCH_CHUNK) {
-    chunks.push([wanted.slice(start, start + PR_QUERY_BRANCH_CHUNK), []])
-  }
-
-  for (let start = 0; start < byNumber.length; start += PR_QUERY_BRANCH_CHUNK) {
-    chunks.push([[], byNumber.slice(start, start + PR_QUERY_BRANCH_CHUNK)])
-  }
-
-  for (const [branchChunk, numberChunk] of chunks) {
-    const query = prQueryFor(owner, name, branchChunk, numberChunk)
-    const res = await runGh(['api', 'graphql', '-f', `query=${query}`], cwd, ghBin)
-
-    if (!res.ok) {
-      continue
-    }
-
-    try {
-      const repository = JSON.parse(res.stdout)?.data?.repository ?? {}
-
-      for (const key of Object.keys(repository)) {
-        // Asked for by number, so it's ours by construction — a fork PR can't
-        // be recovered from our own transcript. Asked for by branch, it has to
-        // prove it: fork PRs share our branch namespace, and a contributor's
-        // `main` is how a session on trunk ends up badged with a stranger's PR.
-        const pr = key.startsWith('n')
-          ? repository[key]
-          : (repository[key]?.nodes ?? []).find(node => node && !node.isCrossRepository)
-
-        if (pr?.headRefName) {
-          prs.push(prPayload(pr))
-        }
-      }
-    } catch {
-      // A malformed chunk drops its branches; the rest still resolve.
-    }
-  }
-
-  return { ghReady: true, prs }
-}
-
-// Create a PR for the current branch (pushing first so gh has a remote ref),
-// letting gh fill title/body from the commits. Returns the new PR url.
-async function reviewCreatePr(repoPath, gitBin, ghBin) {
-  const cwd = resolveRequestedPathForIpc(repoPath, { purpose: 'Review create PR' })
-  const usableGit = requireGit(gitBin)
-
-  await reviewPush(repoPath, usableGit).catch(() => undefined)
-
-  const created = await runGh(['pr', 'create', '--fill'], cwd, ghBin)
-
-  if (!created.ok) {
-    // gh's own stderr says why the create failed (e.g. "no commits between
-    // main and feature", missing auth, a repo in an uncreatable state). Surface
-    // it instead of the generic fallback, which lied whenever gh was fine.
-    const reason = created.stderr.trim() || 'is gh installed and authenticated?'
-
-    throw new Error(`gh pr create failed: ${reason}`)
-  }
-
-  const url = created.stdout.trim().split('\n').filter(Boolean).pop() || ''
-
-  return { url }
-}
-
 // Compact working-tree status for the composer coding rail: branch, ahead/behind,
 // per-state change counts, +/- vs HEAD, and a capped changed-file list.
 async function repoStatus(repoPath, gitBin) {
@@ -1021,14 +820,11 @@ export {
   REVIEW_FILE_CAP,
   reviewCommit,
   reviewCommitContext,
-  reviewCreatePr,
   reviewDiff,
   reviewList,
-  reviewPrList,
   reviewPush,
   reviewRevert,
   reviewRevParse,
-  reviewShipInfo,
   reviewStage,
   reviewUnstage
 }

@@ -179,6 +179,8 @@ def _fetch_hermes_index(url: str, etag: str = "") -> _Changed | _Unchanged | Non
 _UNSEARCHED_REGISTRIES = {
     SkillsShSource.SOURCE_ID: ("skills.sh", "skills-sh/<owner>/<repo>/<skill>"),
     ClawHubSource.SOURCE_ID: ("ClawHub", "clawhub/<slug>"),
+    "github": ("GitHub", "<owner>/<repo>/<skill>"),
+    LobeHubSource.SOURCE_ID: ("LobeHub", "lobehub/<slug>"),
 }
 # External API sources the centralized index already covers (coverage only, not
 # policy: see _UNSEARCHED_REGISTRIES); skipped when the
@@ -226,7 +228,9 @@ def source_refusal_notice(identifier: str, source_id: str = "") -> str:
             label = "ClawHub"
         elif text.lower().startswith(("http://", "https://")):
             host = (urlsplit(text).hostname or "").removeprefix("www.")
-            if host in {"skills.sh", "clawhub.ai"}:
+            if host == "github.com" or host.endswith((".github.com", ".githubusercontent.com")):
+                label = "GitHub"
+            elif host in {"skills.sh", "clawhub.ai"}:
                 label = _UNSEARCHED_REGISTRIES[SkillsShSource.SOURCE_ID if host == "skills.sh" else ClawHubSource.SOURCE_ID][0]
         else:
             label = unsearched_registry(registry_from_identifier(text))
@@ -302,19 +306,11 @@ def lookup_sources(sources: list[SkillSource], identifier: str) -> list[SkillSou
 
 
 def create_source_router(auth: Optional[GitHubAuth] = None) -> list[SkillSource]:
-    """All configured source adapters, in priority order."""
-    from tools.skills_hub import TapsManager
-    if auth is None:
-        auth = GitHubAuth()
+    """All configured source adapters, in priority order. The GitHub-backed ones (official, the index,
+    skills.sh, GitHub taps, LobeHub) are left out: this kit runs where GitHub cannot be reached."""
     return [
-        OptionalSkillSource(auth=auth),   # official optional skills (highest priority)
-        HermesIndexSource(auth=auth),     # centralized index (search + resolved install paths)
-        SkillsShSource(auth=auth),
         WellKnownSkillSource(),
         UrlSource(),                      # direct HTTP(S) URL to a SKILL.md
-        GitHubSource(auth=auth, extra_taps=TapsManager().list_taps()),
-        ClawHubSource(),
-        LobeHubSource(),
         BrowseShSource(),                 # browse.sh site-specific browser skills
     ]
 

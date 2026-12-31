@@ -61,7 +61,6 @@ import { useI18n } from '@/i18n'
 import type { Translations } from '@/i18n/types'
 import { branchableAt } from '@/lib/chat-messages'
 import {
-  ERROR_SETUP_GUIDE_URLS,
   type ErrorActionId,
   errorCardActions,
   errorCardSeverity,
@@ -71,13 +70,11 @@ import {
   formatErrorDiagnostics,
   formatResetClock,
   isOAuthReauthSurface,
-  providerSettingsUrl,
   resolveAuthErrorSurface,
   scheduledRetryDelayMs,
   type UsageLimitSuggestion
 } from '@/lib/error-surface'
-import { errorCardText, errorProviderName } from '@/lib/error-surface-copy'
-import { openExternalLink } from '@/lib/external-link'
+import { errorCardText } from '@/lib/error-surface-copy'
 import { triggerHaptic } from '@/lib/haptics'
 import {
   AudioLines,
@@ -1438,30 +1435,7 @@ const ERROR_ACTION_RENDERERS: Record<ErrorActionId, (ctx: ErrorActionContext) =>
           copy.errorOpenHermesFolder
         ),
   continue: ({ className, copy, target }) =>
-    textButton(className, () => continueCutOffReply(target), copy.errorContinue),
-  open_provider_settings: ({ className, copy, surface }) => {
-    const url = providerSettingsUrl(surface)
-
-    return url
-      ? textButton(
-          className,
-          () => openExternalLink(url),
-          copy.errorOpenProviderSettings(errorProviderName(copy, surface))
-        )
-      : null
-  },
-  open_setup_guide_tls: ({ className, copy, link }) =>
-    textButton(
-      className,
-      () => openExternalLink(ERROR_SETUP_GUIDE_URLS.tls),
-      link ? copy.errorSetupGuideLink : copy.errorOpenSetupGuide
-    ),
-  open_setup_guide_local: ({ className, copy, link }) =>
-    textButton(
-      className,
-      () => openExternalLink(ERROR_SETUP_GUIDE_URLS.local),
-      link ? copy.errorSetupGuideLink : copy.errorOpenSetupGuide
-    )
+    textButton(className, () => continueCutOffReply(target), copy.errorContinue)
 }
 
 const ErrorActionControl: FC<{

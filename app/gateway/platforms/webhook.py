@@ -1,6 +1,6 @@
-"""Generic webhook platform adapter: aiohttp server that validates HMAC-signed POSTs (GitHub, GitLab,
-Svix, Linear, generic), renders payloads into agent prompts, and routes responses back (github_comment
-or any gateway platform). Routes live under platforms.webhook.extra.routes: events (header filter),
+"""Generic webhook platform adapter: aiohttp server that validates HMAC-signed POSTs (GitLab,
+Svix, Linear, generic), renders payloads into agent prompts, and routes responses back (any
+gateway platform). Routes live under platforms.webhook.extra.routes: events (header filter),
 secret (REQUIRED; "INSECURE_NO_AUTH" skips validation, loopback only), prompt template, skills,
 deliver/deliver_extra, deliver_only (rendered prompt IS the message), cron_job (fire an existing cron
 job per event; the rendered prompt is transient per-run context; exclusive with deliver_only), mirror_to_session
@@ -18,9 +18,7 @@ import hashlib
 import hmac
 import json
 import logging
-import os
 import re
-import subprocess
 import time
 import uuid
 from collections import deque
@@ -84,9 +82,6 @@ _SIGNATURE_SCHEMES: dict[str, frozenset[str]] = {
 }
 _UNPINNED_SIGNATURE_FAMILIES = frozenset().union(*_SIGNATURE_SCHEMES.values())
 _TEMPLATE_KEY_RE = re.compile(r"\{([a-zA-Z0-9_.]+)\}")
-_REPO_RE = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+")
-# Credentials `gh` reads; a routed profile's github_comment must use its own, never the process env's.
-_GH_TOKEN_VARS = ("GH_TOKEN", "GITHUB_TOKEN")
 
 
 # Provider delivery id headers (GitHub, Svix, Standard Webhooks, generic), first present wins.
@@ -329,7 +324,7 @@ class WebhookAdapter(BasePlatformAdapter):
             deliver = route.get("deliver", "log")
             if not deliver or deliver == "log":
                 raise ValueError(f"[webhook] Route '{name}' has deliver_only=true but deliver is '{deliver}'. Direct "
-                                 f"delivery requires a real target (telegram, discord, slack, github_comment, etc.).")
+                                 f"delivery requires a real target (telegram, discord, slack, etc.).")
             if route.get("cron_job"):
                 raise ValueError(f"[webhook] Route '{name}' sets both deliver_only and cron_job. They are mutually "
                                  f"exclusive: deliver_only pushes the rendered template as a message, cron_job fires "
@@ -408,8 +403,6 @@ class WebhookAdapter(BasePlatformAdapter):
             logger.info("[webhook] Response for %s (%d chars)", chat_id, len(content))
             logger.debug("[webhook] Response text for %s: %s", chat_id, content)
             return SendResult(success=True)
-        if deliver_type == "github_comment":
-            return await self._deliver_github_comment(content, delivery)
         if self.gateway_runner and _is_known_platform(deliver_type):
             return await self._deliver_cross_platform(deliver_type, content, delivery)
         logger.warning("[webhook] Unknown deliver type: %s", deliver_type)
@@ -1170,63 +1163,7 @@ class WebhookAdapter(BasePlatformAdapter):
             logger.info("[webhook] direct-deliver log-only (%d chars)", len(content))
             logger.debug("[webhook] direct-deliver log-only text: %s", content)
             return SendResult(success=True)
-        if deliver_type == "github_comment":
-            return await self._deliver_github_comment(content, delivery)
         return await self._deliver_cross_platform(deliver_type, content, delivery)
-
-    async def _deliver_github_comment(self, content: str, delivery: dict) -> SendResult:
-        """Post agent response as a GitHub PR/issue comment via ``gh`` CLI."""
-        extra = delivery.get("deliver_extra", {})
-        repo, pr_number = extra.get("repo", ""), extra.get("pr_number", "")
-        if not repo or not pr_number:
-            logger.error("[webhook] github_comment delivery missing repo or pr_number")
-            return SendResult(success=False, error="Missing repo or pr_number")
-        try:  # input validation (prevent CLI argument injection)
-            pr_int = int(pr_number)
-            if pr_int <= 0:
-                raise ValueError("non-positive")
-        except (ValueError, TypeError):
-            logger.error("[webhook] invalid pr_number: %r", pr_number)
-            return SendResult(success=False, error="Invalid pr_number")
-        if not _REPO_RE.fullmatch(repo):
-            logger.error("[webhook] invalid repo format: %r", repo)
-            return SendResult(success=False, error="Invalid repo format")
-        try:
-            # Off-loop: `gh` does network I/O up to its 30s timeout; inline it froze every adapter and
-            # timer on the gateway event loop.
-            # Running it inline froze every adapter and timer on the gateway event loop for the duration
-            # (Pattern A, #91912 class). asyncio.to_thread keeps the loop serving while the subprocess runs;
-            # the worker thread is bounded by the subprocess timeout below.
-            result = await asyncio.to_thread(
-                subprocess.run, ["gh", "pr", "comment", str(pr_int), "--repo", repo, "--body", content],
-                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30,
-                env=self._github_env(delivery.get("profile")))
-            if result.returncode == 0:
-                logger.info("[webhook] Posted comment on %s#%s", repo, pr_number)
-                return SendResult(success=True)
-            logger.error("[webhook] gh pr comment failed: %s", result.stderr)
-            return SendResult(success=False, error=result.stderr)
-        except FileNotFoundError:
-            logger.error("[webhook] 'gh' CLI not found — install GitHub CLI for github_comment delivery")
-            return SendResult(success=False, error="gh CLI not installed")
-        except Exception as e:
-            logger.error("[webhook] github_comment delivery error: %s", e)
-            return SendResult(success=False, error=str(e))
-
-    def _github_env(self, profile: Optional[str]) -> Optional[dict]:
-        """``gh`` environment for a delivery: a routed profile authenticates with ITS ``GH_TOKEN`` /
-        ``GITHUB_TOKEN`` from the profile secret scope; under multiplex ``os.environ`` carries the default
-        profile's, so those keys are dropped when the profile has none (fail closed, ``gh`` then falls to
-        its own stored login). ``None`` (inherit) for bare/default-bound routes."""
-        if not profile or not isinstance(profile, str) or profile == "default":
-            return None
-        from agent.secret_scope import get_secret
-        env = {k: v for k, v in os.environ.items() if k not in _GH_TOKEN_VARS}
-        with self._profile_scope(profile):
-            for name in _GH_TOKEN_VARS:
-                if value := get_secret(name):
-                    env[name] = value
-        return env
 
     def _find_adapter(self, target_platform: Platform, profile: Optional[str]):
         """The routed profile's own adapter, fail-closed. A ``/p/<profile>/`` route must never post as

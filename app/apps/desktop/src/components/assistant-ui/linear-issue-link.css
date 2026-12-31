@@ -1,7 +1,7 @@
 /* Linear issue links in chat and their hover / focus info card (WCAG 1.4.13).
 
    The card wears the same floating surface as the PR card and the sidebar's subagent popover
-   (`.github-pr-card`, `.portal-subagent-popover`): elevated fill, floating stroke, popover radius,
+   (`.portal-subagent-popover`): elevated fill, floating stroke, popover radius,
    floating shadow, divider and type ladder. Every value below is a local alias; the classic shell
    fills them from its `--ui-*` theme and the portal shell from the redesign's AA-checked tokens
    (the portal block at the end), so one rule set serves both. */

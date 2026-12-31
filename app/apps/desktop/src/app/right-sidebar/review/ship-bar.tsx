@@ -6,7 +6,6 @@ import { Codicon } from '@/components/ui/codicon'
 import { GenerateButton } from '@/components/ui/generate-button'
 import { SplitButton } from '@/components/ui/split-button'
 import { Textarea } from '@/components/ui/textarea'
-import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { isSubmitEnter } from '@/lib/ime'
 import { formatCombo } from '@/lib/keybinds/combo'
@@ -20,11 +19,9 @@ import {
   $reviewScope,
   $reviewScopeTarget,
   $reviewShipBusy,
-  $reviewShipInfo,
   cancelCommitMessage,
   type CommitAction,
   commitChanges,
-  createOrOpenPr,
   generateCommitMessage
 } from '@/store/review'
 import { $commitDraft, $commitDraftKey, clearCommittedDraft, setCommitDraft } from '@/store/review-commit-draft'
@@ -32,7 +29,7 @@ import { $commitDraft, $commitDraftKey, clearCommittedDraft, setCommitDraft } fr
 // One size for every glyph in the bar so the row reads as a set of peers.
 const ICON = '0.85rem'
 
-// The commit / push / PR action bar at the bottom of the review pane. Supports
+// The commit / push action bar at the bottom of the review pane. Supports
 // both paths: the user drives it directly, OR hands the whole thing to the agent
 // with one click (requestComposerSubmit sends it a task through the composer).
 export function ReviewShipBar() {
@@ -42,7 +39,6 @@ export function ReviewShipBar() {
   const scope = useStore($reviewScope)
   const isRepo = useStore($reviewIsRepo)
   const fallbackMode = useStore($reviewFallbackMode)
-  const ship = useStore($reviewShipInfo)
   const scopeTarget = useStore($reviewScopeTarget)
   const busy = useStore($reviewShipBusy)
   const generating = useStore($reviewCommitMsgBusy)
@@ -50,7 +46,6 @@ export function ReviewShipBar() {
   const message = useStore($commitDraft)
   // Captured per render: a commit or a generated message lands in the repository it started in.
   const draftKey = useStore($commitDraftKey)
-  const prLabel = ship.pr?.url ? c.openPr : c.createPr
 
   const hasFiles = files.length > 0
   const canCommit = hasFiles && message.trim().length > 0 && !busy
@@ -71,7 +66,7 @@ export function ReviewShipBar() {
     return null
   }
 
-  // Commit / push / PR operate on the working tree, so they only make sense for
+  // Commit / push operate on the working tree, so they only make sense for
   // the uncommitted scope — the branch / last-turn scopes are read-only views.
   if (scope !== 'uncommitted') {
     // Don't just vanish: say why. A user who reopened the pane on a persisted
@@ -162,12 +157,10 @@ export function ReviewShipBar() {
         />
       </div>
 
-      {/* Hand it to the agent (one click sends a commit+PR task to the composer).
-          The PR button floats on the right (out of flow) so the label centers on
-          the whole bar; px-7 reserves the icon's width on both sides. */}
+      {/* Hand it to the agent (one click sends a commit + push task to the composer). */}
       <div className="relative flex min-w-0 items-center">
         <Button
-          className="min-w-0 flex-1 justify-center px-7 text-[0.7rem] text-muted-foreground/85 hover:text-foreground"
+          className="min-w-0 flex-1 justify-center text-[0.7rem] text-muted-foreground/85 hover:text-foreground"
           disabled={!hasFiles}
           onClick={() => {
             if (!requestComposerSubmit(c.agentShipPrompt, { target: scopeTarget })) {
@@ -179,20 +172,6 @@ export function ReviewShipBar() {
         >
           <span className="truncate underline underline-offset-2">{c.agentShip}</span>
         </Button>
-        <Tip label={ship.ghReady ? prLabel : c.ghMissing}>
-          <span className="absolute inset-y-0 right-0 flex items-center">
-            <Button
-              aria-label={prLabel}
-              className="size-7 text-muted-foreground/80 hover:text-foreground"
-              disabled={!ship.ghReady || busy}
-              onClick={() => void createOrOpenPr().catch(err => notifyError(err, prLabel))}
-              size="icon-xs"
-              variant="ghost"
-            >
-              <Codicon name="git-pull-request" size={ICON} />
-            </Button>
-          </span>
-        </Tip>
       </div>
     </div>
   )

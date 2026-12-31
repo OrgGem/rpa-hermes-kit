@@ -5,15 +5,12 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
-import { DOCS_URL } from '@/lib/docs'
-import { openExternalLink } from '@/lib/external-link'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import {
   Activity,
   Archive,
   BarChart3,
   Bell,
-  Book,
   CloudUpload,
   Cpu,
   ExternalLink,
@@ -264,14 +261,6 @@ export function SettingsHome() {
       title: copy.sections.help.title,
       description: copy.sections.help.description,
       rows: [
-        {
-          id: 'documentation',
-          label: t.catalog.documentation,
-          description: copy.rows.documentation,
-          icon: Book,
-          onSelect: () => void openExternalLink(DOCS_URL),
-          external: true
-        },
         ...(pluginEntries.length > 0
           ? [
               {

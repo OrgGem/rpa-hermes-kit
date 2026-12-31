@@ -692,7 +692,7 @@ export const zhHantRedesign: RedesignOverlay = {
       controlUnavailable: msg => `對話控制無法使用: ${msg}`
     },
     coding: {
-      agentShip: '讓智慧體提交並開 PR'
+      agentShip: '讓智慧體提交並推送'
     }
   },
   updates: {

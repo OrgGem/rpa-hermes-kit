@@ -302,25 +302,15 @@ def _ensure_child_work(run_id: str, home: Optional[Path], *, say: Callable[[str]
                 start_ready.send({"installed": [], "owed": dependencies_owed}, later)
         entries = _dp.default_entries() if allowed_homes else []
         pending = _dp._pending_names(allowed_homes, entries)
-        if allowed_homes and _dp._live_catalog_unreachable():
-            # Offline: the live catalog read just failed, so every git/uv install would fail too,
-            # each after its own network timeout. Fail open at once; the next start retries.
-            _dp._state(root, "settled").unlink(missing_ok=True)
-            _note_failure(root, _dp._BACKOFF)
-            if pending:
-                say("  ⚠ Default plugins not installed: the plugin catalog is unreachable (offline?). "
-                    "Hermes retries at a later start.")
-            outcome = {"installed": [], "owed": ["live catalog", *dependencies_owed, *unreadable_homes, *pending]}
+        # Nothing a start waits for is pending: answer now, before waiting out another installer's lock.
+        if not any(_dp.start_waits_for(entry) for entry in entries if entry.name in pending):
+            answer({"installed": [], "owed": unreadable_homes}, pending)
+        if home is None:
+            outcome = _dp.install_and_record(say=say, wait=_CHILD_LOCK_WAIT, on_start_ready=answer)
         else:
-            # Nothing a start waits for is pending: answer now, before waiting out another installer's lock.
-            if not any(_dp.start_waits_for(entry) for entry in entries if entry.name in pending):
-                answer({"installed": [], "owed": unreadable_homes}, pending)
-            if home is None:
-                outcome = _dp.install_and_record(say=say, wait=_CHILD_LOCK_WAIT, on_start_ready=answer)
-            else:
-                outcome = _install_subset_and_record([home], entries, root, say=say, wait=_CHILD_LOCK_WAIT,
-                                                     on_start_ready=answer)
-            outcome = {**outcome, "owed": [*dependencies_owed, *outcome["owed"]]}
+            outcome = _install_subset_and_record([home], entries, root, say=say, wait=_CHILD_LOCK_WAIT,
+                                                 on_start_ready=answer)
+        outcome = {**outcome, "owed": [*dependencies_owed, *outcome["owed"]]}
     except Exception as exc:  # health: allow BLE001 -- reported to the waiting ensure as owed, and backed off
         logger.exception("default plugin install failed")
         _note_failure(root, _dp._BACKOFF)
@@ -408,9 +398,6 @@ def _check_ensure_fast_path(
             _dp._note_home_settled(root, entries, live_sig)
             return ENSURE_EXIT_OK, _ensure_payload("nothing-pending", [], [], [], t0)
         return None
-    if allowed_homes and _dp._live_catalog_unreachable():
-        _dp._state(root, "settled").unlink(missing_ok=True)
-        return ENSURE_EXIT_OWED, _ensure_payload("owed", [], [], ["live catalog"], t0)
     if _dp._all_recorded(allowed_homes, entries):
         return ENSURE_EXIT_OK, _ensure_payload("nothing-pending", [], [], [], t0)
     return None
@@ -477,8 +464,6 @@ def _record_settled_only(
             still_pending = _dp._pending_names(allowed, entries)
             if still_pending:
                 return "needs_install", still_pending
-            if allowed and _dp._live_catalog_unreachable():
-                owed.append("live catalog")
             for home in allowed:
                 failed_home = _record_settled_home(home, entries)
                 if failed_home is not None:

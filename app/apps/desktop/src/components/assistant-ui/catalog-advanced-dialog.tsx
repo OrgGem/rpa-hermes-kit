@@ -16,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { type SetupField, SetupFieldList } from '@/components/ui/setup-field-list'
 import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
-import { ExternalLink } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
 import { COMMIT_SHA_RE } from '@/store/agent-plugins'
 import type { CatalogEntry } from '@/store/connection-request'
@@ -84,13 +83,6 @@ function installEnv(options: InstallEnvOptions): InstallEnv {
   return pluginEnv
 }
 
-/** Files view of a GitHub catalog entry at its pin; other hosts get the repository link only. */
-function pluginFilesUrl({ repo, sha, subdir }: CatalogEntry): null | string {
-  const base = repo?.replace(/\.git$/, '').replace(/\/+$/, '')
-
-  return base?.startsWith('https://github.com/') && subdir ? `${base}/tree/${sha || 'HEAD'}/${subdir}` : null
-}
-
 /** The row's Install with every Plugins-tab control exposed. Its own Install sends the values; the row's
  *  Install never reads them, so closing the modal leaves nothing behind. */
 export function CatalogAdvancedDialog(props: CatalogAdvancedDialogProps) {
@@ -129,7 +121,6 @@ function CatalogAdvancedForm({ entry, fields, kind, onCancel, onInstall }: Catal
   const nothingSelected = !agentHalf && !desktopHalf
   const known = profiles.some(profile => normalizeProfileKey(profile.name) === targetProfile)
   const profileOptions = known || !targetProfile ? profiles : [...profiles, { name: targetProfile }]
-  const filesUrl = pluginFilesUrl(entry)
 
   const requirements = [
     ...(entry.requiresHermes ? [copy.requiresHermes(entry.requiresHermes)] : []),
@@ -204,16 +195,6 @@ function CatalogAdvancedForm({ entry, fields, kind, onCancel, onInstall }: Catal
                 [copy.subdirLabel, entry.subdir]
               ]}
             />
-            <div className={cn(CAPTION, 'flex flex-wrap gap-x-4 gap-y-1')}>
-              <ExternalLink href={entry.repo} showExternalIcon>
-                {m.viewRepository}
-              </ExternalLink>
-              {filesUrl ? (
-                <ExternalLink href={filesUrl} showExternalIcon>
-                  {m.viewPluginFiles}
-                </ExternalLink>
-              ) : null}
-            </div>
           </Section>
         ) : null}
 

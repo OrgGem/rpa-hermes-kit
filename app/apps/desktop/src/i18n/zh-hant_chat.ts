@@ -428,9 +428,10 @@ export const zhHantChat = {
       createPr: '建立 PR',
       openPr: '開啟 PR',
       ghMissing: '安裝 GitHub CLI (gh) 並登入後可開啟 PR',
-      agentShip: '讓 Hermes 提交並開 PR',
+      agentShip: '讓 Hermes 提交並推送',
       agentShipUnavailable: '擁有這些變更的對話目前不在畫面上。',
-      agentShipPrompt: '檢查目前的變更，使用清晰的約定式提交訊息提交，推送分支，並開啟一個拉取請求。',
+      agentShipPrompt:
+        '檢查目前的變更，使用清晰的約定式提交訊息提交，並推送分支。',
       newBranch: '新增分支',
       branchOffFrom: base => `從 ${base} 建立新分支`,
       switchTo: branch => `切換到 ${branch}`,

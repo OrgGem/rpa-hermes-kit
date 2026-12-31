@@ -148,7 +148,7 @@ export const arSettings = {
     vault: {
       title: 'كلمات المرور وتسجيلات الدخول',
       blurb:
-        'قل «سجّل الدخول إلى GitHub» وسيقوم الوكيل بذلك نيابةً عنك. في أول مرة يصادف صفحة تسجيل دخول يطلب منك بيانات الدخول في مكانها، وبعدها يعمل تلقائيًا. تُشفَّر كلمات المرور على هذا الجهاز وتُملأ في الصفحة مباشرة — ولا يراها النموذج أبدًا.',
+        'قل «سجّل الدخول إلى بوابة الشركة» وسيقوم الوكيل بذلك نيابةً عنك. في أول مرة يصادف صفحة تسجيل دخول يطلب منك بيانات الدخول في مكانها، وبعدها يعمل تلقائيًا. تُشفَّر كلمات المرور على هذا الجهاز وتُملأ في الصفحة مباشرة — ولا يراها النموذج أبدًا.',
       count: n => `${n} محفوظة`,
       loadFailed: 'تعذّر تحميل عناصر الخزنة',
       empty: 'لا شيء محفوظ بعد',
@@ -163,10 +163,10 @@ export const arSettings = {
       kindField: 'النوع',
       kinds: { login: 'تسجيل دخول', payment: 'بطاقة دفع', address: 'عنوان' },
       labelField: 'التسمية',
-      labelPlaceholder: 'مثال: حساب GitHub للعمل',
+      labelPlaceholder: 'مثال: حساب Portal للعمل',
       labelRequired: 'التسمية مطلوبة.',
       originField: 'أصل الموقع',
-      originPlaceholder: 'https://github.com',
+      originPlaceholder: 'https://portal.example.com',
       originPlaceholderCheckout: 'https://shop.example.com',
       originInvalid: 'أدخل عنوان URL صالحاً مثل https://example.com.',
       identifierTypeField: 'نوع المعرّف',

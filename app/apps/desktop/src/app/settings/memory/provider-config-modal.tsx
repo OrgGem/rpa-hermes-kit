@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import type { ProfileScope } from '@/hermes'
 import { saveMemoryProviderConfig } from '@/hermes'
-import { ExternalLink, Loader2, Save, SlidersHorizontal } from '@/lib/icons'
+import { Loader2, Save, SlidersHorizontal } from '@/lib/icons'
 import { shellCopy } from '@/lib/shell-copy'
 import { notify, notifyError } from '@/store/notifications'
 import { $activeGatewayProfile } from '@/store/profile'
@@ -106,21 +106,6 @@ export function ProviderConfigModal({
             {shellCopy({ classic: 'profile', redesign: 'agent' })}. Blank fields fall back to the resolved host or
             built-in default.
           </DialogDescription>
-          {config.docs_url && (
-            <a
-              className="inline-flex w-fit items-center gap-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-accent-secondary) underline-offset-4 transition-colors hover:underline"
-              href={config.docs_url}
-              onClick={event => {
-                event.preventDefault()
-                void window.hermesDesktop?.openExternal?.(config.docs_url)
-              }}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {config.label} configuration reference
-              <ExternalLink className="size-3" />
-            </a>
-          )}
         </DialogHeader>
 
         <div className="min-w-0">

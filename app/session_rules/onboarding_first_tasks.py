@@ -235,7 +235,7 @@ FIRST_TASKS: tuple[FirstTask, ...] = (
         quality="Designed with the skills. Real content they gave you, never filler text.",
         done="The page is shown and a variation is offered."),
     FirstTask(
-        "repo", "Map one of my repos", _always, ("codebase-inspection", "architecture-diagram", "github"),
+        "repo", "Map one of my repos", _always, ("codebase-inspection", "architecture-diagram"),
         goal="map one of their code repositories on an architecture page",
         steps=(
             "Ask which repo, as a path or a URL, and ask before reading it.",

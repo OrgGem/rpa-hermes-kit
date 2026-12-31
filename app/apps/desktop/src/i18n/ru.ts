@@ -1828,7 +1828,7 @@ export const ruOverrides = {
       connectedHubs: 'Подключённые хабы:',
       featured: 'Избранные навыки',
       landingHint:
-        'Ищите в хабе, чтобы просматривать устанавливаемые навыки из официального индекса, GitHub и источников сообщества.',
+        'Ищите в хабе, чтобы просматривать устанавливаемые навыки из доступных источников.',
       noResults: 'Совпадающие навыки в хабе не найдены.',
       resultCount: (count, ms) =>
         `${count} ${RU_PLURAL(count, 'результат', 'результата', 'результатов')}${ms !== null ? ` за ${ms}мс` : ''}`,
@@ -2466,7 +2466,7 @@ export const ruOverrides = {
     fieldDeliver: 'Доставить в',
     fieldDeliverOnly: 'Доставлять только payload',
     fieldSignature: 'Подпись',
-    fieldSignatureHint: 'Единственная схема подписи, которую принимает этот маршрут. Доставкам GitHub, GitLab и Linear нужна своя схема.',
+    fieldSignatureHint: 'Единственная схема подписи, которую принимает этот маршрут. Доставкам GitLab и Linear нужна своя схема.',
     signatureOptions: {
       generic: 'Общая (с меткой времени)',
       github: 'GitHub',
@@ -3427,10 +3427,10 @@ export const ruOverrides = {
       createPr: 'Создать PR',
       openPr: 'Открыть PR',
       ghMissing: 'Установите GitHub CLI (gh) и войдите, чтобы открывать PR',
-      agentShip: 'Попросить Hermes открыть PR',
+      agentShip: 'Попросить Hermes закоммитить и отправить',
       agentShipUnavailable: 'Чат, которому принадлежат эти изменения, не на экране.',
       agentShipPrompt:
-        'Проверьте текущие изменения, закоммитьте их с ясным conventional-commit сообщением, запушьте ветку и создайте pull request.',
+        'Проверь текущие изменения, закоммить их с понятным сообщением в формате Conventional Commits и отправь ветку.',
       newBranch: 'Новая ветка',
       branchOffFrom: base => `Новая ветка от ${base}`,
       switchTo: branch => `Переключиться на ${branch}`,

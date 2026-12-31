@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { runInTerminal, terminalReaches } from '@/app/right-sidebar/terminal/run-in-terminal'
 import {
-  LocalModelsProviderRow,
   ProviderRow,
   providerTitle,
   sortProviders
@@ -17,12 +16,7 @@ import { SearchField } from '@/components/ui/search-field'
 import { Tip } from '@/components/ui/tooltip'
 import { disconnectOAuthProvider, listOAuthProviders, type ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
-import {
-  handleExternalAnchorAuxClick,
-  handleExternalAnchorClick,
-  hasExternalOpener,
-  openExternalLink
-} from '@/lib/external-open'
+import { hasExternalOpener, openExternalLink } from '@/lib/external-open'
 import { Check, ChevronDown, ChevronRight, KeyRound, Loader2, Terminal, Trash2 } from '@/lib/icons'
 import { queryClient } from '@/lib/query-client'
 import { normalize } from '@/lib/text'
@@ -30,7 +24,6 @@ import { cn } from '@/lib/utils'
 import { confirm } from '@/store/confirm'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { activeGatewayConnectionId } from '@/store/gateway'
-import { $localModelsEnabled } from '@/store/local-models-flag'
 import { notify, notifyError } from '@/store/notifications'
 import { $desktopOnboarding, startManualLocalEndpoint, startManualProviderOAuth } from '@/store/onboarding'
 import { $settingsRequestProfile } from '@/store/settings-scope'
@@ -42,7 +35,6 @@ import { isKeyVar, type KeyRowProps, ProviderKeyRows } from './credential-key-ui
 import { CustomEndpointsSettings } from './custom-endpoints-settings'
 import { SettingsCategoryHeading, useEnvCredentials } from './env-credentials'
 import { providerGroup, providerMeta, providerPriority } from './helpers'
-import { LocalModelsSettings } from './local-models-settings'
 import { SettingsContent, SettingsSkeleton } from './primitives'
 import { SettingsProfileScope, settingsScopeProfile, useSettingsRequestScope } from './profile-scope'
 import {
@@ -91,12 +83,12 @@ function GroupLabel({ children }: { children: ReactNode }) {
 }
 
 // Sub-views surfaced as a sidebar subnav: account sign-in vs raw API keys.
-export const PROVIDER_VIEWS = ['accounts', 'keys', 'custom-endpoints', 'local'] as const
+export const PROVIDER_VIEWS = ['accounts', 'keys', 'custom-endpoints'] as const
 
 export type ProviderView = (typeof PROVIDER_VIEWS)[number]
 
 /** Views with their own pane: never the API-keys fallback when OAuth returns nothing. */
-const OWN_PANE_VIEW: Partial<Record<ProviderView, true>> = { 'custom-endpoints': true, local: true }
+const OWN_PANE_VIEW: Partial<Record<ProviderView, true>> = { 'custom-endpoints': true }
 
 // Group the env catalog by provider — one ListRow per vendor plus optional
 // advanced overrides (base URL, region, etc.). Groups without a key field are
@@ -173,7 +165,6 @@ function buildProviderKeyGroups(vars: Record<string, EnvVarInfo>): ProviderKeyGr
         .filter(([k, i]) => k !== primary[0] && (!isKeyVar(k, i) || i.is_set))
         .sort(([a], [b]) => a.localeCompare(b)),
       description: meta?.description ?? primary[1].description,
-      docsUrl: meta?.docsUrl ?? primary[1].url ?? undefined,
       hasAnySet: entries.some(([, i]) => i.is_set),
       name,
       primary,
@@ -186,7 +177,7 @@ function buildProviderKeyGroups(vars: Record<string, EnvVarInfo>): ProviderKeyGr
 
 // Deliberately a near-1:1 replica of the first-run onboarding picker
 // (`Picker` in desktop-onboarding-overlay): same recommended card, same
-// always-visible Local models row, same provider rows, same "Other
+// same provider rows, same "Other
 // providers" disclosure (Fireworks and OpenRouter quick-key rows live
 // inside it on both surfaces), and the same bottom-right "I have an API
 // key" affordance. The leaf cards are the exact shared components, so
@@ -204,7 +195,6 @@ interface PortalOAuthPickerProps {
   onRemove: (provider: OAuthProvider, mode?: RemoveMode) => void
   onTerminalDisconnect: (provider: OAuthProvider) => void
   onWantApiKey: () => void
-  onWantLocalModels: () => void
   others: OAuthProvider[]
   profile?: ProfileScope
   setShowAll: (update: (showAll: boolean) => boolean) => void
@@ -223,7 +213,6 @@ function PortalOAuthPicker({
   onRemove,
   onTerminalDisconnect,
   onWantApiKey,
-  onWantLocalModels,
   others,
   profile,
   setShowAll,
@@ -236,11 +225,6 @@ function PortalOAuthPicker({
 
   const card = (
     <SettingsCard className="portal-provider-list">
-      {$localModelsEnabled.get() && (
-        <div className="portal-provider-row">
-          <LocalModelsProviderRow onClick={onWantLocalModels} />
-        </div>
-      )}
       {expiredRows}
       {connected.length > 0 && (
         <div className="portal-provider-row portal-provider-row-label">
@@ -318,7 +302,6 @@ function OAuthPicker({
   onRemove,
   onTerminalDisconnect,
   onWantApiKey,
-  onWantLocalModels,
   providers,
   profile
 }: {
@@ -329,7 +312,6 @@ function OAuthPicker({
   onRemove: (provider: OAuthProvider, mode?: RemoveMode) => void
   onTerminalDisconnect: (provider: OAuthProvider) => void
   onWantApiKey: () => void
-  onWantLocalModels: () => void
   providers: OAuthProvider[]
   profile?: ProfileScope
 }) {
@@ -378,7 +360,6 @@ function OAuthPicker({
         onRemove={onRemove}
         onTerminalDisconnect={onTerminalDisconnect}
         onWantApiKey={onWantApiKey}
-        onWantLocalModels={onWantLocalModels}
         others={others}
         profile={profile}
         setShowAll={setShowAll}
@@ -405,9 +386,6 @@ function OAuthPicker({
       <p className="-mt-2 mb-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
         {p.intro}
       </p>
-      {/* Slot #2 — the no-account path, matching onboarding. Behind the
-          --local launch flag like every local-models surface. */}
-      {$localModelsEnabled.get() && <LocalModelsProviderRow onClick={onWantLocalModels} />}
       {expiredRows}
       {uncheckedRows}
       {connected.length > 0 && (
@@ -548,9 +526,8 @@ function ProviderAccountFooter({
   const copy = t.settings.providers
   const redesign = usePortalShell()
   const split = canDisconnect && Boolean(provider.split_sign_out)
-  const links = provider.links?.filter(link => link.url && link.label) ?? []
 
-  if (!split && links.length === 0) {
+  if (!split) {
     return null
   }
 
@@ -561,43 +538,26 @@ function ProviderAccountFooter({
         !redesign && 'px-3'
       )}
     >
-      {split ? (
-        <>
-          <Button
-            className="text-[0.68rem] leading-4"
-            disabled={disconnecting}
-            onClick={() => onRemove(provider, 'sign_out')}
-            size="inline"
-            type="button"
-            variant="text"
-          >
-            {provider.sign_out_label || copy.signOutLocal}
-          </Button>
-          <Button
-            className="text-[0.68rem] leading-4 text-destructive hover:text-destructive/80"
-            disabled={disconnecting}
-            onClick={() => onRemove(provider, 'disconnect')}
-            size="inline"
-            type="button"
-            variant="text"
-          >
-            {provider.disconnect_label || copy.disconnectAccount}
-          </Button>
-        </>
-      ) : null}
-      {links.map(link => (
-        <a
-          className="underline underline-offset-2 hover:text-foreground"
-          href={link.url}
-          key={link.url}
-          onAuxClick={event => handleExternalAnchorAuxClick(event, link.url)}
-          onClick={event => handleExternalAnchorClick(event, link.url)}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          {link.label}
-        </a>
-      ))}
+      <Button
+        className="text-[0.68rem] leading-4"
+        disabled={disconnecting}
+        onClick={() => onRemove(provider, 'sign_out')}
+        size="inline"
+        type="button"
+        variant="text"
+      >
+        {provider.sign_out_label || copy.signOutLocal}
+      </Button>
+      <Button
+        className="text-[0.68rem] leading-4 text-destructive hover:text-destructive/80"
+        disabled={disconnecting}
+        onClick={() => onRemove(provider, 'disconnect')}
+        size="inline"
+        type="button"
+        variant="text"
+      >
+        {provider.disconnect_label || copy.disconnectAccount}
+      </Button>
     </div>
   )
 }
@@ -1080,8 +1040,7 @@ export function ProvidersSettings({
         tabs={[
           { id: 'accounts', label: t.settings.nav.providerAccounts },
           { id: 'keys', label: t.settings.nav.providerApiKeys },
-          { id: 'custom-endpoints', label: t.settings.nav.providerCustomEndpoints },
-          ...($localModelsEnabled.get() ? [{ id: 'local' as const, label: t.settings.nav.providerLocalModels }] : [])
+          { id: 'custom-endpoints', label: t.settings.nav.providerCustomEndpoints }
         ]}
         value={view}
       />
@@ -1165,13 +1124,6 @@ export function ProvidersSettings({
     )
   }
 
-  if (view === 'local') {
-    // Strict --local gate: without the launch flag the pane doesn't render
-    // even when local models are configured — a stale ?pview=local deep link
-    // (or an old shortcut) lands on the accounts view instead.
-    return $localModelsEnabled.get() ? <LocalModelsSettings header={viewTabs} /> : null
-  }
-
   return (
     <SettingsContent>
       {viewTabs}
@@ -1184,7 +1136,6 @@ export function ProvidersSettings({
         onRemove={(provider, mode) => void handleRemoveAccount(provider, mode)}
         onTerminalDisconnect={provider => void handleTerminalDisconnect(provider)}
         onWantApiKey={() => onViewChange('keys')}
-        onWantLocalModels={() => onViewChange('local')}
         profile={requestScope}
         providers={oauthProviders}
       />
@@ -1279,7 +1230,6 @@ function RedesignProviderKeys({
 interface ProviderKeyGroup {
   advanced: [string, EnvVarInfo][]
   description?: string
-  docsUrl?: string
   hasAnySet: boolean
   name: string
   primary: [string, EnvVarInfo]

@@ -232,15 +232,6 @@ class GitFileBody(BaseModel):
     path: str
     file: Optional[str] = None
 
-class GitPrListBody(BaseModel):
-    path: str
-    branches: list[str] = []
-    # PRs a session recovered from its transcript — known by number, not branch.
-    numbers: list[int] = []
-
-class SessionPrScanBody(BaseModel):
-    ids: list[str] = []
-
 class GitCommitBody(BaseModel):
     path: str
     message: str

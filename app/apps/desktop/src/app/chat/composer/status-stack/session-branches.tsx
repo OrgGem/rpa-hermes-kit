@@ -1,7 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useState } from 'react'
 
-import { PrTag } from '@/app/chat/pr-tag'
 import { Codicon } from '@/components/ui/codicon'
 import { DiffCount } from '@/components/ui/diff-count'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,8 +9,7 @@ import { useI18n } from '@/i18n'
 import { desktopGitFor, type GitOwnerRoute } from '@/lib/desktop-git'
 import { displayPath, pathLeaf } from '@/lib/display-path'
 import { registerRepoStatusCwd, repoStatusForCwd } from '@/store/coding-status'
-import { $pullRequestsByBranch } from '@/store/pull-requests'
-import { liveSessionBranches, type SessionBranch, sessionBranchPr, sessionGitOwner } from '@/store/session-worktrees'
+import { liveSessionBranches, type SessionBranch, sessionGitOwner } from '@/store/session-worktrees'
 
 import { useSessionWorktrees } from './use-session-worktrees'
 
@@ -26,23 +24,17 @@ interface SessionBranchesChipProps {
  * "N branches" beside the coding row's folder when the conversation works in
  * more than one checkout (a subagent per worktree, say). The row stays the
  * folder's tool; the chip opens the list of every live checkout: folder,
- * branch, which lane works there, its PR and its uncommitted +/-. One checkout
+ * branch, which lane works there and its uncommitted +/-. One checkout
  * renders nothing, so a plain chat's row is unchanged.
  */
 export function SessionBranchesChip({ folderBranch, folderPath, sessionId }: SessionBranchesChipProps) {
   const { t } = useI18n()
   const s = t.statusStack.coding
   const rows = useSessionWorktrees(sessionId)
-  const prs = useStore($pullRequestsByBranch)
-  // Another gateway's session: its checkouts, PRs and diffs are on that machine.
+  // Another gateway's session: its checkouts and diffs are on that machine.
   const owner = sessionGitOwner(sessionId)
 
-  const branches = liveSessionBranches(
-    rows,
-    prs,
-    folderPath ? { branch: folderBranch, path: folderPath } : undefined,
-    owner
-  )
+  const branches = liveSessionBranches(rows, folderPath ? { branch: folderBranch, path: folderPath } : undefined)
 
   if (branches.length <= 1) {
     return null
@@ -105,7 +97,6 @@ function useCheckoutStatus(path: string, owner: GitOwnerRoute | undefined): Herm
 function SessionBranchItem({ branch, owner }: { branch: SessionBranch; owner?: GitOwnerRoute }) {
   const { t } = useI18n()
   const s = t.statusStack.coding
-  const pr = sessionBranchPr(branch, useStore($pullRequestsByBranch), owner)
   const status = useCheckoutStatus(branch.path, owner)
 
   const lanes =
@@ -122,7 +113,6 @@ function SessionBranchItem({ branch, owner }: { branch: SessionBranch; owner?: G
         <span className="max-w-[40%] shrink-0 truncate text-xs font-medium text-foreground/85" title={branch.path}>
           {pathLeaf(branch.path)}
         </span>
-        {pr && <PrTag pr={pr} />}
         <span className="min-w-0 truncate text-xs text-muted-foreground/92" title={displayPath(branch.path)}>
           {branch.branch || s.detached}
         </span>

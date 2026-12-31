@@ -33,7 +33,6 @@ import {
 import { execGit, hiddenGitSpawnSpec } from './no-console-git'
 import { stripLikePython, WIN_RESERVED_RE } from './plugin-files-guards'
 
-const GITHUB_BROWSER_SEGMENTS = new Set(['tree', 'blob', 'commit'])
 
 export interface ResolvedGitUrl {
   gitUrl: string
@@ -81,6 +80,18 @@ export interface DesktopPluginInstallResult {
 /** `checkoutReviewedCommit`'s refusal, told apart by class rather than by its message. */
 class ReviewedCommitUnavailable extends Error {}
 
+/** Whether a Git address (`https://`, `ssh://` or `git@host:path`) is on github.com. */
+function namesGithub(address: string): boolean {
+  const host = address
+    .replace(/^[a-z]+:\/\//i, '')
+    .split('/')[0]
+    .replace(/^.*@/, '')
+    .split(':')[0]
+    .toLowerCase()
+
+  return host === 'github.com' || host.endsWith('.github.com')
+}
+
 export function resolvePluginGitUrl(identifier: string): ResolvedGitUrl {
   const trimmed = identifier.trim()
 
@@ -89,20 +100,8 @@ export function resolvePluginGitUrl(identifier: string): ResolvedGitUrl {
   }
 
   if (/^(https?:\/\/|git@|ssh:\/\/|file:\/\/)/.test(trimmed)) {
-    if (trimmed.startsWith('https://github.com/')) {
-      const rest = trimmed.slice('https://github.com/'.length).split(/[?#]/)[0].replace(/\/+$/, '')
-      const parts = rest.split('/').filter(Boolean)
-
-      if (parts.length >= 3 && parts[2] && GITHUB_BROWSER_SEGMENTS.has(parts[2])) {
-        const repo = parts[1].replace(/\.git$/, '')
-        let subdir: string | null = null
-
-        if (parts[2] === 'tree' && parts.length >= 5) {
-          subdir = parts.slice(4).join('/').replace(/\/+$/, '') || null
-        }
-
-        return { gitUrl: `https://github.com/${parts[0]}/${repo}.git`, subdir }
-      }
+    if (namesGithub(trimmed)) {
+      throw new Error('Installing plugins from GitHub is turned off in this app. Use a Git URL on your own server.')
     }
 
     if (trimmed.includes('#')) {
@@ -126,17 +125,7 @@ export function resolvePluginGitUrl(identifier: string): ResolvedGitUrl {
     return { gitUrl: trimmed, subdir: null }
   }
 
-  const parts = trimmed.split('/').filter(Boolean)
-
-  if (parts.length >= 2) {
-    const [owner, repo, ...rest] = parts
-    const gitUrl = `https://github.com/${owner}/${repo}.git`
-    const subdir = rest.join('/').replace(/\/+$/, '') || null
-
-    return { gitUrl, subdir }
-  }
-
-  throw new Error("Invalid plugin identifier. Use a Git URL or 'owner/repo' (optionally with a subdirectory).")
+  throw new Error("Invalid plugin identifier. Use the full Git URL of your own server (optionally with a subdirectory).")
 }
 
 export function repoNameFromUrl(url: string): string {

@@ -49,8 +49,6 @@ const entryFor = (item: CatalogSurfaceItem, category: string): CatalogEntry => (
   requirements: [],
   tools: [],
   hooks: [],
-  sourceUrl: null,
-  docsUrl: null,
   imageUrl: null,
   stars: null,
   search: '',
@@ -92,7 +90,7 @@ export function CatalogSurface({ sections, kind, actions }: { sections: CatalogS
             </div>
           </section>
         ))}
-        <CatalogDeveloper actions={actions} kind={kind} />
+        <CatalogDeveloper actions={actions} />
       </div>
     </div>
   )

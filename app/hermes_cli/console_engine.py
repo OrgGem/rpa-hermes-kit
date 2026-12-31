@@ -358,7 +358,6 @@ _BLOCKED_PAIRS = {
     ("config", "edit"): "`config edit` opens an editor and is not available in Hermes Console.",
     ("profile", "alias"): "`profile alias` creates shell wrappers and is not available in Hermes Console.",
     ("skills", "config"): "`skills config` is interactive and is not available in Hermes Console.",
-    ("skills", "publish"): "`skills publish` is not available in Hermes Console.",
     ("portal", "login"): "`portal login` is interactive and is not available in Hermes Console.",
     ("portal", "open"): "`portal open` opens a browser and is not available in Hermes Console.",
     ("kanban", "tail"): "`kanban tail` streams output and is not available in Hermes Console.",

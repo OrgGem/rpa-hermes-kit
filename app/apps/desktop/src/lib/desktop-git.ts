@@ -1,13 +1,5 @@
 import { hermesApiAs } from '@/api/client'
-import type {
-  HermesGitBaseBranch,
-  HermesGitBranch,
-  HermesGitWorktree,
-  HermesRepoPullRequests,
-  HermesRepoStatus,
-  HermesReviewList,
-  HermesReviewShipInfo
-} from '@/global'
+import type { HermesGitBaseBranch, HermesGitBranch, HermesGitWorktree, HermesRepoStatus, HermesReviewList } from '@/global'
 import { hermesApi } from '@/hermes'
 import { cleanPath, comparisonPath, isUnderPath } from '@/lib/path-compare'
 
@@ -220,14 +212,7 @@ function remoteGitVia(api: GitApi): GitBridge {
 
       commitContext: repoPath => gitGet('review/commit-context', { path: repoPath }),
 
-      push: repoPath => gitPost('review/push', { path: repoPath }),
-
-      shipInfo: repoPath => gitGet<HermesReviewShipInfo>('review/ship-info', { path: repoPath }),
-
-      prList: (repoPath, branches, numbers) =>
-        gitPost<HermesRepoPullRequests>('review/pr-list', { branches, numbers: numbers ?? [], path: repoPath }),
-
-      createPr: repoPath => gitPost('review/create-pr', { path: repoPath })
+      push: repoPath => gitPost('review/push', { path: repoPath })
     },
 
     // Host owns `desktop.repo_scan_roots` and crawls its own disk via

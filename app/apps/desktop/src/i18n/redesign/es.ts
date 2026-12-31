@@ -1020,7 +1020,7 @@ export const esRedesign: RedesignOverlay = {
       controlUnavailable: (msg: string) => `Controles del chat no disponibles: ${msg}`
     },
     coding: {
-      agentShip: 'Pedir al agente que abra un PR'
+      agentShip: 'Pedir al agente que confirme y suba los cambios'
     }
   },
   onboarding: {

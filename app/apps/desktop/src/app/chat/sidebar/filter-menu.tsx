@@ -19,7 +19,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useI18n } from '@/i18n'
-import { desktopGit } from '@/lib/desktop-git'
 import { cn } from '@/lib/utils'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import {
@@ -28,7 +27,6 @@ import {
   $sidebarGrouping,
   $sidebarListGroupIds,
   $sidebarOrdering,
-  $sidebarPrFilter,
   $sidebarProfileFilter,
   $sidebarProjectFilter,
   $sidebarRowMeta,
@@ -48,7 +46,6 @@ import {
   type SidebarGrouping,
   type SidebarOrdering,
   type SidebarRowMeta,
-  toggleSidebarPrFilter,
   toggleSidebarProfileFilter,
   toggleSidebarProjectFilter,
   toggleSidebarRowMeta,
@@ -64,7 +61,6 @@ import {
 import { $profileRailVisible, toggleProfileRailVisible } from '@/store/profile-rail-prefs'
 import { runImportProfileFlow } from '@/store/profile-share'
 import { $projectTree } from '@/store/projects'
-import type { PullRequestBucket } from '@/store/pull-requests'
 import { $unreadFinishedSessionIds, markAllSessionsRead } from '@/store/session'
 import type { SessionStatusBucket } from '@/store/session-dot-state'
 import {
@@ -187,16 +183,7 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
     { icon: 'clock', id: 'updated', label: f.updated },
     { icon: 'comment', id: 'preview', label: f.preview },
     { icon: 'symbol-numeric', id: 'tokens', label: f.tokens },
-    { icon: 'git-pull-request', id: 'pr', label: f.pr },
     { icon: 'account', id: 'profile', label: f.profile }
-  ]
-
-  const PR_FILTERS: Option<PullRequestBucket>[] = [
-    { icon: 'git-pull-request', id: 'open', label: f.open },
-    { icon: 'git-pull-request-draft', id: 'draft', label: f.draft },
-    { icon: 'git-merge', id: 'merged', label: f.merged },
-    { icon: 'git-pull-request-closed', id: 'closed', label: f.closed },
-    { icon: 'circle-slash', id: 'none', label: f.noPR }
   ]
 
   const STATUS_FILTERS: Option<SessionStatusBucket>[] = [
@@ -219,7 +206,6 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
   const showAllProfiles = useStore($showAllProfiles)
   const profileNames = useStore($profiles).map(profile => normalizeProfileKey(profile.name))
   const narrowsByProfile = showAllProfiles && profileNames.length > 1
-  const prFilter = useStore($sidebarPrFilter)
   const showArchived = useStore($sidebarShowArchived)
   const filtersActive = useStore($sidebarFiltersActive)
   const viewCustomized = useStore($sidebarViewCustomized)
@@ -231,12 +217,7 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
   const listGroupIds = useStore($sidebarListGroupIds)
   const projects = useStore($projectTree)
   const unreadIds = useStore($unreadFinishedSessionIds)
-  // PR state comes from `gh` on whichever machine holds the checkout — Electron
-  // locally, the gateway's REST mirror remotely. Resolved per render, not once
-  // at module load: switching to a remote profile swaps the bridge underneath.
-  const prAvailable = Boolean(desktopGit()?.review?.prList)
-  // Simple mode owns the row readouts and the rail, and PRs are a coding
-  // signal — those rows wait for Advanced rather than appearing pre-decided.
+  // Simple mode owns the row readouts and the rail: those rows wait for Advanced.
   const showsAdvancedChrome = useStore($showsAdvancedChrome)
 
   // Fold the level in view: project rows, or the date/status buckets. Project
@@ -261,14 +242,8 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
   // once there's a hand-picked order to leave.
   const orderings = ORDERINGS.filter(option => option.id !== 'manual' || ordering === 'manual')
 
-  const rowMetaOptions = ROW_META.filter(option => {
-    // Preview is a card line; the one-line row has nowhere to put it.
-    if (option.id === 'preview') {
-      return cardRows
-    }
-
-    return option.id !== 'pr' || prAvailable
-  })
+  // Preview is a card line; the one-line row has nowhere to put it.
+  const rowMetaOptions = ROW_META.filter(option => option.id !== 'preview' || cardRows)
 
   return (
     <DropdownMenu>
@@ -389,24 +364,6 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
               ))}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
-
-          {/* `gh` only exists where the checkout does, so on a remote backend
-              this submenu never appears rather than filtering everything out. */}
-          {prAvailable && showsAdvancedChrome && (
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>{f.pullRequest}</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                {PR_FILTERS.map(option => (
-                  <OptionCheckbox
-                    checked={prFilter.includes(option.id)}
-                    key={option.id}
-                    onCheck={() => toggleSidebarPrFilter(option.id)}
-                    option={option}
-                  />
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          )}
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{f.profile}</DropdownMenuSubTrigger>

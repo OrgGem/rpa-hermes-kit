@@ -3,8 +3,7 @@ import { type ChangeEvent, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translateNow, useI18n } from '@/i18n'
-import { handleExternalAnchorAuxClick, handleExternalAnchorClick } from '@/lib/external-open'
-import { ChevronDown, ExternalLink, Eye, EyeOff, Loader2, Save, Trash2 } from '@/lib/icons'
+import { ChevronDown, Eye, EyeOff, Loader2, Save, Trash2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 import { usePortalShell } from '@/store/shell-variant'
@@ -211,31 +210,7 @@ function StoredKeyValue({
   )
 }
 
-function CredentialDocsLink({ href }: { href: string }) {
-  const { t } = useI18n()
-
-  return (
-    <a
-      className="inline-flex w-fit items-center gap-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary) underline-offset-4 transition-colors hover:text-foreground hover:underline"
-      href={href}
-      onAuxClick={event => {
-        event.stopPropagation()
-        handleExternalAnchorAuxClick(event, href)
-      }}
-      onClick={event => {
-        event.stopPropagation()
-        handleExternalAnchorClick(event, href)
-      }}
-      rel="noreferrer"
-      target="_blank"
-    >
-      {t.settings.credentials.getKey}
-      <ExternalLink className="size-3" />
-    </a>
-  )
-}
-
-/** One credential row — collapsible; description and docs link expand on click. */
+/** One credential row — collapsible; the description expands on click. */
 export function CredentialKeyCard({
   expanded,
   info,
@@ -248,10 +223,9 @@ export function CredentialKeyCard({
   varKey
 }: CredentialKeyCardProps) {
   const redesign = usePortalShell()
-  const docsUrl = info.url?.trim()
   const description = info.description?.trim()
-  const expandable = Boolean(description || docsUrl)
-  // Nothing to expand (a custom key has no description or docs link) means no expanded state:
+  const expandable = Boolean(description)
+  // Nothing to expand (a custom key has no description) means no expanded state:
   // an open ring with no way to collapse it would stick to the row.
   const open = expandable && expanded
 
@@ -342,7 +316,6 @@ export function CredentialKeyCard({
               </p>
             )}
 
-            {docsUrl && <CredentialDocsLink href={docsUrl} />}
           </div>
         )}
       </div>
@@ -350,11 +323,10 @@ export function CredentialKeyCard({
   )
 }
 
-/** Provider API key group — collapsible card; description, docs link, and advanced fields expand on click. */
+/** Provider API key group — collapsible card; description and advanced fields expand on click. */
 export function ProviderKeyRows({ expanded, group, onExpand, onToggle, rowProps }: ProviderKeyRowsProps) {
   const { t } = useI18n()
   const redesign = usePortalShell()
-  const docsUrl = group.docsUrl?.trim()
   const description = group.description?.trim()
   const editKey = `${group.name}:${group.primary[0]}`
   const primarySet = Boolean(group.primary[1].is_set)
@@ -498,7 +470,6 @@ export function ProviderKeyRows({ expanded, group, onExpand, onToggle, rowProps 
               )
             })}
 
-            {docsUrl && <CredentialDocsLink href={docsUrl} />}
           </div>
         )}
       </div>
@@ -544,7 +515,6 @@ interface ProviderKeyRowsProps {
 export interface ProviderKeyRowGroup {
   advanced: [string, EnvVarInfo][]
   description?: string
-  docsUrl?: string
   hasAnySet: boolean
   name: string
   primary: [string, EnvVarInfo]

@@ -510,8 +510,6 @@ declare global {
       glassSupported?: boolean
       /** Main-process fact: this OS can do any translucency at all (not Linux). */
       translucencySupported?: boolean
-      /** Feature flag: the local-models UI is enabled. */
-      localModelsEnabled?: boolean
       /** Artifact capability, not a restriction on opted-in device tools. */
       remoteOnlyBackend?: boolean
       /** Dev-only launch flag (`--fresh-install`, unpackaged builds): onboarding treats this launch as a fresh install. */
@@ -774,12 +772,6 @@ declare global {
           // commit message. Reads only; empty strings off-repo.
           commitContext: (repoPath: string) => Promise<{ diff: string; recent: string }>
           push: (repoPath: string) => Promise<{ ok: boolean }>
-          shipInfo: (repoPath: string) => Promise<HermesReviewShipInfo>
-          // The PR on each of the given branches — plus any known only by
-          // number — for badging a list of sessions in one request instead of
-          // one `pr view` per checkout.
-          prList: (repoPath: string, branches: string[], numbers?: number[]) => Promise<HermesRepoPullRequests>
-          createPr: (repoPath: string) => Promise<{ url: string }>
         }
         // Repo-first discovery: scan bounded roots for git repos (depth-capped).
         scanRepos: (
@@ -2162,36 +2154,6 @@ export interface HermesReviewList {
 }
 
 // The branch's PR (if any) as reported by `gh pr view`.
-export interface HermesReviewPr {
-  url: string
-  state: string
-  number: number
-}
-
-// One repo's PRs as reported by `gh pr list`, each tied to the branch it was
-// opened from — how a session row finds its own PR.
-export interface HermesBranchPullRequest {
-  branch: string
-  draft: boolean
-  number: number
-  /** `open` | `closed` | `merged`, lowercased from gh. */
-  state: string
-  title: string
-  url: string
-}
-
-export interface HermesRepoPullRequests {
-  ghReady: boolean
-  prs: HermesBranchPullRequest[]
-}
-
-// gh availability/auth + the current branch's PR — drives the review pane's PR
-// button (disabled when gh isn't ready, "Open PR" vs "Create PR" otherwise).
-export interface HermesReviewShipInfo {
-  ghReady: boolean
-  pr: HermesReviewPr | null
-}
-
 export interface HermesReadDirEntry {
   name: string
   path: string

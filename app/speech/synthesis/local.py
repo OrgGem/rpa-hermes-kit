@@ -9,6 +9,7 @@ container. Piper and KittenTTS keep loaded models in small LRU caches registered
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -78,7 +79,7 @@ def _generate_neutts(text: str, output_path: str, tts_config: dict[str, Any]) ->
 
 # --- Piper (local neural VITS, 44 languages) ---
 def _get_piper_voices_dir() -> Path:
-    """``<HERMES_HOME>/cache/piper-voices/`` so voice downloads follow profile boundaries."""
+    """``<HERMES_HOME>/cache/piper-voices/`` so voice files follow profile boundaries."""
     from hermes_constants import get_hermes_dir
     root = Path(get_hermes_dir("cache/piper-voices", "piper_voices_cache"))
     root.mkdir(parents=True, exist_ok=True)
@@ -86,8 +87,8 @@ def _get_piper_voices_dir() -> Path:
 
 
 def _resolve_piper_voice_path(voice: str, download_dir: Path) -> str:
-    """Resolve *voice* (an .onnx path or a name like ``en_US-lessac-medium``, downloaded into
-    *download_dir* on first use) to a concrete .onnx file; RuntimeError when it can't be."""
+    """Resolve *voice* (an .onnx path or a name like ``en_US-lessac-medium``, looked up in
+    *download_dir*) to a concrete .onnx file; RuntimeError when it is not there: nothing is downloaded."""
     voice = voice or DEFAULT_PIPER_VOICE
     candidate = Path(voice).expanduser()
     if candidate.suffix.lower() == ".onnx" and candidate.exists():
@@ -95,22 +96,9 @@ def _resolve_piper_voice_path(voice: str, download_dir: Path) -> str:
     cached = download_dir / f"{voice}.onnx"
     if cached.exists() and (download_dir / f"{voice}.onnx.json").exists():
         return str(cached)
-    logger.info("[Piper] Downloading voice '%s' to %s (first use)", voice, download_dir)
-    try:
-        result = _run_helper(
-            [sys.executable, "-m", "piper.download_voices", voice, "--download-dir", str(download_dir)], 300,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise RuntimeError(f"Piper voice download timed out after 300s for '{voice}'") from exc
-    if result.returncode != 0:
-        stderr = (result.stderr or "").strip() or "no stderr output"
-        raise RuntimeError(f"Piper voice download failed for '{voice}': {stderr[:400]}")
-    if not cached.exists():
-        raise RuntimeError(
-            f"Piper voice download completed but {cached} is missing — "
-            f"check voice name (see: https://github.com/OHF-Voice/piper1-gpl/"
-            f"blob/main/docs/VOICES.md)")
-    return str(cached)
+    raise RuntimeError(
+        f"Piper voice '{voice}' is not on this computer. Copy {voice}.onnx and {voice}.onnx.json to {download_dir}, "
+        "or set tts.piper.voice to an .onnx file.")
 
 
 def _load_piper_voice_for_config(tts_config: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
@@ -176,6 +164,7 @@ def _load_kittentts_model_for_config(tts_config: dict[str, Any]) -> tuple[Any, d
     model_name = kt_config.get("model", DEFAULT_KITTENTTS_MODEL)
 
     def _load_kittentts_model():
+        os.environ["HF_HUB_OFFLINE"] = "1"  # use the copy on this computer, never fetch one
         logger.info("[KittenTTS] Loading model: %s", model_name)
         m = KittenTTS(model_name)
         logger.info("[KittenTTS] Model loaded successfully")

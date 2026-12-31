@@ -8,9 +8,14 @@
 import { type QueryKey, queryOptions, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 
-import { $apiRequestLocalMode, $apiRequestScope } from '@/api/client'
+import {
+  $apiRequestLocalMode,
+  $apiRequestScope,
+  ambientOwnerConnectionId,
+  getApiRequestConnection,
+  getApiRequestProfile
+} from '@/api/client'
 import { hermesApi } from '@/hermes'
-import { type GithubPrOwner, githubPrOwnerFor, type GithubPrScopeOwner } from '@/lib/github-pr-links'
 import { queryClient } from '@/lib/query-client'
 import { useStoresSelector } from '@/lib/use-session-slice'
 
@@ -68,9 +73,51 @@ export type LinearIssuePreviewEntry =
   | { retryable: boolean; status: 'error' }
   | { status: 'loading' }
 
-/** The (connection, profile) a preview is asked of: the same owner model as PR previews. */
-export type LinearIssueOwner = GithubPrOwner
-export type LinearIssueScopeOwner = GithubPrScopeOwner
+/** The gateway + profile a preview is asked of. A profile belongs to one gateway, so both halves key
+ *  the answer: another gateway or profile may see a workspace this one cannot. */
+export interface LinearIssueOwner {
+  /** Registry connection pin (null → the window's primary). Sent as the request's routing pin. */
+  connectionId: null | string
+  /** Cache identity of the serving connection (`'local'` for the local pool); never sent. */
+  identity: string
+  profile: null | string
+}
+
+function windowOwner(): LinearIssueOwner {
+  return {
+    connectionId: getApiRequestConnection(),
+    identity: ambientOwnerConnectionId() ?? 'primary',
+    profile: getApiRequestProfile()
+  }
+}
+
+/** A surface's own session owner (a split-pane or Bot tile), when it differs from the window's. */
+export interface LinearIssueScopeOwner {
+  connectionId?: null | string
+  profile?: null | string
+}
+
+/** The window's owner with a tile's owner laid over it: a tile asks its own gateway and profile. */
+export function linearIssueOwnerFor(scope?: LinearIssueScopeOwner): LinearIssueOwner {
+  const ambient = windowOwner()
+
+  if (!scope?.connectionId && !scope?.profile) {
+    return ambient
+  }
+
+  // The window's profile names a profile on the window's gateway; a tile pinned to another gateway
+  // without a profile of its own asks that gateway's default profile instead.
+  const otherGateway =
+    Boolean(scope.connectionId) &&
+    scope.connectionId !== ambient.connectionId &&
+    scope.connectionId !== ambient.identity
+
+  return {
+    connectionId: scope.connectionId || ambient.connectionId,
+    identity: scope.connectionId || ambient.identity,
+    profile: scope.profile || (otherGateway ? null : ambient.profile)
+  }
+}
 
 type IssueKeyRef = Pick<LinearIssueRef, 'identifier' | 'workspace'>
 
@@ -149,10 +196,6 @@ const QUERY_ROOT = 'linear-issue'
 const LOADING: LinearIssuePreviewEntry = { status: 'loading' }
 const ERROR: LinearIssuePreviewEntry = { retryable: false, status: 'error' }
 const RETRYABLE_ERROR: LinearIssuePreviewEntry = { retryable: true, status: 'error' }
-
-export function linearIssueOwnerFor(scope?: LinearIssueScopeOwner): LinearIssueOwner {
-  return githubPrOwnerFor(scope)
-}
 
 function useLinearIssueOwner(scope?: LinearIssueScopeOwner): LinearIssueOwner {
   const scopeConnection = scope?.connectionId ?? null

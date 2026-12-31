@@ -165,16 +165,6 @@ def _modal_row(config, feats):
     return None
 
 
-def _skills_hub_row(config, feats):
-    # Late import: hermes_cli.setup is imported by many commands and this pulls in httpx + the
-    # skills guard. The .env read keeps a token saved earlier in this wizard run counted; the
-    # runtime chain adds GH_TOKEN, `gh auth login` and GitHub App credentials (#121131).
-    from tools.skills_hub_github import GitHubAuth
-
-    ok = bool(_setup.get_env_value("GITHUB_TOKEN")) or GitHubAuth().is_authenticated()
-    return ("Skills Hub (GitHub)", ok, None if ok else "GITHUB_TOKEN")
-
-
 def _always_on_rows(config, feats):
     # Terminal (system deps met), task planning (in-memory), skills (bundled + user-created).
     return [("Terminal/Commands", True, None), ("Task Planning (todo)", True, None),
@@ -183,7 +173,7 @@ def _always_on_rows(config, feats):
 
 _TOOL_ROW_BUILDERS = (
     _vision_row, _web_row, _browser_row, _image_gen_row, _video_gen_row, _tts_row, _stt_row,
-    _modal_row, _skills_hub_row, _always_on_rows)
+    _modal_row, _always_on_rows)
 
 
 def _print_cmd_rows(rows):

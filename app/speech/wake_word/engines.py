@@ -170,11 +170,7 @@ class _OpenWakeWordEngine(_Engine):
 
 
 # sherpa-onnx open-vocabulary KWS model: small streaming zipformer transducer (English,
-# GigaSpeech), downloaded once under HERMES_HOME. Keywords are tokenized at RUNTIME.
-_SHERPA_KWS_MODEL_URL = (
-    "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/"
-    "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2"
-)
+# GigaSpeech), kept under HERMES_HOME. Keywords are tokenized at RUNTIME.
 _SHERPA_KWS_MODEL_DIR = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
 
 
@@ -184,22 +180,10 @@ def _sherpa_model_root() -> Path:
 
 
 def _ensure_sherpa_model(root: Optional[Path] = None) -> Path:
-    """Download + unpack the sherpa KWS model once; return its directory."""
-    root = root or _sherpa_model_root()
-    target = root / _SHERPA_KWS_MODEL_DIR
-    if (target / "tokens.txt").exists():
-        return target
-    import tarfile
-    import urllib.request
-    root.mkdir(parents=True, exist_ok=True)
-    archive = root / f"{_SHERPA_KWS_MODEL_DIR}.tar.bz2"
-    logger.info("wake word: downloading sherpa KWS model (one-time, ~13 MB)")
-    urllib.request.urlretrieve(_SHERPA_KWS_MODEL_URL, archive)
-    with tarfile.open(archive, "r:bz2") as tf:
-        tf.extractall(root, filter="data")
-    archive.unlink(missing_ok=True)
+    """The sherpa KWS model's directory; nothing is downloaded, so it must already be on this computer."""
+    target = (root or _sherpa_model_root()) / _SHERPA_KWS_MODEL_DIR
     if not (target / "tokens.txt").exists():
-        raise RuntimeError(f"sherpa KWS model unpack failed: {target}")
+        raise RuntimeError(f"The sherpa wake word model is not on this computer. Copy its folder to {target}.")
     return target
 
 

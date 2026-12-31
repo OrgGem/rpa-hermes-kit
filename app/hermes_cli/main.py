@@ -253,7 +253,6 @@ import argparse
 import contextlib
 import json
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Optional
 
@@ -572,7 +571,6 @@ from hermes_cli.model_setup_flows import (
     _is_profile_plugin_flow_provider,
     _profile_model_setup_flow,
 )
-from hermes_cli.model_setup_flows_local import _model_flow_local
 logger = logging.getLogger(__name__)
 from hermes_cli.main_agent_cmds import (
     cmd_acp,
@@ -590,9 +588,7 @@ from hermes_cli.main_platform_setup import (
 from hermes_cli.process_identity import is_desktop_owned_backend as _is_desktop_owned_backend
 from hermes_cli.main_dashboard import (
     _attach_to_host_backend,
-    _finalize_update_output,
     _find_stale_dashboard_pids,
-    _install_hangup_protection,
     _is_electron_packaged_web_dist,
     _maybe_setup_dashboard_auth_interactively,
     _start_dashboard_server,
@@ -660,7 +656,6 @@ from hermes_cli.main_install_repair import (  # frozen updater surface: update_c
     _pytest_owns_live_checkout,
     _reexec_dependency_sync_off_windows_shim,
     _resolve_node_runtime_npm,
-    _resolve_update_branch,
     _update_marker_path,
     _venv_scripts_dir,
 )
@@ -1592,7 +1587,6 @@ _PROVIDER_MODEL_FLOWS = {
     "qwen-oauth": lambda c, m, a: _model_flow_qwen_oauth(c, m),
     "minimax-oauth": lambda c, m, a: _model_flow_minimax_oauth(c, m, args=a),
     "custom": lambda c, m, a: _model_flow_custom(c),
-    "llamacpp": lambda c, m, a: _model_flow_local(c, m),
     "anthropic": lambda c, m, a: _model_flow_anthropic(c, m),
     "kimi-coding": lambda c, m, a: _model_flow_kimi(c, m),
     "stepfun": lambda c, m, a: _model_flow_stepfun(c, m),
@@ -1945,153 +1939,11 @@ def _finalize_update_receipt(code: int, reason: str) -> None:
         pass
 
 
-def _update_preflight_handled(args) -> bool:
-    """Managed-install refusal, --plan, admission gate, --check. True = nothing more to do."""
-    from hermes_cli.config import is_managed, managed_error
-    from hermes_cli.update_channel import handle_metadata_args
-    from hermes_cli.update_cmd_common import _record_stop
-
-    if getattr(args, "check_state_compat", False):
-        from hermes_cli.update_state_compat import run_check_state_compat
-        run_check_state_compat(args)
-        return True
-    if handle_metadata_args(args, PROJECT_ROOT):
-        sys.exit(0)
-    if is_managed():
-        managed_error("update Hermes Agent")
-        if not any(getattr(args, flag, False) for flag in ("plan", "check", "list_venv_holders")):
-            _record_stop("managed_install", without_receipt="refused")  # an update attempt: a metrics row only
-        return True
-
-    # --plan is read-only and deployment-kind aware, so it runs BEFORE the
-    # docker/nix/apt refusal gates: on an image/package-managed install the
-    # plan itself reports "not updatable in place" plus the right mechanism.
-    if getattr(args, "plan", False):
-        # Read-only plan phase (#91277 Phase 2): inventory every running Hermes runtime across profiles, its
-        # supervisor, and its running code version — without mutating anything. Safe on a live fleet.
-        from hermes_cli.update_inventory import collect_runtime_inventory, print_update_plan
-        print_update_plan(collect_runtime_inventory())
-        return True
-
-    if getattr(args, "list_venv_holders", False):
-        # Read-only twin of the Windows venv-holder refusal (#117246): same scan and classifiers,
-        # machine-readable, exit 3 when holders remain so automation can stop those PIDs and retry.
-        import json
-        from hermes_cli.update_cmd_windows import VENV_HOLDERS_EXIT, list_venv_holders
-        holders = list_venv_holders()
-        print(json.dumps(holders, indent=2))
-        if holders:
-            sys.exit(VENV_HOLDERS_EXIT)
-        return True
-
-    # Image/package-managed admission gate (#91277 Phase 3): baked provenance marker first (fail-closed
-    # on malformed), then docker/nix/apt heuristics; one shared decision for every mutation surface, so
-    # --check never reports git state for an image-managed install. Prints the real update command,
-    # records a `refused` receipt and exits 2 (refused-by-contract, distinct from exit 1 errors).
-    from hermes_cli.update_contract import evaluate_update_admission, record_refusal_receipt
-    refusal = evaluate_update_admission(PROJECT_ROOT)
-    if refusal is not None:
-        print(refusal.message)
-        record_refusal_receipt(refusal)
-        sys.exit(2)
-
-    if getattr(args, "check", False):
-        # --check honors --branch so its answer matches what update would pull.
-        branch = _resolve_update_branch(args)
-        from hermes_cli.update_cmd import _cmd_update_check
-
-        _cmd_update_check(
-            branch=branch,
-            branch_explicit=bool(getattr(args, "branch", None)),
-            **({"channel": args.channel} if getattr(args, "channel", None) else {}),
-        )
-        return True
-    return False
-
-
-from hermes_cli.update_receipt import update_receipt_scope
-
-
-@update_receipt_scope()
 def cmd_update(args):
-    """Update Hermes Agent: hangup protection + update lock around ``_cmd_update_impl``."""
-    # Marks this frame as the CURRENT updater for
-    # _old_updater.in_historical_update(); historical on-disk updaters do not
-    # declare this local, so only they hand off through retired shims.
-    _hermes_current_updater_frame = True
-    from hermes_cli.update_owning_install import retarget_to_owning_install
-
-    retarget_to_owning_install(PROJECT_ROOT)
-    if _update_preflight_handled(args):
-        return
-    gateway_mode = getattr(args, "gateway", False)
-
-    _update_io_state = _install_hangup_protection(gateway_mode=gateway_mode)
-    # Cross-process mutual exclusion: dashboard Update button, Tauri updater
-    # and this command all mutate one checkout; two at once strand it
-    # half-updated. Shares the marker the Tauri/Electron updaters already use.
-    from hermes_cli.update_lock import (
-        UPDATE_EXIT_CONCURRENT,
-        UpdateLock,
-        describe_holder,
-    )
-
-    _update_lock = UpdateLock(install_root=PROJECT_ROOT)
-    if not _update_lock.acquire():
-        print(describe_holder(_update_lock.holder))
-        _finalize_update_output(_update_io_state)
-        from hermes_cli.update_cmd_common import _record_stop
-        _record_stop("lock_held", without_receipt="refused")  # no receipt: latest.json is the holder's
-        sys.exit(UPDATE_EXIT_CONCURRENT)
-
-    from hermes_cli.update_cmd import _cmd_update_impl
-    from pm import InstallError
-
-    def _custody_refusal() -> str | None:
-        # m2: readers swallow an OSError, so a refused update child can end the run as a misleading
-        # downstream error; the refusal is what stopped it. Never on POSIX (nothing refuses there).
-        custody = sys.modules.get("hermes_cli.update_custody")
-        return custody.refusal_notice() if custody is not None else None
-
-    try:
-        _cmd_update_impl(args, gateway_mode=gateway_mode)
-    except (InstallError, OSError, subprocess.SubprocessError) as exc:
-        refusal = _custody_refusal()
-        print(refusal or f"✗ Update failed: {exc}")
-        _finalize_update_receipt(1, f"{type(exc).__name__}: {exc}")
-        if gateway_mode:
-            from hermes_cli.update_cmd_fleet import _write_gateway_update_exit_code
-            _write_gateway_update_exit_code(False)
-
-        raise SystemExit(1) from exc
-    except SystemExit as _update_exit:
-        # Receipt boundary: the impl has many early sys.exit paths that never
-        # reach an inner finalize. Persist any still-open receipt with the real
-        # exit code (no-op if already finalized), then let the exit proceed.
-        _code = _update_exit.code if isinstance(_update_exit.code, int) else 1
-        if _code and (refusal := _custody_refusal()):
-            print(refusal)
-        _finalize_update_receipt(_code, f"sys.exit({_code})")
-        if gateway_mode and _code:
-            from hermes_cli.update_cmd_fleet import _write_gateway_update_exit_code
-            _write_gateway_update_exit_code(False)
-
-        raise
-    except BaseException as _update_exc:
-        if gateway_mode:
-            from hermes_cli.update_cmd_fleet import _write_gateway_update_exit_code
-            _write_gateway_update_exit_code(False)
-        _finalize_update_receipt(1, f"{type(_update_exc).__name__}: {_update_exc}")
-        raise
-    else:
-        from hermes_cli.update_receipt import COMMAND_BOUNDARY_STOP_REASON
-
-        _finalize_update_receipt(0, COMMAND_BOUNDARY_STOP_REASON)
-
-    finally:
-        _update_lock.release()
-        _finalize_update_output(_update_io_state)
-
+    """This kit has no self-update: the upstream updater pulls from GitHub, and would undo the kit's changes."""
+    print("This app does not update itself. To update, unzip a newer package over its folder "
+          "and run hermes-install again.")
+    sys.exit(1)
 
 
 def _coalesce_session_name_args(argv: list) -> list:

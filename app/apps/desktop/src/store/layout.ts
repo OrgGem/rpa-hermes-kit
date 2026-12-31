@@ -31,7 +31,6 @@ import { trackArea } from './desktop-metrics'
 import { $paneStates, ensurePaneRegistered, setPaneOpen, setPaneWidthOverride } from './panes'
 import { $pinnedSessionIds, withoutPinIntent } from './pinned-sessions'
 import { $showAllProfiles, setShowAllProfiles } from './profile'
-import type { PullRequestBucket } from './pull-requests'
 import type { SessionStatusBucket } from './session-dot-state'
 
 export const SIDEBAR_DEFAULT_WIDTH = 237
@@ -68,7 +67,6 @@ const SIDEBAR_SHOW_ARCHIVED_STORAGE_KEY = 'hermes.desktop.sidebarShowArchived'
 const SIDEBAR_HIDE_MESSAGING_STORAGE_KEY = 'hermes.desktop.sidebarHideMessaging'
 const SIDEBAR_PROJECT_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarProjectFilter'
 const SIDEBAR_PROFILE_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarProfileFilter'
-const SIDEBAR_PR_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarPrFilter'
 const SIDEBAR_WORKSPACE_ORDER_STORAGE_KEY = 'hermes.desktop.workspaceOrder'
 const SIDEBAR_WORKSPACE_PARENT_ORDER_STORAGE_KEY = 'hermes.desktop.workspaceParentOrder'
 const SIDEBAR_PROJECT_ORDER_STORAGE_KEY = 'hermes.desktop.projectOrder'
@@ -280,7 +278,7 @@ export type SidebarOrdering = 'created' | 'manual' | 'status' | 'tokens' | 'upda
 export type SidebarSortKey = Exclude<SidebarOrdering, 'manual'>
 /** Optional per-row metadata the user can switch on. `preview` is card-only:
  *  the one-line row has nowhere to put a second line. */
-export type SidebarRowMeta = 'pr' | 'preview' | 'profile' | 'tokens' | 'updated'
+export type SidebarRowMeta = 'preview' | 'profile' | 'tokens' | 'updated'
 
 function oneOf<T extends string>(values: readonly T[], fallback: T): Codec<T> {
   return {
@@ -303,9 +301,8 @@ function listOf<T extends string>(values: readonly T[], retired: T[] = []): Code
   }
 }
 
-const ROW_META: readonly SidebarRowMeta[] = ['pr', 'preview', 'profile', 'tokens', 'updated']
+const ROW_META: readonly SidebarRowMeta[] = ['preview', 'profile', 'tokens', 'updated']
 const STATUS_FILTERS: readonly SessionStatusBucket[] = ['needs-input', 'working', 'unread', 'draft', 'idle']
-const PR_FILTERS: readonly PullRequestBucket[] = ['open', 'draft', 'merged', 'closed', 'none']
 export const SIDEBAR_SORT_KEYS: readonly SidebarSortKey[] = ['updated', 'created', 'status', 'tokens']
 
 // `project` deliberately does NOT live here. Entering a project from ⌘K, the
@@ -404,15 +401,6 @@ export const $sidebarProfileFilter = persistentAtom(
   Codecs.stringArray
 )
 
-// Whether a session's branch has a PR, and in what state. Fetched per repo via
-// `gh` (see store/pull-requests), so this is empty on backends without a local
-// checkout — the menu hides the submenu rather than offering a dead filter.
-export const $sidebarPrFilter = persistentAtom<PullRequestBucket[]>(
-  SIDEBAR_PR_FILTER_STORAGE_KEY,
-  [],
-  listOf(PR_FILTERS)
-)
-
 export const $sidebarGrouping: ReadableAtom<SidebarGrouping> = computed(
   [$sidebarAgentsGrouped, $sidebarFlatGrouping, $sidebarAllProfilesGrouping, $showAllProfiles],
   (grouped, flat, allProfiles, showAll) => (grouped ? 'project' : showAll ? allProfiles : flat)
@@ -426,9 +414,9 @@ export const $sidebarOrdering: ReadableAtom<SidebarOrdering> = computed(
 )
 
 export const $sidebarFiltersActive: ReadableAtom<boolean> = computed(
-  [$sidebarStatusFilter, $sidebarProjectFilter, $sidebarProfileFilter, $sidebarPrFilter, $sidebarShowArchived],
-  (statuses, projects, profiles, prs, archived) =>
-    statuses.length > 0 || projects.length > 0 || profiles.length > 0 || prs.length > 0 || archived
+  [$sidebarStatusFilter, $sidebarProjectFilter, $sidebarProfileFilter, $sidebarShowArchived],
+  (statuses, projects, profiles, archived) =>
+    statuses.length > 0 || projects.length > 0 || profiles.length > 0 || archived
 )
 
 /** Anything at all moved off the shipped view — what makes a reset worth
@@ -946,15 +934,10 @@ export function toggleSidebarProfileFilter(profile: string) {
   toggleIn($sidebarProfileFilter, profile)
 }
 
-export function toggleSidebarPrFilter(bucket: PullRequestBucket) {
-  toggleIn($sidebarPrFilter, bucket)
-}
-
 function clearSidebarFilters() {
   $sidebarStatusFilter.set([])
   $sidebarProjectFilter.set([])
   $sidebarProfileFilter.set([])
-  $sidebarPrFilter.set([])
   $sidebarShowArchived.set(false)
   $sidebarHideMessaging.set(false)
 }
@@ -976,14 +959,6 @@ export function resetSidebarView() {
   $sidebarShowAllSessions.set(false)
   clearSidebarFilters()
 }
-
-/** Whether anything on screen needs PR data — the gate on shelling out to
- *  `gh`. Nobody pays for a network call per repo to render a view that would
- *  not show a PR anywhere. */
-export const $sidebarPrDataWanted: ReadableAtom<boolean> = computed(
-  [$sidebarRowMeta, $sidebarPrFilter],
-  (rowMeta, prFilter) => rowMeta.includes('pr') || prFilter.length > 0
-)
 
 // Write an order list only when it actually changed, so an identical drag
 // result keeps the same array reference and subscribers don't churn.

@@ -3,7 +3,6 @@ import './settings-editor.css'
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { Button } from '@/components/ui/button'
 import { TabDropdown } from '@/components/ui/tab-dropdown'
 import { useI18n } from '@/i18n'
 
@@ -209,9 +208,7 @@ function AgentSettingsEditorContent({
               onClose={onClose}
               onConfigSaved={onConfigSaved}
               onMainModelChanged={onMainModelChanged}
-              onViewChange={view =>
-                view === 'local' ? navigate('/settings?tab=providers&pview=local') : openPage('pview', view)
-              }
+              onViewChange={view => openPage('pview', view)}
               params={params}
             />
           )}
@@ -288,7 +285,6 @@ function AgentCapabilitiesSettings({
         fixedConnection={owner.connectionId}
         fixedMode={capability}
         fixedProfile={owner.profile}
-        installedPluginsOnly
       />
       {tools && primary}
       {tools && (
@@ -346,12 +342,9 @@ function AgentProviderSettings({
     keys: t.settings.nav.providerApiKeys
   }
 
-  // Every view is on this page, so a cross-link ("Have an API key instead?") moves to its section;
-  // local models keep their own global page.
+  // Every view is on this page, so a cross-link ("Have an API key instead?") moves to its section.
   const showView = (view: ProviderView) =>
-    view === 'local'
-      ? onViewChange(view)
-      : document.getElementById(`agent-providers-${view}`)?.scrollIntoView({ block: 'start' })
+    document.getElementById(`agent-providers-${view}`)?.scrollIntoView({ block: 'start' })
 
   const providers = (view: ProviderView) => (
     <ProvidersSettings
@@ -383,9 +376,6 @@ function AgentProviderSettings({
       >
         {providers('custom-endpoints')}
       </SettingsDisclosure>
-      {requested === 'local' && (
-        <Button onClick={() => onViewChange('local')}>{t.settings.nav.providerLocalModels}</Button>
-      )}
     </SettingsOverview>
   )
 }

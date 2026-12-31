@@ -40,8 +40,6 @@ const STATUS_POLL_MS = 10_000
 // While a Start builds and registers, the status names its step: read it often enough to follow.
 const START_PROGRESS_POLL_MS = 1000
 // Hermes has one owner: why a sign-in that admits several accounts warrants a warning, and what to do instead.
-const ONE_OWNER_DOCS_URL = 'https://hermes-agent.nousresearch.com/docs/user-guide/features/web-dashboard#one-owner-per-hermes'
-
 /**
  * The config says what the gateway serves from its next start; the gateway says what it serves now.
  * `pendingOn`/`pendingOff`: they disagree until the gateway restarts (a refused restart, or one in flight).
@@ -436,14 +434,7 @@ function MultiAccountNotice({ status, w }: NoticeProps): ReactElement | null {
 
   return (
     <ListRow
-      description={
-        <>
-          {w.multiAccount(providers.join(', '))}{' '}
-          <ExternalLink href={ONE_OWNER_DOCS_URL} showExternalIcon>
-            {w.multiAccountDocs}
-          </ExternalLink>
-        </>
-      }
+      description={w.multiAccount(providers.join(', '))}
       title={
         <Pill tone="warn">
           <AlertTriangle />

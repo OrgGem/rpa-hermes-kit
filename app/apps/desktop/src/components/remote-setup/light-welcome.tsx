@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { DialogPortalContainerContext } from '@/components/ui/dialog-portal-context'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { Cloud, ExternalLink, Link, Monitor } from '@/lib/icons'
+import { Cloud, Link } from '@/lib/icons'
 
 import { FirstRunRemoteSetup } from './first-run'
 import { PortalProgress } from './light-portal-connect'
@@ -78,18 +78,6 @@ export function LightWelcome() {
                       >
                         <Link className="size-4" />
                         {copy.selfHosted}
-                      </Button>
-                    </Tip>
-                    <Tip label={t.install.fullDesktopDownload}>
-                      <Button
-                        className="gap-2 whitespace-normal"
-                        onClick={() => void portal.open('https://hermesagent.com/desktop')}
-                        size="touch"
-                        variant="secondary"
-                      >
-                        <Monitor className="size-4" />
-                        {t.install.runLocally}
-                        <ExternalLink />
                       </Button>
                     </Tip>
                   </div>

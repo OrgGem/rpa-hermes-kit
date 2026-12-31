@@ -31,7 +31,6 @@ const loadRepoScan = () =>
 
 export interface GitIpcDeps {
   resolveGitBinary: () => Promise<string | null>
-  resolveGhBinary: () => Promise<string | null>
 
   // The profile a window serves (its route, else the primary) under the Hermes
   // root: that profile's config.yaml sets `worktree_min_free_gb`.
@@ -41,7 +40,7 @@ export interface GitIpcDeps {
 }
 
 export function registerGitIpc(deps: GitIpcDeps) {
-  const { resolveGitBinary, resolveGhBinary } = deps
+  const { resolveGitBinary } = deps
 
   // Git-driven worktree management ("Start work" flow). Errors surface to the
   // renderer as rejected promises so it can toast a friendly message.
@@ -116,15 +115,6 @@ export function registerGitIpc(deps: GitIpcDeps) {
   )
   ipcMain.handle('hermes:git:review:push', async (_event, repoPath) =>
     (await loadReviewOps()).reviewPush(repoPath, await resolveGitBinary())
-  )
-  ipcMain.handle('hermes:git:review:shipInfo', async (_event, repoPath) =>
-    (await loadReviewOps()).reviewShipInfo(repoPath, await resolveGhBinary(), await resolveGitBinary())
-  )
-  ipcMain.handle('hermes:git:review:prList', async (_event, repoPath, branches, numbers) =>
-    (await loadReviewOps()).reviewPrList(repoPath, await resolveGhBinary(), branches, numbers, await resolveGitBinary())
-  )
-  ipcMain.handle('hermes:git:review:createPr', async (_event, repoPath) =>
-    (await loadReviewOps()).reviewCreatePr(repoPath, await resolveGitBinary(), await resolveGhBinary())
   )
 
   // Repo-first project discovery: scan bounded roots for git repos (pure fs walk,

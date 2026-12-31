@@ -862,7 +862,6 @@ export const PluginsTab = memo(function PluginsTab({
   onQueryChange,
   agentControls = true,
   agentLayout = false,
-  installedOnly = false,
   drilldownActive = false,
   onDrilldownChange
 }: {
@@ -875,9 +874,6 @@ export const PluginsTab = memo(function PluginsTab({
   scopeLabel?: string
   agentControls?: boolean
   agentLayout?: boolean
-  /** The agent's own settings page: what it has installed, nothing to install. A dialog that embeds
-   *  the agent layout (creating or editing a bot) keeps the library and its ways in. */
-  installedOnly?: boolean
   /** A category drill-down owns the page header while open. */
   drilldownActive?: boolean
   onDrilldownChange?: (active: boolean) => void
@@ -1052,13 +1048,6 @@ export const PluginsTab = memo(function PluginsTab({
   // re-filtering and re-sorting the entire catalog on every keystroke, click, or busy-state tick.
   const isInstalled = useCallback((entry: CatalogEntry) => packageById.has(entry.id), [packageById])
 
-  // Filter after matching the feed against this profile. Removing a default makes it
-  // discoverable again; the installed page always keeps its controls and updates.
-  const isPreinstalled = useCallback(
-    (entry: CatalogEntry) => packageById.get(entry.id)?.agent?.catalog_default === true,
-    [packageById]
-  )
-
   const handleAgentRemove = useCallback(
     (row: AgentPluginRow, desktop: null | PluginRecord) =>
       void runAgentPluginUninstall(requestGateway, row, desktop, { owner, scope, scopeLabel: label }, p),
@@ -1183,20 +1172,18 @@ export const PluginsTab = memo(function PluginsTab({
 
       return agent && agent.update_available ? (
         <Button
-          aria-label={updateLabel}
-          className={installedOnly ? undefined : 'whitespace-nowrap'}
-          disabled={busy}
+          aria-label={updateLabel}          disabled={busy}
           key="update"
           onClick={() => handleAgentUpdate(agent)}
           size="xs"
           variant="textStrong"
         >
           {/* The market's narrow cards get the short label; the agent page spells out the target. */}
-          {installedOnly ? updateLabel : t.common.update}
+          {updateLabel}
         </Button>
       ) : null
     },
-    [busyKey, desktopBusyId, handleAgentUpdate, installedOnly, p, t.common.update]
+    [busyKey, desktopBusyId, handleAgentUpdate, p]
   )
 
   // Uninstall lives behind the row's ⋯ menu, after the switch: removing a plugin must not sit one
@@ -1205,9 +1192,9 @@ export const PluginsTab = memo(function PluginsTab({
   const installedRowMenu = useCallback(
     (pkg: PluginPackage) => {
       const { agent, desktop } = pkg
-      const canUninstall = Boolean(installedOnly && agent && removableAgentPlugin(agent))
+      const canUninstall = Boolean(agent && removableAgentPlugin(agent))
       const desktopRemovable = Boolean(
-        installedOnly && desktop && desktop.kind === 'disk' && !desktop.packageName && !agent
+        desktop && desktop.kind === 'disk' && !desktop.packageName && !agent
       )
 
       if (!canUninstall && !desktopRemovable) {
@@ -1247,7 +1234,7 @@ export const PluginsTab = memo(function PluginsTab({
         </DropdownMenu>
       )
     },
-    [busyKey, desktopBusyId, handleAgentRemove, handleDesktopRemove, installedOnly, p.uninstall, t.catalog.more]
+    [busyKey, desktopBusyId, handleAgentRemove, handleDesktopRemove, p.uninstall, t.catalog.more]
   )
 
   const renderInstalledAction = useCallback(
@@ -1354,13 +1341,13 @@ export const PluginsTab = memo(function PluginsTab({
   const headerActions = useMemo(
     () => (
       <PluginActions
-        checkForUpdates={installedOnly}
-        install={!installedOnly || settingsOwnerElsewhere(owner)}
+        checkForUpdates
+        install={!agentLayout || settingsOwnerElsewhere(owner)}
         pendingUpdates={pendingUpdateCount}
         profile={profile}
       />
     ),
-    [installedOnly, owner, pendingUpdateCount, profile]
+    [agentLayout, owner, pendingUpdateCount, profile]
   )
 
   const pendingRestartNames = useMemo(() => {
@@ -1420,12 +1407,10 @@ export const PluginsTab = memo(function PluginsTab({
       headerActions={headerActions}
       installedEntries={installedEntries}
       installedFailed={status === 'error'}
-      // An agent's own Plugins page is its installed plugins and nothing else, like a phone's list
-      // of installed apps: switch one, or uninstall it. Installing is the Capabilities page's.
-      installedOnly={installedOnly}
+      // Only what is installed is listed: the published library clones every entry from GitHub.
+      installedOnly
       installedPending={status !== 'ready' || !ownsList}
       isInstalled={isInstalled}
-      isSuperseded={installedOnly ? undefined : isPreinstalled}
       kind="plugins"
       matchInstalled={matchInstalled}
       notice={notice}

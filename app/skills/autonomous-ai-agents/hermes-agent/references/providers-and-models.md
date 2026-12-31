@@ -25,7 +25,6 @@ In Desktop and the Webapp only, answer "where does my key go" or "where do I pic
 | kimi-coding / -cn | API key | `KIMI_API_KEY` / `KIMI_CN_API_KEY` |
 | alibaba (+coding-plan) | API key | `DASHSCOPE_API_KEY` / `ALIBABA_CODING_PLAN_API_KEY` |
 | xiaomi | API key | `XIAOMI_API_KEY` |
-| huggingface | Token | `HF_TOKEN` |
 | fireworks / novita / nvidia / deepinfra / gmi / arcee / stepfun / upstage / kilocode / ai-gateway / opencode-zen / opencode-go / ollama-cloud | API key | `<NAME>_API_KEY` |
 | bedrock / vertex / azure-foundry | Cloud SDK / key | AWS SDK creds / Vertex ADC / `AZURE_FOUNDRY_API_KEY` |
 | custom | Config | `model.base_url` + `model.api_key` in config.yaml |

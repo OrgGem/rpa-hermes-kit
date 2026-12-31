@@ -29,7 +29,6 @@ import type { SetStatusbarItemGroup } from '../shell/statusbar-controls'
 
 import { type CapabilityCount, useConnectorsCount, usePluginsCount } from './capability-counts'
 import { syncCatalogArcs } from './catalog/catalog-arc'
-import { prefetchCatalogWhenIdle } from './catalog/catalog-data'
 import { CatalogSkeleton } from './catalog/catalog-skeleton'
 import { ConnectorsTab } from './connectors/connectors-tab'
 import { type ConnectionsCopy, useConnectionsCopy } from './connectors/redesign/connections-copy'
@@ -74,9 +73,6 @@ interface CapabilitiesViewProps extends React.ComponentProps<'section'> {
   embedded?: boolean
   /** Agent settings owns the navigation when a single capability is embedded. */
   fixedMode?: CapabilityMode
-  /** The agent's own settings page: its Plugins list is what the agent has installed, with no
-   *  library and no way to install. Dialogs that pin an agent do not ask for this. */
-  installedPluginsOnly?: boolean
   /** Pin the WHOLE view to one profile: the scope selector is hidden and
    *  every tab reads/writes THAT profile. This is the plugin door — Bot Mode
    *  renders the real Capabilities surface pinned to a bot. */
@@ -96,7 +92,6 @@ interface CapabilitiesViewProps extends React.ComponentProps<'section'> {
  *  is NOT on. */
 export function CapabilitiesView({
   embedded = false,
-  installedPluginsOnly = false,
   fixedConnection,
   fixedProfile,
   fixedMode,
@@ -106,7 +101,7 @@ export function CapabilitiesView({
 }: CapabilitiesViewProps) {
   const { t } = useI18n()
   const redesign = usePortalShell()
-  const presentation = capabilitiesPresentation(redesign, embedded, Boolean(fixedProfile), installedPluginsOnly)
+  const presentation = capabilitiesPresentation(redesign, embedded, Boolean(fixedProfile))
   const agentControls = !useStore($capabilitiesManagedPerAgent) || Boolean(fixedProfile)
   const surface = requestedSurface ?? 'all'
   const modes = capabilityModes(redesign, Boolean(fixedProfile), surface)
@@ -159,7 +154,6 @@ export function CapabilitiesView({
   // Only fetch installed Skills / Tools lists when the active surface includes those tabs.
   const wantsSkills = modes.includes('skills')
   const wantsToolsets = modes.includes('toolsets')
-  const wantsPlugins = modes.includes('plugins')
   const { data: skills, isError: skillsFailed, error: skillsError } = useSkillsQuery(scope.profile, wantsSkills)
   const { data: toolsets, isError: toolsetsFailed } = useToolsetsQuery(scope.profile, wantsToolsets)
   const refreshCapabilities = useCallback(async () => {
@@ -176,8 +170,6 @@ export function CapabilitiesView({
 
   useRefreshHotkey(refreshCapabilities)
 
-  // Plugins is small enough to warm from a sibling tab when this surface actually carries Plugins.
-  usePluginCatalogWarmup(mode, presentation.installedPlugins || !wantsPlugins)
   // The redesign's cards are flat portal surfaces (catalog.css); only Classic runs the sweep.
   useEffect(() => syncCatalogArcs(!redesign), [redesign])
 
@@ -218,7 +210,6 @@ export function CapabilitiesView({
           agentControls={agentControls}
           agentLayout={presentation.agentLayout}
           drilldownActive={catalogDrilldown}
-          installedOnly={presentation.installedPlugins}
           key={`plugins-${scope.key}`}
           onDrilldownChange={setCatalogDrilldown}
           onQueryChange={setQuery}
@@ -409,10 +400,6 @@ interface CapabilitiesPresentation {
   agentLayout: boolean
   /** The redesigned inventory proper: the page frame, not an agent's editor. */
   inventoryFrame: boolean
-  /** The agent's own settings page lists only the plugins it has installed, and says so itself
-   *  (`installedPluginsOnly`). A dialog that pins the same layout (creating or editing a bot) does
-   *  not, and keeps the library and its ways in. */
-  installedPlugins: boolean
   /** Classic keeps the scope selector beside the header search. */
   headerScope: boolean
 }
@@ -421,8 +408,7 @@ interface CapabilitiesPresentation {
 function capabilitiesPresentation(
   redesign: boolean,
   embedded: boolean,
-  pinned: boolean,
-  installedPluginsOnly: boolean
+  pinned: boolean
 ): CapabilitiesPresentation {
   const pageFrame = redesign && !embedded
   const agentLayout = redesign && pinned
@@ -432,7 +418,6 @@ function capabilitiesPresentation(
     pageTitle: !embedded && !(redesign && pinned),
     agentLayout,
     inventoryFrame: pageFrame && !agentLayout,
-    installedPlugins: agentLayout && installedPluginsOnly,
     headerScope: !redesign
   }
 }
@@ -663,14 +648,6 @@ function capabilitiesSkeleton(
   }
 
   return <ToolsetsSkeleton agentLayout={presentation.agentLayout} onQueryChange={onQueryChange} query={query} />
-}
-
-/** Plugins is small enough to warm from any other tab. An agent's own pages list only what it has
- *  installed: nothing there reads the library. */
-function usePluginCatalogWarmup(mode: CapabilityMode, installedOnly: boolean) {
-  const warms = mode !== 'plugins' && !installedOnly
-
-  useEffect(() => (warms ? prefetchCatalogWhenIdle('plugins') : undefined), [warms])
 }
 
 /** The tab the page is on, and its setter. Both hooks run unconditionally (rules of hooks); embedded

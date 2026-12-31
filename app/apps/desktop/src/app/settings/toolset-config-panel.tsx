@@ -237,7 +237,6 @@ export function EnvVarField({ envVar, isSet, onSaved, onCleared, profile, defaul
 
   const actionProps = {
     clearDisabled: busy,
-    docsUrl: envVar.url,
     isRevealed: revealed !== null,
     isSet,
     label: envVar.key,

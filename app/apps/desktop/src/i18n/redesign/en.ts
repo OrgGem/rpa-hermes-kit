@@ -793,7 +793,7 @@ export const enRedesign: RedesignOverlay = {
   },
   statusStack: {
     coding: {
-      agentShip: 'Ask the agent to open PR'
+      agentShip: 'Ask the agent to commit and push'
     },
     control: {
       waitSession: target => `Waiting on chat ${target}`,

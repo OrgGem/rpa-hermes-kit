@@ -9,8 +9,6 @@ import { codiconIcon } from '@/components/ui/codicon'
 import { KbdCombo } from '@/components/ui/kbd'
 import { Tip } from '@/components/ui/tooltip'
 import { type Translations, useI18n } from '@/i18n'
-import { DOCS_URL } from '@/lib/docs'
-import { openExternalLink } from '@/lib/external-link'
 import { triggerHaptic } from '@/lib/haptics'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import {
@@ -19,9 +17,7 @@ import {
   BarChart3,
   Bell,
   CloudUpload,
-  Cpu,
   Download,
-  ExternalLink,
   Gateway,
   Globe,
   Keyboard,
@@ -43,7 +39,6 @@ import { $commandPaletteOpen, openCommandPalettePage } from '@/store/command-pal
 import { $activeConnectionId } from '@/store/connections'
 import { recordFeatureUse, settingsArea } from '@/store/desktop-metrics'
 import { bindingsFor } from '@/store/keybinds'
-import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $settingsScopeProfile } from '@/store/settings-scope'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -583,22 +578,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
                 id: 'pview:custom-endpoints',
                 label: t.settings.nav.providerCustomEndpoints,
                 onSelect: () => openProviderView('custom-endpoints')
-              },
-              // Local models ships behind the --local launch flag: no flag, no
-              // nav entry (the pane itself also refuses to render, so a stale
-              // ?pview=local deep link falls back to accounts-shaped emptiness
-              // rather than a hidden feature).
-              ...($localModelsEnabled.get()
-                ? [
-                    {
-                      active: activeView === 'providers' && providerView === 'local',
-                      icon: Cpu,
-                      id: 'pview:local',
-                      label: t.settings.nav.providerLocalModels,
-                      onSelect: () => openProviderView('local')
-                    }
-                  ]
-                : [])
+              }
             ],
             gapBefore: true,
             icon: Zap,
@@ -738,12 +718,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   )
 
   // The redesign draws these as labelled rows on Advanced (config-transfer.tsx); classic keeps its icons.
-  const navFooter = simplified ? (
-    <Button onClick={() => openExternalLink(DOCS_URL)} size="sm" type="button" variant="ghost">
-      <ExternalLink />
-      {t.catalog.documentation}
-    </Button>
-  ) : (
+  const navFooter = simplified ? null : (
     <>
       <Tip label={t.settings.exportConfig}>
         <OverlayIconButton onClick={() => void exportConfig()}>

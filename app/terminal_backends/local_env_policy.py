@@ -85,8 +85,8 @@ _STATIC_PROVIDER_ENV_BLOCKLIST = DEPLOYMENT_STAMP_ENV | frozenset({
     "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH",
     "HERMES_DASHBOARD_BASIC_AUTH_SECRET", "HERMES_DASHBOARD_DRAIN_SECRET",
     "HERMES_DASHBOARD_OIDC_CLIENT_SECRET", "HERMES_MEET_REALTIME_KEY",
-    # Keys read in code that no registry row declares: the Hugging Face token aliases trace upload
-    # accepts beside HF_TOKEN (``agent.trace_upload._TOKEN_ENV_VARS``), the Azure Foundry Claude key
+    # Keys read in code that no registry row declares: the Hugging Face token aliases
+    # beside HF_TOKEN, the Azure Foundry Claude key
     # (``runtime_provider``) and the custom endpoint's fallback key (``auth_declared_providers``).
     "HUGGING_FACE_HUB_TOKEN", "HUGGINGFACE_HUB_TOKEN", "HUGGINGFACE_TOKEN",
     "AZURE_ANTHROPIC_KEY", "CUSTOM_API_KEY",

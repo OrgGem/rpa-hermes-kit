@@ -20,7 +20,7 @@ def route_digest(adapter, chat_id):
 
 
 def validate_destination(delivery):
-    from gateway.platforms.webhook import _is_known_platform, _REPO_RE
+    from gateway.platforms.webhook import _is_known_platform
     if (not isinstance(delivery, dict)
             or not {'deliver', 'deliver_extra'} <= set(delivery)
             or set(delivery) - {'deliver', 'deliver_extra', 'profile', 'mirror', 'route'}
@@ -31,16 +31,11 @@ def validate_destination(delivery):
     target, extra = delivery['deliver'], delivery['deliver_extra']
     if not isinstance(target, str) or not isinstance(extra, dict):
         raise AuthorityRefusal('invalid_params')
-    if target == 'github_comment':
-        repo, number = extra.get('repo'), extra.get('pr_number')
-        if not isinstance(repo, str) or not _REPO_RE.fullmatch(repo) or not str(number).isdigit() or int(number) <= 0:
-            raise AuthorityRefusal('invalid_params')
-    elif target != 'log' and not _is_known_platform(target):
+    if target != 'log' and not _is_known_platform(target):
         raise AuthorityRefusal('invalid_params')
     # Configuration extras may contain credentials or whole rendered payloads.
     # Persist only fields the selected sender actually consumes.
-    fields = {'log': (), 'github_comment': ('repo', 'pr_number')}.get(
-        target, ('chat_id', 'message_thread_id', 'thread_id'))
+    fields = () if target == 'log' else ('chat_id', 'message_thread_id', 'thread_id')
     result = {'deliver': target, 'deliver_extra': deepcopy({key: extra[key] for key in fields if key in extra})}
     # Omit the unbound defaults to preserve pre-profile receipt fingerprints.
     if delivery.get('profile'):
@@ -58,7 +53,7 @@ def snapshot_destination(adapter, delivery):
     from gateway.config import Platform
 
     result = validate_destination(delivery)
-    if result['deliver'] not in {'log', 'github_comment'} and not result['deliver_extra'].get('chat_id'):
+    if result['deliver'] != 'log' and not result['deliver_extra'].get('chat_id'):
         profile = result.get('profile')
         try:
             platform = Platform(result['deliver'])

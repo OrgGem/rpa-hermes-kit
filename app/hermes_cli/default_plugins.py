@@ -60,12 +60,6 @@ def _is_remote_config_backend(home: Optional[Path] = None) -> bool:
     return selected_config_backend_name(home) == "remote"
 
 
-def _live_catalog_unreachable() -> bool:
-    """True when the live catalog fetch failed (empty/None OR fell back to an expired stale cache)."""
-    from hermes_cli.plugin_catalog import fetch_live_catalog, live_fetch_recently_failed
-    return not (fetch_live_catalog() or {}).get("entries") or live_fetch_recently_failed()
-
-
 def _runs_here(entry) -> bool:
     from hermes_cli.plugins_cmd import PluginOperationError
     from hermes_cli.plugins_cmd_catalog import refuse_incompatible_catalog_entry
@@ -403,10 +397,6 @@ def _install_defaults_for_homes(
     resolved_entries = (default_entries() if entries is None else list(entries)) if homes else []
     if _entries_out is not None:
         _entries_out[:] = resolved_entries
-    if homes and _live_catalog_unreachable():  # an expired offline cache has none or just failed HTTP
-        # Offline: the in-tree defaults still install, but one the live catalog added since this release
-        # is unknown, so the pass is owed until the live catalog is read.
-        summary["owed"].append("live catalog")
     if not resolved_entries:
         return summary
     from contextlib import nullcontext
@@ -641,8 +631,6 @@ def _fast_settled_hit(root: Path, allowed_homes: list[Path], max_age: Optional[f
     """True when the settled marker proves the install identity, the live catalog cache (younger than
     *max_age*, default the TTL), and every allowed home's recorded defaults are unchanged — avoiding
     parsing all in-tree catalog YAML files."""
-    if default_entries is not _UNPATCHED_DEFAULT_ENTRIES:
-        return False
     rec = _read_settled_record(_state(root, "settled"))
     if rec["defaults_hash"] is None or rec["defaults"] is None:
         return False

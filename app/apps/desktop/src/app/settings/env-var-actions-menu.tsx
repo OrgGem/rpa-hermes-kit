@@ -10,14 +10,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
-import { openExternalLink } from '@/lib/external-link'
 import { triggerHaptic } from '@/lib/haptics'
-import { ExternalLink, Eye, EyeOff, KeyRound, Trash2 } from '@/lib/icons'
+import { Eye, EyeOff, KeyRound, Trash2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 interface EnvVarActions {
   clearDisabled?: boolean
-  docsUrl?: string | null
   isRevealed?: boolean
   isSet: boolean
   label: string
@@ -35,7 +33,6 @@ interface EnvVarActions {
 // row's right-click menu so the two never drift.
 function useEnvVarItems({
   clearDisabled = false,
-  docsUrl,
   isRevealed = false,
   isSet,
   onClear,
@@ -49,23 +46,9 @@ function useEnvVarItems({
   const hasClear = isSet && onClear
   const hasReveal = isSet && showReveal && onReveal
   const hasManageKeys = isSet && onManageKeys
-  const hasDocs = Boolean(docsUrl?.trim())
 
   return (kit: MenuKit) => {
     const rows: ActionItemSpec[] = []
-
-    if (hasDocs) {
-      rows.push({
-        iconNode: <ExternalLink className="size-3.5" />,
-        key: 'docs',
-        label: copy.docs,
-        onSelect: event => {
-          event.preventDefault()
-          triggerHaptic('selection')
-          openExternalLink(docsUrl!)
-        }
-      })
-    }
 
     if (hasReveal) {
       rows.push({

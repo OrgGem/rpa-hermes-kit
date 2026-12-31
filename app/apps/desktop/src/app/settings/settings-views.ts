@@ -32,5 +32,5 @@ export const TAB_SUBVIEWS: Partial<
 > = {
   billing: { allowed: ['overview', 'plans'], key: 'bview' },
   keys: { allowed: ['tools', 'settings', 'custom'], key: 'kview' },
-  providers: { allowed: ['accounts', 'keys', 'custom-endpoints', 'local'], key: 'pview' }
+  providers: { allowed: ['accounts', 'keys', 'custom-endpoints'], key: 'pview' }
 }

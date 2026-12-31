@@ -556,32 +556,9 @@ def _check_update_provenance(should_fix: bool, f: Finding) -> None:
         printers[kind](text, detail)
 
 
-def _gh_authenticated() -> bool:
-    """Check if gh CLI is authenticated via token file or device flow.
-
-    Plain ``gh auth status`` (exit code only): gh 2.98+ dropped the ``authenticated`` JSON
-    field, so ``--json authenticated`` exits 1 even when logged in. Availability is resolved
-    through shutil.which (the same probe every other doctor tool check uses); an OS-level
-    launch failure (a Store/MSIX shim, a deleted binary) reads as "not authenticated" rather
-    than crashing the Skills Hub check. ``gh auth status`` exits 1 when ANY stored account is
-    stale, so ``gh api user`` then asks whether the login gh really uses works.
-    """
-    from hermes_cli.doctor_tools import _safe_which
-
-    if not _safe_which("gh"):
-        return False
-    try:
-        return any(
-            subprocess.run(["gh", *args], capture_output=True, timeout=10, check=False).returncode == 0
-            for args in (("auth", "status"), ("api", "user", "--silent"))
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-
-
 @doctor_check()
 def _check_skills_hub(should_fix: bool, f: Finding) -> None:
-    from hermes_cli.doctor import HERMES_HOME, _DHH
+    from hermes_cli.doctor import HERMES_HOME
     hub_dir = HERMES_HOME / "skills" / ".hub"
     if check_bool(hub_dir.exists(), "Skills Hub directory exists", ("Skills Hub directory not initialized", "(run: hermes skills list)")):
         lock_file = hub_dir / "lock.json"
@@ -594,12 +571,6 @@ def _check_skills_hub(should_fix: bool, f: Finding) -> None:
         q_count = sum(1 for d in quarantine.iterdir() if d.is_dir()) if quarantine.exists() else 0
         if q_count > 0:
             check_warn(f"{q_count} skill(s) in quarantine", "(pending review)")
-    from hermes_cli.config import get_env_value
-    if get_env_value("GITHUB_TOKEN") or get_env_value("GH_TOKEN"):
-        check_ok("GitHub token configured", "(validity checked under API Connectivity)")
-    else:
-        check_bool(_gh_authenticated(), ("GitHub authenticated via gh CLI", "(full API access — no GITHUB_TOKEN needed)"),
-                   ("No GITHUB_TOKEN", f"(60 req/hr rate limit — set in {_DHH}/.env for better rates)"))
 
 
 # provider -> (checker, ImportError row, ImportError issue, label for "check failed"); every provider

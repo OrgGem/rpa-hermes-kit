@@ -8,7 +8,7 @@ platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [code-review, security, verification, quality, pre-commit, auto-fix]
-    related_skills: [subagent-driven-development, test-driven-development, github]
+    related_skills: [subagent-driven-development, test-driven-development]
 ---
 
 # Pre-Commit Code Verification
@@ -27,8 +27,7 @@ quality gates, an independent reviewer subagent, and an auto-fix loop.
 
 **Skip for:** documentation-only changes, pure config tweaks, or when user says "skip verification".
 
-**This skill vs github:** This skill verifies YOUR changes before committing.
-`github` reviews OTHER people's PRs on GitHub with inline comments.
+This skill verifies YOUR changes before committing.
 
 ## Step 1 — Get the diff
 

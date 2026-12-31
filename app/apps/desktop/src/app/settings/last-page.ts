@@ -2,7 +2,6 @@ import { atom } from 'nanostores'
 import { parsePath } from 'react-router'
 
 import { hostHas } from '@/lib/host-capabilities'
-import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $connection } from '@/store/session'
 import { $portalShell } from '@/store/shell-variant'
 
@@ -80,10 +79,6 @@ function appendValidSubView(view: SettingsView, params: URLSearchParams, destina
   const value = params.get(subview.key)
 
   if (!value || !subview.allowed.includes(value)) {
-    return
-  }
-
-  if (subview.key === 'pview' && value === 'local' && !$localModelsEnabled.get()) {
     return
   }
 

@@ -3,9 +3,6 @@ setup.py names are resolved through the module object so test patches on ``herme
 take effect; setup.py re-exports the public entry points."""
 
 import logging
-import shutil
-import subprocess
-import sys
 from tools import tool_backend_helpers
 
 logger = logging.getLogger("hermes_cli.setup")
@@ -23,49 +20,6 @@ def _install_tts_extra(extra: str) -> bool:
         return False
     _setup.print_success(f"{extra} installed. Restart Hermes to use it.")
     return True
-
-
-# sys.platform -> (manual install hint, install command); anything else uses "linux".
-_ESPEAK_INSTALL = {
-    "darwin": ("Install with: brew install espeak-ng", ["brew", "install", "espeak-ng"]),
-    "win32": ("Install with: choco install espeak-ng", ["choco", "install", "espeak-ng", "-y"]),
-    "linux": ("Install with: sudo apt install espeak-ng", ["sudo", "apt", "install", "-y", "espeak-ng"]),
-}
-
-
-def _install_neutts_deps() -> bool:
-    """Install NeuTTS dependencies with user approval. Returns True on success."""
-    from pm.extras import extra_supported
-
-    if not extra_supported("neutts"):
-        _setup.print_error("NeuTTS is not supported by this Python/platform.")
-        return False
-    if not (shutil.which("espeak-ng") or shutil.which("espeak")):
-        hint, install_cmd = _ESPEAK_INSTALL.get(sys.platform, _ESPEAK_INSTALL["linux"])
-        print()
-        _setup.print_warning("NeuTTS requires espeak-ng for phonemization.")
-        _setup.print_info(hint)
-        print()
-        if _setup.prompt_yes_no("Install espeak-ng now?", True):
-            try:
-                subprocess.run(install_cmd, check=True)
-                _setup.print_success("espeak-ng installed")
-            except (subprocess.CalledProcessError, FileNotFoundError) as e:
-                _setup.print_warning(f"Could not install espeak-ng automatically: {e}")
-                _setup.print_info("Please install it manually and re-run setup.")
-                return False
-        else:
-            _setup.print_warning("espeak-ng is required for NeuTTS. Install it manually before using NeuTTS.")
-
-    _setup._info(None, "Installing neutts Python package...",
-          "This will also download the TTS model (~300MB) on first use.", None)
-    return _install_tts_extra("neutts")
-
-
-def _install_kittentts_deps() -> bool:
-    """Install KittenTTS dependencies with user approval. Returns True on success."""
-    _setup._info(None, "Installing kittentts Python package (~25-80MB model downloaded on first use)...", None)
-    return _install_tts_extra("kittentts")
 
 
 def _xai_oauth_logged_in_for_setup() -> bool:
@@ -111,9 +65,7 @@ _TTS_PROVIDER_CHOICES = [
     ("xai", "xAI TTS (Grok voices — OAuth login or API key)"),
     ("minimax", "MiniMax TTS (high quality with voice cloning, needs API key)"),
     ("mistral", "Mistral Voxtral TTS (multilingual, native Opus, needs API key)"),
-    ("gemini", "Google Gemini TTS (30 prebuilt voices, prompt-controllable, needs API key)"),
-    ("neutts", "NeuTTS (local on-device, free, ~300MB model download)"),
-    ("kittentts", "KittenTTS (local on-device, free, lightweight ~25-80MB ONNX)")]
+    ("gemini", "Google Gemini TTS (30 prebuilt voices, prompt-controllable, needs API key)")]
 # Short label = menu label minus its parenthetical ("Edge TTS", "Mistral Voxtral TTS", ...).
 _TTS_PROVIDER_LABELS = {key: label.split(" (")[0] for key, label in _TTS_PROVIDER_CHOICES}
 _EDGE_VOICE_CHOICES = [
@@ -135,18 +87,6 @@ _TTS_API_KEY_PROVIDERS = {
     "gemini": (("GEMINI_API_KEY", "GOOGLE_API_KEY"), "GEMINI_API_KEY", "Gemini API key for TTS",
                "Gemini TTS API key saved", "Get a free API key at https://aistudio.google.com/app/apikey"),
 }
-# provider -> (module, display name, requirement lines, install question, installer)
-_TTS_LOCAL_PROVIDERS = {
-    "neutts": ("neutts", "NeuTTS",
-               ("NeuTTS requires:", "  • Python package: neutts (~50MB install + ~300MB model on first use)",
-                "  • System package: espeak-ng (phonemizer)"),
-               "Install NeuTTS dependencies now?", _install_neutts_deps),
-    "kittentts": ("kittentts", "KittenTTS",
-                  ("KittenTTS is lightweight (~25-80MB, CPU-only, no API key required).",
-                   "Voices: Jasper, Bella, Luna, Bruno, Rosie, Hugo, Kiki, Leo"),
-                  "Install KittenTTS now?", _install_kittentts_deps)}
-
-
 def _tts_api_key_step(selected: str) -> str:
     """Ensure the key for an API-key TTS provider exists; fall back to edge otherwise."""
     env_vars, save_var, prompt_label, saved_msg, hint = _TTS_API_KEY_PROVIDERS[selected]
@@ -162,32 +102,6 @@ def _tts_api_key_step(selected: str) -> str:
         return selected
     _setup.print_warning("No API key provided. Falling back to Edge TTS.")
     return "edge"
-
-
-def _tts_local_install_step(selected: str) -> str:
-    """Offer a local engine install; retain an unsupported explicit selection."""
-    from pm.extras import extra_supported
-
-    module, name, lines, question, installer = _TTS_LOCAL_PROVIDERS[selected]
-    if not extra_supported(selected):
-        _setup.print_warning(
-            f"{name} is not supported by this Python/platform. "
-            "Your provider selection is saved, but speech requires a supported engine.")
-        return selected
-    if _setup._module_installed(module):
-        _setup.print_success(f"{name} is already installed")
-        return selected
-    print()
-    for line in lines:
-        _setup.print_info(line)
-    print()
-    if not _setup.prompt_yes_no(question, True):
-        _setup.print_info(f"Skipping install. Set tts.provider to '{selected}' after installing manually.")
-        return "edge"
-    if not installer():
-        _setup.print_warning(f"{name} installation incomplete. Falling back to Edge TTS.")
-        return "edge"
-    return selected
 
 
 def _xai_oauth_path():
@@ -260,8 +174,6 @@ def _setup_tts_provider(config: dict):
         if _setup.get_env_value("VOICE_TOOLS_OPENAI_KEY") or _setup.get_env_value("OPENAI_API_KEY"):
             _setup.print_warning("Direct OpenAI credentials are still configured and may take precedence "
                                  "until removed from ~/.hermes/.env.")
-    elif selected in _TTS_LOCAL_PROVIDERS:
-        selected = _tts_local_install_step(selected)
     elif selected in _TTS_API_KEY_PROVIDERS:
         selected = _tts_api_key_step(selected)
     elif selected == "xai":

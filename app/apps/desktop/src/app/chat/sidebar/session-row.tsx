@@ -3,7 +3,6 @@ import { useStore } from '@nanostores/react'
 import { memo } from 'react'
 import type * as React from 'react'
 
-import { PrTag } from '@/app/chat/pr-tag'
 import { ProfileTag } from '@/app/chat/profile-tag'
 import { startSessionDrag } from '@/app/chat/session-drag'
 import { PlatformAvatar } from '@/app/messaging/platform-icon'
@@ -29,7 +28,6 @@ import { cn } from '@/lib/utils'
 import { $sidebarRowMeta } from '@/store/layout'
 import { normalizeProfileKey } from '@/store/profile'
 import { $projects } from '@/store/projects'
-import { $pullRequestsByBranch, sessionPrKey } from '@/store/pull-requests'
 import { sessionPinId } from '@/store/session'
 import { $sessionDotStateById, hasLiveTurn } from '@/store/session-dot-state'
 import { $sessionListDensity } from '@/store/session-list-density'
@@ -117,7 +115,6 @@ function disarmMarquee(event: React.PointerEvent<HTMLElement>) {
 // keyboard focus. The sidebar's tail swap styles keep real PR actions visible
 // while they are hovered or focused.
 const TAIL_HIDES = 'session-row-tail min-w-5 transition-opacity'
-const KEBAB_YIELDS = 'session-row-kebab'
 
 function formatAge(seconds: number, r: Translations['sidebar']['row']): string {
   const { unit, value } = coarseElapsed(Date.now() - seconds * 1000)
@@ -174,11 +171,6 @@ function SidebarSessionRowImpl({
   // every row that says "the normal one" is noise. Named profiles only.
   const hasProfileTag = normalizeProfileKey(session.profile) !== 'default'
   const pinnedProfile = hasProfileTag && rowMeta.includes('profile')
-  // The branch's PR, if the row was asked to show one. A selector, not a plain
-  // useStore: a repo's PRs land as a single map write, and only the rows on
-  // those branches should repaint.
-  const prKey = sessionPrKey(session)
-  const pr = useStoreSelector($pullRequestsByBranch, prs => (rowMeta.includes('pr') && prKey ? prs[prKey] : undefined))
   // Open in a pane, but not the focused one. A selector rather than a prop:
   // it reaches all four row render paths at once, the set only changes when a
   // tile opens or closes, and the boolean bails every unaffected row out.
@@ -195,17 +187,12 @@ function SidebarSessionRowImpl({
   // slot, in reading order: identity chips, then the figures. The kebab covers
   // the END of that slot on hover, so only the last thing in it steps aside —
   // with tokens and age both on you lose the age and keep the number you
-  // switched on, and a PR keeps its place (and its click) unless it IS the last
-  // thing. Chips used to render in the body instead, which left them stranded
+  // switched on. Chips used to render in the body instead, which left them stranded
   // to the left of the kebab's own column: never flush right, never swapping.
   const trailing: { key: string; node: React.ReactNode }[] = []
 
   if ((showProfile || pinnedProfile) && hasProfileTag) {
     trailing.push({ key: 'profile', node: <ProfileTag profile={session.profile} /> })
-  }
-
-  if (pr) {
-    trailing.push({ key: 'pr', node: <PrTag pr={pr} /> })
   }
 
   const showAge = pinnedAge || card
@@ -338,8 +325,7 @@ function SidebarSessionRowImpl({
           aria-label={r.sessionActions}
           className={cn(
             'size-5 rounded-[4px] bg-transparent text-transparent transition-colors duration-100 hover:bg-(--ui-control-active-background) hover:text-foreground focus-visible:bg-(--ui-control-active-background) focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground group-hover:text-(--ui-text-tertiary) [&_svg]:size-3.5!',
-            trailing.length > 0 && 'absolute right-0',
-            pr && KEBAB_YIELDS
+            trailing.length > 0 && 'absolute right-0'
           )}
           data-session-actions
           size="icon"

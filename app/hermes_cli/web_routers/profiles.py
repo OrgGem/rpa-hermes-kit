@@ -1,7 +1,7 @@
 """Profiles dashboard routes.
 
 Two routers because route order matters: ``sessions_router`` (/api/profiles/sessions*,
-projects/tree, pull-requests) was registered long before the generic
+projects/tree) was registered long before the generic
 ``/api/profiles/{name}`` routes on ``router``; the original global registration order is
 preserved rather than relying on Starlette's literal-before-param matching.
 
@@ -19,7 +19,6 @@ import inspect
 import json
 import logging
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -56,8 +55,7 @@ from persistence_assembly import profile_scope, storage_health, store_location
 from starlette.concurrency import run_in_threadpool
 from hermes_cli.web_models import (
     ProfileCreate, ProfileActiveUpdate, ProfileExport, ProfileImport, ProfileRename,
-    ProfileSoulUpdate, ProfileDescriptionUpdate, ProfileModelUpdate, ProfileDescribeAuto,
-    SessionPrScanBody)
+    ProfileSoulUpdate, ProfileDescriptionUpdate, ProfileModelUpdate, ProfileDescribeAuto)
 from hermes_cli.web_server_profiles import _hermes_home_scope
 from hermes_cli.profile_provision import write_profile_model as _write_profile_model
 
@@ -1142,49 +1140,6 @@ def get_profiles_projects_tree(
     if request is None:
         return _projects_tree_payload(**kwargs)
     return _projects_tree_payload.response(request, **kwargs)
-
-
-# `gh pr create` prints the PR url and nothing else, so a tool result whose whole output IS a
-# PR url means this session opened that PR; a url inside prose is a session TALKING about one.
-_PR_URL_RE = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/pull/(\d+)/?$")
-
-
-def _pr_url_from_tool_output(content: str) -> Optional[tuple[int, str]]:
-    """The (number, url) a tool result announces, or None."""
-    try:
-        output = (json.loads(content) or {}).get("output")
-    except (json.JSONDecodeError, TypeError, AttributeError):
-        return None
-    if not isinstance(output, str):
-        return None
-    match = _PR_URL_RE.match(output.strip())
-    return (int(match.group(1)), match.group(0)) if match else None
-
-
-@sessions_router.post("/api/profiles/sessions/pull-requests")
-def post_profiles_sessions_pull_requests(body: SessionPrScanBody, profile: Optional[str] = None):
-    """The PR each of these sessions opened, recovered from its own transcript: a session
-    that starts in the main checkout and works in a worktree has no branch of its own, so
-    its PR is invisible to the branch join — but ``gh pr create`` ran in the conversation
-    (see ``_pr_url_from_tool_output``). Read-only across every profile."""
-    wanted = list(dict.fromkeys(s for s in (body.ids or []) if s))[:2000]
-    if not wanted:
-        return {"pull_requests": {}, "scanned": []}
-
-    found: dict[str, dict[str, Any]] = {}
-
-    def _read(store):
-        for pr in store.messages.find_pr_url_hits(wanted):
-            parsed = _pr_url_from_tool_output(pr.content)
-            if parsed:
-                # Oldest-first, so a later `gh pr create` (the replacement PR) wins.
-                found[pr.session_id] = {"number": parsed[0], "url": parsed[1]}
-
-    for name, home in _scoped_profile_targets("POST /api/profiles/sessions/pull-requests", profile):
-        _read_profile_db(name, home, None, _read)
-
-    # ``scanned``: every id looked at, so the caller can remember "nothing there".
-    return {"pull_requests": found, "scanned": wanted}
 
 
 @functools.partial(coalesced_read, thread_runner=lambda func: run_in_threadpool(func))

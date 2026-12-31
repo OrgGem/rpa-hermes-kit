@@ -207,44 +207,25 @@ def _get_idle_unload_seconds(local_cfg: dict[str, Any]) -> int:
     return max(_config_number(local_cfg, "unload_after_idle_seconds", 0, int), 0)
 
 
-def _hub_cache_miss_error() -> type:
-    """Exception faster-whisper raises for a model missing from the local Hub cache.
-
-    ``huggingface_hub`` is an optional dependency (it arrives with faster-whisper); when it is
-    absent, its ``LocalEntryNotFoundError`` base class ``OSError`` is the closest match.
-    """
-    try:
-        from huggingface_hub.errors import LocalEntryNotFoundError
-    except ImportError:
-        return OSError
-    return LocalEntryNotFoundError
-
-
 def _create_whisper_model(model_name: str, *, device: str, compute_type: str):
-    """Use a cached model without contacting the Hub, downloading only on a cache miss."""
+    """Load a model already on this computer; nothing is ever downloaded. *model_name* is a folder, or a
+    size looked up in ``<HERMES_HOME>/cache/whisper/<size>`` and then in the library's own cache."""
     from faster_whisper import WhisperModel
 
-    kwargs = {"device": device, "compute_type": compute_type}
+    from hermes_constants import display_hermes_home, get_hermes_home
+    folder = get_hermes_home() / "cache" / "whisper" / model_name
+    source = str(folder) if (folder / "model.bin").is_file() else model_name
     try:
-        return WhisperModel(model_name, local_files_only=True, **kwargs)
-    except (_hub_cache_miss_error(), RuntimeError) as exc:
-        # An interrupted first download leaves a snapshot folder without the weights;
-        # snapshot_download still returns it and ctranslate2 raises "Unable to open file".
+        return WhisperModel(source, local_files_only=True, device=device, compute_type=compute_type)
+    except (OSError, RuntimeError) as exc:
+        # An interrupted copy leaves a folder without the weights: ctranslate2 raises "Unable to open file".
+        # Any other RuntimeError (CUDA runtime) is not a missing model and propagates untouched.
         if isinstance(exc, RuntimeError) and "Unable to open file" not in str(exc):
             raise
-        logger.info("faster-whisper model '%s' is not cached; downloading it from the Hugging Face Hub", model_name)
-
-    # huggingface_hub surfaces every Hub/network failure as an OSError subclass
-    # (LocalEntryNotFoundError wrapping the ConnectTimeout, HfHubHTTPError). Anything else
-    # (CUDA runtime, invalid model size) is not a download problem and propagates untouched.
-    try:
-        return WhisperModel(model_name, local_files_only=False, **kwargs)
-    except OSError as exc:
         raise RuntimeError(
-            f"Unable to download faster-whisper model '{model_name}': {exc}. "
-            "If huggingface.co is unreachable, set HF_ENDPOINT to an accessible mirror; "
-            "when using a mirror with hf-xet installed, also set HF_HUB_DISABLE_XET=1."
-        ) from exc
+            f"Speech model '{model_name}' is not on this computer. Copy a faster-whisper model folder (model.bin, "
+            f"config.json, tokenizer.json) to {display_hermes_home()}/cache/whisper/{model_name}, or choose another "
+            "speech-to-text provider in Settings.") from exc
 
 
 def _load_local_whisper_model(model_name: str, device: str = "auto", compute_type: str = "auto"):

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import { useSessionSlice, useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
-import { refreshPullRequests } from '@/store/pull-requests'
 import { $gatewayState } from '@/store/session'
 import { $sessionStates, requestForOwnedSession } from '@/store/session-states'
 import {
@@ -12,8 +11,6 @@ import {
   clearSessionWorktrees,
   readSessionWorktrees,
   SESSION_WORKTREE_OWNER_STORES,
-  sessionBranchLookups,
-  sessionGitOwner,
   sessionWorktreeOwnerKey,
   sessionWorktreesOwnerOf,
   setSessionWorktrees
@@ -32,10 +29,9 @@ const rejectUnowned = async <T>(): Promise<T> => {
   throw new Error('Session owner unavailable')
 }
 
-/** Keep `$sessionWorktreesBySession[sessionId]` and the PRs of its branches fresh while this pane
+/** Keep `$sessionWorktreesBySession[sessionId]` fresh while this pane
  *  shows it: on mount, on focus, and every 10 s while the session has active work (turn busy or
- *  live subagents). Idle panes stop periodic polling. The PR store keeps its own per-branch TTL,
- *  so a lane's PR that opens or merges shows within it. A backend without `session.worktrees`
+ *  live subagents). Idle panes stop periodic polling. A backend without `session.worktrees`
  *  fails three times and stops asking; the row then stays the folder's single branch.
  *  Returns the current session's rows fenced to the active owner identity. */
 export function useSessionWorktrees(sessionId: null | string | undefined): SessionWorktree[] {
@@ -74,7 +70,6 @@ export function useSessionWorktrees(sessionId: null | string | undefined): Sessi
       }
 
       const gen = state.gen
-      const gitOwner = sessionGitOwner(sessionId)
       state.pending = true
       const existing = inFlight.get(cacheKey)
       const promise =
@@ -93,8 +88,6 @@ export function useSessionWorktrees(sessionId: null | string | undefined): Sessi
         if (state.gen === gen && sessionWorktreeOwnerKey(sessionId) === dispatchOwnerKey) {
           if (Array.isArray(result.worktrees)) {
             setSessionWorktrees(sessionId, result.worktrees, dispatchOwnerKey)
-            // Their PRs are asked on the machine that answered, not the window's.
-            void refreshPullRequests(sessionBranchLookups(result.worktrees), false, gitOwner)
             fetchedAt.set(cacheKey, Date.now())
           }
 

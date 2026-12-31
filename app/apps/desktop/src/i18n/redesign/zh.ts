@@ -753,7 +753,7 @@ export const zhRedesign: RedesignOverlay = {
       controlUnavailable: msg => `对话控制不可用: ${msg}`
     },
     coding: {
-      agentShip: '让智能体提交并开 PR',
+      agentShip: '让智能体提交并推送',
       agentShipUnavailable: '拥有这些更改的对话当前不在屏幕上。'
     }
   },

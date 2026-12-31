@@ -410,7 +410,7 @@ class BrowseShSource(SkillSource):
         if not item:
             return None
         slug = item["slug"]
-        md_url = self._resolve_skill_md_url(slug, item)
+        md_url = self._resolve_skill_md_url(slug)
         content = _get_text(md_url) if md_url else None
         if content is None:
             return None
@@ -422,15 +422,13 @@ class BrowseShSource(SkillSource):
                       "skill_md_url": md_url},
         )
 
-    def _resolve_skill_md_url(self, slug: str, item: dict) -> Optional[str]:
-        """``skillMdUrl`` from ``/api/skills/{slug}``; fallback to a ``raw.githubusercontent.com`` ``sourceUrl``."""
+    def _resolve_skill_md_url(self, slug: str) -> Optional[str]:
+        """``skillMdUrl`` from ``/api/skills/{slug}``."""
         data = _get_json(self.SKILL_DETAIL_URL.format(slug=slug))
         md_url = data.get("skillMdUrl") if isinstance(data, dict) else None
         if isinstance(md_url, str) and md_url.startswith("http"):
             return md_url
-        source_url = item.get("sourceUrl", "") if isinstance(item, dict) else ""
-        from utils import base_url_host_matches
-        return source_url if source_url and base_url_host_matches(source_url, "raw.githubusercontent.com") else None
+        return None
 
     def _slug_from_identifier(self, identifier: str) -> str:
         """'browse-sh/airbnb.com/search-listings-abc' -> 'airbnb.com/search-listings-abc'."""

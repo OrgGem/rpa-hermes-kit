@@ -82,7 +82,7 @@ def turn_origin() -> str | None:
 def webhook_delivery_platforms() -> tuple[str, ...] | None:
     """Where a webhook-triggered turn running in this context already delivers its reply: the
     route's validated target names, lower-cased, each once, in the route's order (``("push",)``,
-    ``("telegram",)``, ``("github_comment",)``). ``()`` for a route that only logs (``deliver: log``).
+    ``("telegram",)``). ``()`` for a route that only logs (``deliver: log``).
     ``None`` for every turn no webhook route produced, outside a turn, in a delegated child, in a
     detached fork (``fork_origin()`` non-empty) and in a managed worker. Only target names: never
     secrets, chat ids, thread ids or the route's other delivery settings, and never read from the

@@ -906,7 +906,6 @@ from hermes_cli.web_routers import (
     report_export as _report_export_routes,
     git as _git_routes,
     linear as _linear_routes,
-    local_models as _local_models_routes,
     status as _status_routes,
     cloud as _cloud_routes,
     actions as _actions_routes,
@@ -955,7 +954,6 @@ app.include_router(_upload_routes.router, dependencies=[_Depends(_route_on("brow
 app.include_router(_desktop_plugin_routes.router, dependencies=[_Depends(_route_on("desktop_plugins"))])
 app.include_router(_git_routes.router)
 app.include_router(_linear_routes.router)
-app.include_router(_local_models_routes.router)
 app.include_router(_status_routes.router)
 app.include_router(_cloud_routes.router)
 app.include_router(_actions_routes.router)

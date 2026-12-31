@@ -556,15 +556,6 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
               >
                 {copy.copyCommand}
               </Button>
-              <Button
-                onClick={() => {
-                  window.hermesDesktop?.openExternal?.(ups.docsUrl)
-                }}
-                size="sm"
-                variant="ghost"
-              >
-                {copy.viewDocs}
-              </Button>
             </div>
           </div>
 

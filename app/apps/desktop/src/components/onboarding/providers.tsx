@@ -46,16 +46,6 @@ export function KeyProviderRow({ onClick, pitch, title }: { onClick: () => void;
   )
 }
 
-/** Onboarding row for the managed local runtime: no account, no key — the
- *  destination is the Local Models pane where install/download live. */
-export function LocalModelsProviderRow({ onClick }: { onClick: () => void }) {
-  const { t } = useI18n()
-
-  return (
-    <KeyProviderRow onClick={onClick} pitch={t.onboarding.localModelsPitch} title={t.onboarding.localModelsTitle} />
-  )
-}
-
 /** Signed-in account email for a provider row, from the status the backend
  *  reports. Falls back to an email-shaped source label. */
 /** Signed in: a token that is no free-tier identity, and for an external CLI a login that is actually there. */

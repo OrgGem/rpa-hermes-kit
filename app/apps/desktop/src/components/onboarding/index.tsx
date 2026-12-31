@@ -17,13 +17,11 @@ import { $desktopBoot, type DesktopBootState } from '@/store/boot'
 import { $freeTierStatus, FREE_TIER_MODEL, freeTierSetupFailure } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $setupReadyTick } from '@/store/live-sync'
-import { $localModelsEnabled } from '@/store/local-models-flag'
 import {
   $desktopOnboarding,
   ackFreeTierIntro,
   clearFreeTierIntro,
   clearPendingProviderOAuth,
-  closeManualOnboarding,
   confirmOnboardingModel,
   DEFAULT_MANUAL_ONBOARDING_REASON,
   DEFAULT_ONBOARDING_REASON,
@@ -38,18 +36,17 @@ import {
 } from '@/store/onboarding'
 import { $setupGuidePhase } from '@/store/onboarding-phase'
 import { $onboardingSurfaces, onboardingSurfaceActive } from '@/store/onboarding-presence'
-import { $guideRecovery, $guideSuspended, suspendOnboarding } from '@/store/setup-guide'
+import { $guideRecovery, $guideSuspended } from '@/store/setup-guide'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { usePortalShell } from '@/store/shell-variant'
 import type { OAuthProvider } from '@/types/hermes'
 
-import { DocsLink, FlowPanel, Status } from './flow'
+import { FlowPanel, Status } from './flow'
 import { FreeTierSetupNotice } from './free-tier-setup-notice'
 import { GatewayAutostartCheckbox, useGatewayAutostartOffer } from './gateway-autostart-offer'
 import { DecodedLabel } from './glyph'
 import { SetupGuide, SetupGuideOffer } from './guide'
 import {
-  LocalModelsProviderRow,
   ProviderRow,
   sortProviders
 } from './providers'
@@ -57,7 +54,6 @@ import { OnboardingSurface } from './surface'
 
 export {
   KeyProviderRow,
-  LocalModelsProviderRow,
   ProviderRow,
   providerTitle,
   sortProviders
@@ -75,7 +71,6 @@ interface DesktopOnboardingOverlayProps {
 
 export interface ApiKeyOption {
   description?: string
-  docsUrl: string
   envKey: string
   id: string
   name: string
@@ -87,26 +82,22 @@ const API_KEY_OPTIONS: ApiKeyOption[] = [
   {
     id: 'openai',
     name: 'OpenAI',
-    envKey: 'OPENAI_API_KEY',
-    docsUrl: 'https://platform.openai.com/api-keys'
+    envKey: 'OPENAI_API_KEY'
   },
   {
     id: 'anthropic',
     name: 'Anthropic (Claude)',
-    envKey: 'ANTHROPIC_API_KEY',
-    docsUrl: 'https://console.anthropic.com/settings/keys'
+    envKey: 'ANTHROPIC_API_KEY'
   },
   {
     id: 'gemini',
     name: 'Google Gemini',
-    envKey: 'GOOGLE_API_KEY',
-    docsUrl: 'https://aistudio.google.com/app/apikey'
+    envKey: 'GOOGLE_API_KEY'
   },
   {
     id: 'local',
     name: 'Local / custom endpoint',
     envKey: 'OPENAI_BASE_URL',
-    docsUrl: 'https://github.com/NousResearch/hermes-agent#bring-your-own-endpoint',
     placeholder: 'http://127.0.0.1:8000/v1'
   }
 ]
@@ -166,8 +157,7 @@ function useApiKeyCatalog(scope: OnboardingContext['scope']): ApiKeyOption[] {
         id: row.slug,
         name: row.name,
         envKey,
-        description: `Direct API access to ${row.name}.`,
-        docsUrl: ''
+        description: `Direct API access to ${row.name}.`
       })
     }
 
@@ -613,26 +603,9 @@ export function Picker({ ctx }: { ctx: OnboardingContext }) {
     return <Status>{t.onboarding.lookingUpProviders}</Status>
   }
 
-  // Release the guide before closing its picker, but retain durable progress.
-  // The standing resume offer lets the user finish configuring local models first.
-  const openLocalModels = () => {
-    suspendOnboarding()
-    if (manual) {
-      closeManualOnboarding()
-    } else {
-      dismissFirstRunOnboarding()
-    }
-
-    window.location.hash = '#/settings?tab=providers&pview=local'
-  }
-
   return (
     <div className="grid gap-2">
       <div className="grid max-h-[60dvh] gap-2 overflow-y-auto p-1">
-        {/* The no-account path: everything runs on this machine. Shipped
-            behind the --local launch flag. (Fireworks moved into the
-            expanded list on main.) */}
-        {$localModelsEnabled.get() ? <LocalModelsProviderRow onClick={openLocalModels} /> : null}
         {ordered.map(p => (
           <ProviderRow key={p.id} onSelect={select} provider={p} />
         ))}
@@ -861,7 +834,6 @@ export function ApiKeyForm({
       <div className="grid scroll-mt-4 gap-2" ref={entryRef}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm leading-6 text-muted-foreground">{optionDescription}</p>
-          {option.docsUrl ? <DocsLink href={option.docsUrl}>{t.onboarding.getKey}</DocsLink> : null}
         </div>
         <Input
           autoComplete="off"

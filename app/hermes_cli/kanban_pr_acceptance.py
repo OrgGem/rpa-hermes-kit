@@ -23,9 +23,7 @@ _PR = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pull/([
 def validate_contract(value: str | None) -> str:
     if value is None or value == "local-only":
         return "local-only"
-    if not isinstance(value, str) or not (_REPO.fullmatch(value) or _PR.fullmatch(value)):
-        raise ValueError("completion_contract must be local-only, OWNER/REPO, or an exact GitHub PR URL")
-    return value
+    raise ValueError("completion_contract must be local-only: this build has no GitHub acceptance checks")
 
 
 def _api(endpoint: str, *, query: str | None = None, paginate: bool = False,

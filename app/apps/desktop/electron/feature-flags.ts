@@ -2,17 +2,6 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { isLightVariant } from './install-stamp'
 
-const featureFlags = {
-  /** Local-models GUI surfaces (settings pane, pickers, statusbar, tips). */
-  localModels: ({ argv }) =>
-    process.platform === 'win32' ||
-    process.platform === 'darwin' ||
-    (process.platform === 'linux' && (process.arch === 'x64' || process.arch === 'arm64')) ||
-    argv.includes('--local')
-} satisfies Record<string, (args: FeatureFlagInput) => boolean>
-
-export type FeatureFlags = { [K in keyof typeof featureFlags]: boolean }
-
 /** Desktop's SSH connections attach to the remote host's own gateway (`hermes gateway attach`,
  *  ssh-gateway-attach.ts) instead of starting a private `serve --isolated` there. On unless the
  *  launch argv carries `--no-ssh-gateway-attach`; main reads it once at startup. */
@@ -45,10 +34,6 @@ export interface FeatureFlagInput {
   canary: boolean
 }
 
-export function resolveFeatureFlags(input: FeatureFlagInput): FeatureFlags {
-  return Object.fromEntries(Object.entries(featureFlags).map(([k, v]) => [k, v(input)])) as FeatureFlags
-}
-
 /** This main process's identity: every window of one launch reads the same id, a relaunch mints a
  *  new one. The renderer keys per-launch choices on it (the redesign's rotating artwork). */
 const LAUNCH_ID = randomUUID()
@@ -77,7 +62,7 @@ export function remoteLaunchIdentityFingerprint(kind: 'oauth' | 'ssh' | 'token',
   return `${kind}:${hash.digest('hex').slice(0, 32)}`
 }
 
-export interface LaunchFacts extends FeatureFlags {
+export interface LaunchFacts {
   assumeFreshInstall: boolean
   launchId: string
   /** The profile this machine serves the window's first connection as; null when that is elsewhere. */
@@ -93,7 +78,6 @@ export function resolveLaunchFacts(
   const remoteOnlyBackend = isLightVariant()
 
   return {
-    ...resolveFeatureFlags(input),
     remoteOnlyBackend,
     // Dev-only: `--fresh-install` makes onboarding treat this launch as a fresh install.
     assumeFreshInstall: !input.packaged && input.argv.includes('--fresh-install'),

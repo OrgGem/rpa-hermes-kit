@@ -1050,7 +1050,7 @@ export const deRedesign: RedesignOverlay = {
       controlUnavailable: msg => `Chat-Steuerung nicht verfügbar: ${msg}`
     },
     coding: {
-      agentShip: 'Den Agenten bitten, einen PR zu öffnen'
+      agentShip: 'Den Agenten bitten, zu committen und zu pushen'
     }
   },
   onboarding: {

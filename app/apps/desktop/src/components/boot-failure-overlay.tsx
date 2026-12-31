@@ -13,10 +13,8 @@ import type { DesktopConnectionConfig, DesktopOauthLoginResult } from '@/global'
 import { useI18n } from '@/i18n'
 import { WEBAPP_LAUNCH_REQUIRED } from '@/lib/browser-launch-session'
 import { reestablishCloudAgentSession } from '@/lib/cloud-agent-session'
-import { DESKTOP_DOCS_URL, ROLLBACK_DOCS_URL } from '@/lib/docs'
-import { openExternalLink } from '@/lib/external-link'
 import { hostHas } from '@/lib/host-capabilities'
-import { ChevronLeft, ExternalLink, FileText, Loader2, LogIn, RefreshCw, SlidersHorizontal, Wrench } from '@/lib/icons'
+import { ChevronLeft, FileText, Loader2, LogIn, RefreshCw, SlidersHorizontal, Wrench } from '@/lib/icons'
 import { $desktopBoot, type DesktopBootState, triggerInPlaceBootRetry } from '@/store/boot'
 import { notify, notifyError } from '@/store/notifications'
 import { $desktopOnboarding } from '@/store/onboarding'
@@ -114,31 +112,11 @@ function resolveRecoveryActions(input: RecoveryActionsInput): { actions: Recover
   }
 
   if (input.cloudDown) {
-    const portalAction: RecoveryAction = {
-      key: 'portal',
-      label: copy.cloudDownCheckPortal,
-      onClick: () => openExternalLink('https://portal.nousresearch.com'),
-      icon: <ExternalLink />
-    }
-
-    const discordAction: RecoveryAction = {
-      key: 'discord',
-      label: copy.cloudDownDiscord,
-      onClick: () => openExternalLink('https://discord.gg/NousResearch'),
-      variant: 'ghost'
-    }
-
     return {
       actions: canManageGateway
-        ? [
-            portalAction,
-            localAction,
-            { ...retryAction, variant: 'secondary' },
-            discordAction,
-            { ...settingsAction, variant: 'ghost' }
-          ]
-        : [portalAction, { ...retryAction, variant: 'secondary' }, discordAction],
-      hint: copy.cloudDownHint
+        ? [retryAction, localAction, { ...settingsAction, variant: 'ghost' }]
+        : [retryAction],
+      hint: ''
     }
   }
 
@@ -155,41 +133,26 @@ function resolveRecoveryActions(input: RecoveryActionsInput): { actions: Recover
 
   const cause = classifyLocalBootFailure(input.bootError)
 
-  // Neither Retry nor Repair changes what this version can read, so the way back leads.
+  // Neither Retry nor Repair changes what this version can read, so the hint leads.
   if (cause === 'savedState') {
-    const guideAction: RecoveryAction = {
-      key: 'saved-state-guide',
-      label: copy.savedStateGuide,
-      onClick: () => openExternalLink(ROLLBACK_DOCS_URL),
-      icon: <ExternalLink />
-    }
-
     return {
-      actions: [guideAction, { ...retryAction, variant: 'secondary' }, { ...settingsAction, variant: 'ghost' }],
+      actions: [{ ...retryAction, variant: 'secondary' }, { ...settingsAction, variant: 'ghost' }],
       hint: copy.savedStateHint
     }
   }
 
   const damagedPayload = input.bundled && cause === 'installMissing'
 
-  const fixAction: RecoveryAction | null = damagedPayload
-    ? {
-        key: 'reinstall',
-        label: copy.reinstallApp,
-        onClick: () => openExternalLink(DESKTOP_DOCS_URL),
-        icon: <ExternalLink />,
-        variant: 'secondary'
+  const fixAction: RecoveryAction | null = input.bundled
+    ? null
+    : {
+        key: 'repair',
+        label: copy.repairInstall,
+        onClick: input.onRepair,
+        icon: <Wrench />,
+        variant: 'secondary',
+        busy: 'repair'
       }
-    : input.bundled
-      ? null
-      : {
-          key: 'repair',
-          label: copy.repairInstall,
-          onClick: input.onRepair,
-          icon: <Wrench />,
-          variant: 'secondary',
-          busy: 'repair'
-        }
 
   return {
     actions: [retryAction, ...(fixAction ? [fixAction] : []), { ...settingsAction, variant: 'ghost' }],

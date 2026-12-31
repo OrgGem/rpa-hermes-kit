@@ -11,19 +11,16 @@ def _flag(parser, *names, help, **kw):
     parser.add_argument(*names, action="store_true", help=help, **kw)
 
 
-# Registry sources, then provider filters (GitHub taps stored under source="github"). skills-sh
-# (skills.sh) and clawhub are no longer searched; they stay so a script gets that answer, not a usage error.
+# lobehub, clawhub, github and skills-sh are not searched; they stay so a script gets that answer, not a usage error.
 _SOURCE_CHOICES = [
-    "all", "official", "skills-sh", "skills.sh", "well-known", "github", "clawhub", "lobehub", "browse-sh",
-    "nvidia", "openai", "anthropic", "huggingface", "voltagent", "gstack", "minimax"]
+    "all", "official", "well-known", "browse-sh", "github", "lobehub", "clawhub", "skills-sh", "skills.sh"]
 
 
 def build_skills_parser(subparsers, *, cmd_skills: Callable) -> None:
     """Attach the ``skills`` subcommand to ``subparsers``."""
     skills_parser = subparsers.add_parser(
         "skills", help="Search, install, configure, and manage skills",
-        description="Search, install, inspect, audit, configure, and manage skills from the Hermes index, well-known agent skill endpoints, GitHub, and other registries. "
-            "Hermes no longer sources skills from skills.sh or ClawHub.",
+        description="Search, install, inspect, audit, configure, and manage skills from well-known agent skill endpoints and direct links.",
     )
     skills_subparsers = skills_parser.add_subparsers(dest="skills_action")
 
@@ -150,13 +147,6 @@ def build_skills_parser(subparsers, *, cmd_skills: Callable) -> None:
         help="Restore from official optional source, backing up existing matching copies")
     add_yes_flag(skills_repair_official, "Skip confirmation prompt when using --restore")
 
-    skills_publish = skills_subparsers.add_parser("publish", help="Publish a skill to a registry")
-    skills_publish.add_argument("skill_path", help="Path to skill directory")
-    skills_publish.add_argument(
-        "--to", default="github", choices=["github", "clawhub"], help="Target registry")
-    skills_publish.add_argument(
-        "--repo", default="", help="Target GitHub repo (e.g. openai/skills)")
-
     skills_snapshot = skills_subparsers.add_parser(
         "snapshot", help="Export/import skill configurations")
     snapshot_subparsers = skills_snapshot.add_subparsers(dest="snapshot_action")
@@ -166,14 +156,6 @@ def build_skills_parser(subparsers, *, cmd_skills: Callable) -> None:
         "import", help="Import and install skills from a file")
     snap_import.add_argument("input", help="Input JSON file path")
     _flag(snap_import, "--force", help="Force install despite caution verdict")
-
-    skills_tap = skills_subparsers.add_parser("tap", help="Manage skill sources")
-    tap_subparsers = skills_tap.add_subparsers(dest="tap_action")
-    tap_subparsers.add_parser("list", help="List configured taps")
-    tap_add = tap_subparsers.add_parser("add", help="Add a GitHub repo as skill source")
-    tap_add.add_argument("repo", help="GitHub repo (e.g. owner/repo)")
-    tap_rm = tap_subparsers.add_parser("remove", help="Remove a tap")
-    tap_rm.add_argument("name", help="Tap name to remove")
 
     # config sub-action: interactive enable/disable
     skills_subparsers.add_parser(

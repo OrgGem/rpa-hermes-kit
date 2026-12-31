@@ -361,7 +361,7 @@ export const CatalogDiscovery = memo(function CatalogDiscovery({ entries, kind, 
           })()}
         </section>
       )}
-      <CatalogDeveloper actions={actions} kind={kind} />
+      <CatalogDeveloper actions={actions} />
     </div>
   )
 })

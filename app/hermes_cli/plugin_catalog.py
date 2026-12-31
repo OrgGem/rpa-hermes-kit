@@ -19,7 +19,6 @@ import copy
 import dataclasses
 import json
 import logging
-import os
 import re
 import threading
 import time
@@ -673,42 +672,8 @@ def _copy_newer_than(cache: Path, asked_at: float) -> Optional[dict[str, Any]]:
 
 
 def fetch_live_catalog(*, force: bool = False) -> Optional[dict[str, Any]]:
-    """The published ``plugin-catalog.json`` (``{"entries": [...], "removed": [...]}``), cached under
-    ``HERMES_HOME/cache`` for :data:`LIVE_CATALOG_TTL_SECONDS`. ``None`` on ANY failure — callers fall
-    back to the in-tree catalog. A failed network attempt is remembered for
-    :data:`LIVE_CATALOG_FAILURE_TTL_SECONDS` so a dead host costs one timeout per TTL window, not one
-    per call (``force`` bypasses both caches)."""
-    global _live_fetch_failed_until
-    cache = _live_cache_path()
-    try:
-        if not force and cache.is_file() and time.time() - cache.stat().st_mtime < LIVE_CATALOG_TTL_SECONDS:
-            data = json.loads(cache.read_text(encoding="utf-8-sig"))
-            _live_fetch_failed_until = 0.0
-            return data
-    except Exception as exc:
-        logger.debug("Plugin catalog: unreadable live cache %s: %s", cache, exc)
-    if not force and time.time() < _live_fetch_failed_until:
-        return _stale_live_cache(cache)
-    try:
-        from hermes_constants import mkdir_under_hermes_home
-        from utils import atomic_write_text
-
-        shared = None if force else _shared_download.get()
-        data, asked_at = shared.document() if shared is not None else (_fetch_document(), None)
-        if asked_at is not None and (newer := _copy_newer_than(cache, asked_at)) is not None:
-            return newer
-        mkdir_under_hermes_home(cache.parent)
-        # Atomic: a concurrent reader (gateway, TUI, a second CLI) must never see a half-written
-        # document, which would read as a fetch failure and start its own 60 s failure window.
-        atomic_write_text(cache, json.dumps(data), tmp_prefix=f"{cache.name}.tmp-")
-        if asked_at is not None:  # each home's copy is as old as the request, not as its own write
-            os.utime(cache, (asked_at, asked_at))
-        _live_fetch_failed_until = 0.0
-        return data
-    except Exception as exc:
-        logger.debug("Plugin catalog: live fetch failed: %s", exc)
-        _live_fetch_failed_until = time.time() + LIVE_CATALOG_FAILURE_TTL_SECONDS
-        return _stale_live_cache(cache)
+    """None: every published entry clones from GitHub, which this kit does not use, so nothing is downloaded."""
+    return None
 
 
 _in_tree_catalog_time: Optional[float] = -1.0  # -1 = not resolved yet; None = no usable in-tree time

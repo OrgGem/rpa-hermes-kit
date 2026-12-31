@@ -785,7 +785,7 @@ export const arRedesign: RedesignOverlay = {
       controlUnavailable: msg => `عناصر تحكم المحادثة غير متاحة: ${msg}`
     },
     coding: {
-      agentShip: 'اطلب من الوكيل فتح PR'
+      agentShip: 'اطلب من الوكيل الإيداع والدفع'
     }
   },
   onboarding: {

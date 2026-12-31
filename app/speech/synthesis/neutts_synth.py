@@ -8,6 +8,7 @@ Run ``hermes setup tts`` and choose NeuTTS; espeak-ng is also required (apt/brew
 """
 
 import argparse
+import os
 import struct
 import sys
 from pathlib import Path
@@ -48,6 +49,7 @@ def main():
 
     ref_text = ref_text_path.read_text(encoding="utf-8-sig").strip()
     try:
+        os.environ["HF_HUB_OFFLINE"] = "1"  # use the copy on this computer, never fetch one
         from neutts import NeuTTS
     except ImportError:
         print("Error: neutts not installed. Run hermes setup tts and choose NeuTTS.", file=sys.stderr)

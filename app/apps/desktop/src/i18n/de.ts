@@ -914,7 +914,7 @@ export const deOverrides = {
         runInBackground: 'Im Hintergrund ausführen',
         installFromGit: 'Von Git installieren',
         reviewRepository: 'Repository prüfen',
-        repoPlaceholder: 'https://github.com/owner/repo',
+        repoPlaceholder: 'https://git.example.com/team/plugin.git',
         title: 'Plugin installieren',
         description: 'Prüfen Sie, was dieses Repository enthält, bevor Sie etwas installieren.',
         repoLabel: 'Repository',
@@ -989,7 +989,7 @@ export const deOverrides = {
     vault: {
       title: 'Passwörter & Logins',
       blurb:
-        'Sagen Sie „melde mich bei GitHub an“, und der Agent meldet Sie an. Beim ersten Mal auf einer Anmeldeseite fragt er Sie direkt dort nach dem Login; danach läuft es einfach. Passwörter sind auf diesem Rechner verschlüsselt und werden direkt in die Seite eingetragen – das Modell sieht sie nie.',
+        'Sagen Sie „melde mich beim Firmenportal an“, und der Agent meldet Sie an. Beim ersten Mal auf einer Anmeldeseite fragt er Sie direkt dort nach dem Login; danach läuft es einfach. Passwörter sind auf diesem Rechner verschlüsselt und werden direkt in die Seite eingetragen – das Modell sieht sie nie.',
       count: n => `${n} gespeichert`,
       loadFailed: 'Gespeicherte Einträge konnten nicht geladen werden',
       empty: 'Noch nichts gespeichert',
@@ -1008,10 +1008,10 @@ export const deOverrides = {
         address: 'Adresse'
       },
       labelField: 'Bezeichnung',
-      labelPlaceholder: 'z. B. GitHub Firma',
+      labelPlaceholder: 'z. B. Portal Firma',
       labelRequired: 'Eine Bezeichnung ist erforderlich.',
       originField: 'Ursprung der Seite',
-      originPlaceholder: 'https://github.com',
+      originPlaceholder: 'https://portal.example.com',
       originPlaceholderCheckout: 'https://shop.example.com',
       originInvalid: 'Geben Sie eine gültige URL wie https://example.com ein.',
       identifierTypeField: 'Art der Kennung',
@@ -2886,7 +2886,7 @@ export const deOverrides = {
       connectedHubs: 'Verbundene Hubs:',
       featured: 'Empfohlene Skills',
       landingHint:
-        'Durchsuchen Sie den Hub nach installierbaren Skills aus dem offiziellen Index, von GitHub und aus Community-Quellen.',
+        'Durchsuchen Sie den Hub nach installierbaren Skills aus den verfügbaren Quellen.',
       noResults: 'Im Hub wurden keine passenden Skills gefunden.',
       resultCount: (count, ms) => `${count} Result${count === 1 ? '' : 'ate'}${ms !== null ? ` in ${ms}ms` : ''}`,
       timedOut: sources => `Zeitüberschreitung: ${sources}`,
@@ -3597,7 +3597,7 @@ export const deOverrides = {
     fieldDeliver: 'Zustellen an',
     fieldDeliverOnly: 'Nur die Payload zustellen',
     fieldSignature: 'Signatur',
-    fieldSignatureHint: 'Das einzige Signaturschema, das diese Route akzeptiert. GitHub-, GitLab- und Linear-Zustellungen brauchen ihre eigene Festlegung.',
+    fieldSignatureHint: 'Das einzige Signaturschema, das diese Route akzeptiert. GitLab- und Linear-Zustellungen brauchen ihre eigene Festlegung.',
     signatureOptions: {
       generic: 'Generisch (mit Zeitstempel)',
       github: 'GitHub',
@@ -4628,10 +4628,10 @@ export const deOverrides = {
       createPr: 'PR erstellen',
       openPr: 'PR öffnen',
       ghMissing: 'Installieren Sie die GitHub CLI (gh) und melden Sie sich an, um PRs zu öffnen',
-      agentShip: 'Hermes bitten, einen PR zu öffnen',
+      agentShip: 'Hermes bitten, zu committen und zu pushen',
       agentShipUnavailable: 'Der Chat, der diese Änderungen besitzt, ist nicht auf dem Bildschirm.',
       agentShipPrompt:
-        'Überprüfe die aktuellen Änderungen, committe sie mit einer klaren Conventional-Commit-Message, pushe den Branch und öffne einen Pull Request.',
+        'Prüfe die aktuellen Änderungen, committe sie mit einer klaren Conventional-Commit-Nachricht und pushe den Branch.',
       newBranch: 'Neuer Branch',
       branchOffFrom: base => `Neuer Branch von ${base}`,
       switchTo: branch => `Zu ${branch} wechseln`,

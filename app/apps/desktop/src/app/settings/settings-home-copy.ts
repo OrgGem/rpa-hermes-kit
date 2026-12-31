@@ -15,7 +15,6 @@ export type SettingsHomeRowId =
   | 'gateway'
   | 'system'
   | 'about'
-  | 'documentation'
   | 'plugins'
   | 'advanced'
 
@@ -97,7 +96,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'Computers your agents run on, and connecting more of them',
       system: 'Check that Hermes is running well on this computer, and fix problems',
       about: 'Your version, and getting the latest one',
-      documentation: 'Guides and answers on the Hermes website',
       plugins: 'Settings pages added by your installed plugins',
       advanced: 'Startup, limits, import and export, and other technical options'
     }
@@ -153,7 +151,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'Les ordinateurs sur lesquels vos agents s’exécutent, et comment en connecter d’autres',
       system: 'Vérifiez que Hermes fonctionne bien sur cet ordinateur et corrigez les problèmes',
       about: 'Votre version et comment obtenir la dernière',
-      documentation: 'Guides et réponses sur le site de Hermes',
       plugins: 'Les pages de réglages ajoutées par vos plugins installés',
       advanced: 'Démarrage, limites, import et export, et autres options techniques'
     }
@@ -209,7 +206,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'Computer, auf denen deine Agenten laufen, und wie du weitere verbindest',
       system: 'Prüfe, ob Hermes auf diesem Computer gut läuft, und behebe Probleme',
       about: 'Deine Version und wie du die neueste bekommst',
-      documentation: 'Anleitungen und Antworten auf der Hermes-Website',
       plugins: 'Einstellungsseiten, die deine installierten Plugins hinzufügen',
       advanced: 'Start, Limits, Import und Export sowie weitere technische Optionen'
     }
@@ -265,7 +261,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'Ordenadores donde se ejecutan tus agentes y cómo conectar más',
       system: 'Comprueba que Hermes funciona bien en este ordenador y corrige problemas',
       about: 'Tu versión y cómo obtener la última',
-      documentation: 'Guías y respuestas en el sitio de Hermes',
       plugins: 'Páginas de ajustes añadidas por tus complementos instalados',
       advanced: 'Inicio, límites, importación y exportación, y otras opciones técnicas'
     }
@@ -320,7 +315,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'エージェントが動作するコンピューターと、さらに接続する方法',
       system: 'このコンピューターで Hermes が正常に動いているか確認し、問題を修正',
       about: 'バージョンと最新版の入手方法',
-      documentation: 'Hermes のウェブサイトにあるガイドと回答',
       plugins: 'インストールしたプラグインが追加する設定ページ',
       advanced: '起動、制限、インポートとエクスポート、その他の技術的なオプション'
     }
@@ -373,7 +367,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: '智能体运行的计算机，以及如何连接更多',
       system: '检查 Hermes 在此计算机上是否运行良好，并修复问题',
       about: '你的版本，以及如何获取最新版本',
-      documentation: 'Hermes 网站上的指南和解答',
       plugins: '已安装插件添加的设置页面',
       advanced: '启动、限制、导入导出和其他技术选项'
     }
@@ -426,7 +419,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: '智慧體執行的電腦，以及如何連線更多',
       system: '檢查 Hermes 在這台電腦上是否運作良好，並修正問題',
       about: '你的版本，以及如何取得最新版本',
-      documentation: 'Hermes 網站上的指南和解答',
       plugins: '已安裝外掛新增的設定頁面',
       advanced: '啟動、限制、匯入匯出和其他技術選項'
     }
@@ -482,7 +474,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'Компьютеры, на которых работают ваши агенты, и подключение новых',
       system: 'Проверьте, что Hermes хорошо работает на этом компьютере, и устраните проблемы',
       about: 'Ваша версия и способ получить последнюю',
-      documentation: 'Руководства и ответы на сайте Hermes',
       plugins: 'Страницы настроек, добавленные установленными плагинами',
       advanced: 'Запуск, лимиты, импорт и экспорт, а также другие технические параметры'
     }
@@ -537,7 +528,6 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       gateway: 'أجهزة الكمبيوتر التي يعمل عليها وكلاؤك، وكيفية توصيل المزيد منها',
       system: 'تحقق من أن Hermes يعمل جيدًا على هذا الكمبيوتر، وأصلح المشكلات',
       about: 'إصدارك وكيفية الحصول على أحدث إصدار',
-      documentation: 'الأدلة والإجابات على موقع Hermes',
       plugins: 'صفحات الإعدادات التي تضيفها الإضافات المثبّتة',
       advanced: 'بدء التشغيل والحدود والاستيراد والتصدير وخيارات تقنية أخرى'
     }

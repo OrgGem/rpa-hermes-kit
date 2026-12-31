@@ -632,7 +632,7 @@ import {
   writeSecretStoragePolicy
 } from './secret-storage-policy'
 import { selectPathsDialogProperties } from './select-paths-dialog'
-import { binaryRuns, cachedBinaryResolver, selectRunnableBinary } from './select-runnable-binary'
+import { binaryRuns, cachedBinaryResolver } from './select-runnable-binary'
 import { onSessionEnd } from './session-end'
 import { denyAllPermissions, installSessionPermissionPolicy } from './session-permission-policy'
 import { assembleSidebarSessionSlices, withProfileTruncatedFlag } from './session-slice-assembly'
@@ -3115,40 +3115,6 @@ const resolveGitBinary = cachedBinaryResolver(async () => {
 
   return candidates.find(fileExists) || findOnPath('git') || 'git'
 }, fileExists)
-
-// resolveGhBinary — locate the GitHub CLI. GUI-launched apps get a minimal PATH
-// that omits Homebrew (/opt/homebrew/bin, /usr/local/bin) where `gh` usually
-// lives, so a bare spawn('gh') ENOENTs even though `gh` works in the user's
-// terminal. Check the common install locations first, then PATH. Cached.
-const resolveGhBinary = cachedBinaryResolver(async () => {
-  const candidates: string[] = []
-
-  if (IS_WINDOWS) {
-    candidates.push(path.join(process.env['ProgramFiles'] || 'C:\\Program Files', 'GitHub CLI', 'gh.exe'))
-
-    if (process.env.LOCALAPPDATA) {
-      candidates.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links', 'gh.exe'))
-    }
-  } else {
-    const home = app.getPath('home')
-    candidates.push('/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh', path.join(home, '.local', 'bin', 'gh'))
-    // PATH hits go through the same probe: a bare findOnPath fallback would
-    // re-select an unlaunchable first hit when none of the fixed locations exist.
-    candidates.push(...findPathCandidates('gh'))
-  }
-
-  // Same selection rule as git: an existing-but-unlaunchable candidate (e.g.
-  // an Intel-only build from a stale Homebrew) must not shadow a working one
-  // further down the list, and PATH is only consulted when none of the
-  // explicit candidates is usable.
-  const selected = await selectRunnableBinary({
-    candidates,
-    fileExists,
-    binaryRuns
-  })
-
-  return selected || findOnPath('gh') || 'gh'
-})
 
 // ─── Self-update (git-pull against the running backend's hermes root) ──────
 
@@ -15691,7 +15657,7 @@ registerFsIpc({
 })
 
 // Git-driven features (worktrees, review pane, repo scan) — see git-ipc.ts.
-registerGitIpc({ primaryProfileKey, resolveGhBinary, resolveGitBinary, root: HERMES_HOME, windowConnectionRoutes })
+registerGitIpc({ primaryProfileKey, resolveGitBinary, root: HERMES_HOME, windowConnectionRoutes })
 
 // Client-side loopback callback for MCP OAuth against remote backends.
 registerMcpOauthCallbackIpc()

@@ -3,8 +3,6 @@ import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { ExternalLink } from '@/lib/external-link'
-import { resolvePluginSourceLinks } from '@/lib/plugin-source-urls'
 import { cn } from '@/lib/utils'
 import type { PluginInstallRequest } from '@/store/plugin-install-request'
 import { normalizeProfileKey, profileLabel } from '@/store/profile'
@@ -57,16 +55,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function SourceRow({ copy, repo }: { copy: InstallModalCopy; repo: string }) {
-  const links = resolvePluginSourceLinks(repo)
-
   return (
     <Row label={copy.sourceHeading}>
       <span className="block font-mono break-all">{repo}</span>
-      {links?.browseUrl && (
-        <ExternalLink href={links.browseUrl} showExternalIcon>
-          {links.subdir ? copy.viewPluginFiles : copy.viewRepository}
-        </ExternalLink>
-      )}
     </Row>
   )
 }

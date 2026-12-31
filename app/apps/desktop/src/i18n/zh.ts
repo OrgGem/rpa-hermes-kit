@@ -234,7 +234,7 @@ export const zhOverrides = {
       bundledReinstallHint: '捆绑安装无法从应用内部自修复——重新安装 Hermes Desktop 以恢复其后端。',
       reinstallApp: '重新安装 Hermes Desktop',
       savedStateGuide: '打开恢复指南',
-      savedStateHint: '如果你最近换回了旧版 Hermes，请重新安装较新的版本。否则，请按照指南恢复更新前的对话。',
+      savedStateHint: '如果你最近换回了旧版 Hermes，请重新安装较新的版本。',
       remoteSignInHint: signInLabel =>
         `先退出已保存的远程浏览器会话，然后打开${signInLabel}。也可以使用本地网关切换到随应用提供的后端。`,
       signOutAndSignIn: '退出并重新登录',
@@ -684,7 +684,7 @@ export const zhOverrides = {
     vault: {
       title: '密码与登录',
       blurb:
-        '说一句“登录 GitHub”，智能体就会代你登录。第一次遇到登录页时它会当场向你要登录信息，之后就自动完成。密码在本机加密保存并直接填入页面——模型永远看不到。',
+        '说一句“登录公司门户”，智能体就会代你登录。第一次遇到登录页时它会当场向你要登录信息，之后就自动完成。密码在本机加密保存并直接填入页面——模型永远看不到。',
       count: n => `已保存 ${n} 项`,
       loadFailed: '无法加载保险库条目',
       empty: '尚未保存任何内容',
@@ -698,10 +698,10 @@ export const zhOverrides = {
       kindField: '类型',
       kinds: { login: '登录', payment: '支付卡', address: '地址' },
       labelField: '标签',
-      labelPlaceholder: '例如：GitHub 工作账号',
+      labelPlaceholder: '例如：Portal 工作账号',
       labelRequired: '标签为必填项。',
       originField: '站点来源',
-      originPlaceholder: 'https://github.com',
+      originPlaceholder: 'https://portal.example.com',
       originPlaceholderCheckout: 'https://shop.example.com',
       originInvalid: '请输入有效的 URL，例如 https://example.com。',
       identifierTypeField: '标识符类型',
@@ -774,7 +774,7 @@ export const zhOverrides = {
         runInBackground: '在后台运行',
         installFromGit: '从 Git 安装',
         reviewRepository: '检查仓库',
-        repoPlaceholder: 'https://github.com/owner/repo',
+        repoPlaceholder: 'https://git.example.com/team/plugin.git',
         title: '安装插件',
         description: '在安装前查看此仓库包含哪些组件。',
         repoLabel: '仓库',
@@ -2453,7 +2453,7 @@ export const zhOverrides = {
       connectingHubs: '正在连接技能中心…',
       connectedHubs: '已连接的来源：',
       featured: '精选技能',
-      landingHint: '搜索技能中心，浏览来自官方索引、GitHub 和社区来源的可安装技能。',
+      landingHint: '搜索技能中心，浏览来自可用来源的可安装技能。',
       noResults: '技能中心没有匹配的技能。',
       resultCount: (count, ms) => `${count} 个结果${ms !== null ? `（${ms}ms）` : ''}`,
       timedOut: sources => `超时：${sources}`,
@@ -3019,7 +3019,7 @@ export const zhOverrides = {
       qqbot: '在 QQ 开放平台 (q.qq.com) 注册一个应用，复制 App ID 和 Client Secret。',
       api_server:
         '把 Hermes 暴露为兼容 OpenAI 的 API。设置一个鉴权密钥，然后把 Open WebUI / LobeChat 等指向 host:port。',
-      webhook: '运行一个 HTTP 服务器，供其他工具 (GitHub、GitLab、自定义应用)POST。用 secret 验证签名。'
+      webhook: '运行一个 HTTP 服务器，供其他工具 (GitLab、自定义应用)POST。用 secret 验证签名。'
     }
   },
 
@@ -3072,7 +3072,7 @@ export const zhOverrides = {
     fieldDeliver: '投递到',
     fieldDeliverOnly: '仅投递载荷',
     fieldSignature: '签名',
-    fieldSignatureHint: '此路由唯一接受的签名方案。GitHub、GitLab 和 Linear 的投递需要固定为各自的方案。',
+    fieldSignatureHint: '此路由唯一接受的签名方案。GitLab 和 Linear 的投递需要固定为各自的方案。',
     signatureOptions: {
       generic: '通用（带时间戳）',
       github: 'GitHub',
@@ -4072,9 +4072,10 @@ export const zhOverrides = {
       createPr: '创建 PR',
       openPr: '打开 PR',
       ghMissing: '安装 GitHub CLI (gh) 并登录后可打开 PR',
-      agentShip: '让 Hermes 提交并开 PR',
+      agentShip: '让 Hermes 提交并推送',
       agentShipUnavailable: '拥有这些更改的会话当前不在屏幕上。',
-      agentShipPrompt: '检查当前更改，使用清晰的约定式提交信息提交，推送分支，并开启一个拉取请求。',
+      agentShipPrompt:
+        '检查当前更改，使用清晰的约定式提交信息提交，并推送分支。',
       newBranch: '新建分支',
       branchOffFrom: base => `从 ${base} 新建分支`,
       switchTo: branch => `切换到 ${branch}`,

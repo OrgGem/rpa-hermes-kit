@@ -1,7 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { type ComponentProps, memo, useEffect } from 'react'
+import { memo, useEffect } from 'react'
 
-import { PrTag } from '@/app/chat/pr-tag'
 import { StatusRow } from '@/components/chat/status-row'
 import {
   type ActionItemSpec,
@@ -19,7 +18,6 @@ import { useI18n } from '@/i18n'
 import { displayPath, pathLeaf } from '@/lib/display-path'
 import { openWorktreeDialog, registerRepoStatusCwd, repoStatusForCwd, repoWorktreesForCwd } from '@/store/coding-status'
 import { notifyError } from '@/store/notifications'
-import { $pullRequestsByBranch, branchPrKey, refreshPullRequests } from '@/store/pull-requests'
 
 import { SessionBranchesChip } from './session-branches'
 
@@ -52,18 +50,17 @@ interface CodingStatusRowProps {
 interface CodingRowIdentityProps {
   branchLabel: string
   onOpen?: () => void
-  pr?: ComponentProps<typeof PrTag>['pr']
   repoPath?: string
 }
 
 /**
- * The row's subject: folder, then the branch checked out there and its PR. The
- * row describes ONE folder (its branch, PR and uncommitted +/-), not the
+ * The row's subject: folder, then the branch checked out there. The
+ * row describes ONE folder (its branch and uncommitted +/-), not the
  * conversation: an agent can work in many worktrees at once, one per subagent,
  * and none of those show here. So the folder is named at rest and the branch
- * reads as that folder's (glyph → folder → #number → branch).
+ * reads as that folder's (glyph → folder → branch).
  */
-function CodingRowIdentity({ branchLabel, onOpen, pr, repoPath }: CodingRowIdentityProps) {
+function CodingRowIdentity({ branchLabel, onOpen, repoPath }: CodingRowIdentityProps) {
   const { t } = useI18n()
   const folder = repoPath ? pathLeaf(repoPath) : ''
   const branchTitle = repoPath ? t.statusStack.coding.branchInFolder(branchLabel, displayPath(repoPath)) : branchLabel
@@ -79,10 +76,6 @@ function CodingRowIdentity({ branchLabel, onOpen, pr, repoPath }: CodingRowIdent
           {folder}
         </span>
       )}
-
-      {/* The chip borrows the leading glyph instead of carrying a second icon
-          of its own (`showIcon={false}`). */}
-      {pr && <PrTag pr={pr} showIcon={false} />}
 
       {/* Branch name — the other half of the review-pane target. `contents` so
           the button lays out nothing of its own: the label stays the same flex
@@ -130,20 +123,6 @@ export const CodingStatusRow = memo(function CodingStatusRow({
   // turn-settle / tool-complete / focus edges re-probe it too (tiles otherwise
   // only refreshed when the MAIN cwd probe happened to cover them).
   useEffect(() => registerRepoStatusCwd(resolvedRepoPath), [resolvedRepoPath])
-
-  // The branch's PR, so the rail links to it instead of leaving you to go find
-  // it. One `gh` lookup for this one branch, TTL-cached in the store and shared
-  // with the sidebar's badges.
-  const prBranch = status?.detached ? null : status?.branch || null
-
-  useEffect(() => {
-    if (resolvedRepoPath && prBranch) {
-      void refreshPullRequests({ [resolvedRepoPath]: [prBranch] })
-    }
-  }, [resolvedRepoPath, prBranch])
-
-  const pr =
-    useStore($pullRequestsByBranch)[resolvedRepoPath && prBranch ? branchPrKey(resolvedRepoPath, prBranch) : '']
 
   const switchToBranch = async (branch: string) => {
     if (!onSwitchBranch) {
@@ -272,7 +251,7 @@ export const CodingStatusRow = memo(function CodingStatusRow({
           }
         >
           <div className="flex min-w-0 flex-1 items-center gap-1">
-            <CodingRowIdentity branchLabel={branchLabel} onOpen={onOpen} pr={pr} repoPath={resolvedRepoPath} />
+            <CodingRowIdentity branchLabel={branchLabel} onOpen={onOpen} repoPath={resolvedRepoPath} />
             <SessionBranchesChip folderBranch={current} folderPath={resolvedRepoPath} sessionId={sessionId} />
 
             {/* Worktree path + copy — plain muted text, not a chip. Always in the

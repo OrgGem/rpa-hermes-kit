@@ -507,9 +507,6 @@ export type ErrorActionId =
   | 'edit_message'
   | 'open_hermes_folder'
   | 'continue'
-  | 'open_provider_settings'
-  | 'open_setup_guide_tls'
-  | 'open_setup_guide_local'
   | 'open_model_settings'
   | 'switch_to_model'
   | 'use_credits'
@@ -519,22 +516,6 @@ export type ErrorActionId =
 export interface ErrorCardActions {
   primary: ErrorActionId | null
   secondary?: ErrorActionId
-}
-
-export const ERROR_SETUP_GUIDE_URLS = {
-  tls: 'https://hermes-agent.nousresearch.com/docs/user-guide/security#tls-certificate-trust',
-  local: 'https://hermes-agent.nousresearch.com/docs/user-guide/local-models#using-your-own-llama-server'
-} as const
-
-/** Provider pages where the user fixes an account-level routing/privacy block. */
-const PROVIDER_SETTINGS_URLS: Record<string, string> = {
-  openrouter: 'https://openrouter.ai/settings/privacy',
-  nous: 'https://portal.nousresearch.com'
-}
-
-/** The provider's own settings page (privacy/data policy), when Hermes knows one. */
-export function providerSettingsUrl(surface?: ErrorSurface | null): string | undefined {
-  return PROVIDER_SETTINGS_URLS[(surface?.provider || '').toLowerCase()]
 }
 
 // One main action + at most one second option per code (Error System Overhaul).
@@ -551,9 +532,9 @@ const CODE_ACTIONS: Partial<Record<ErrorCodeKey, ErrorCardActions>> = {
   free_tier_outage: { primary: 'retry' },
   model_not_found: { primary: 'choose_model' },
   payload_too_large: { primary: 'compress', secondary: 'start_new_session' },
-  provider_policy_blocked: { primary: 'open_provider_settings', secondary: 'choose_model' },
+  provider_policy_blocked: { primary: 'choose_model' },
   SESSION_NOT_OWNED: { primary: 'start_new_session' },
-  ssl_cert_verification: { primary: 'open_setup_guide_tls' },
+  ssl_cert_verification: { primary: 'retry' },
   truncated: { primary: 'continue' },
   upstream_blocked: { primary: 'switch_provider' },
   agent_init_failed: { primary: 'retry', secondary: 'open_model_settings' },
@@ -608,8 +589,8 @@ function endpointActions(surface: ErrorSurface, key: ErrorCardKey): ErrorCardAct
   // errorCardKey routes a custom/local server's timeout or TLS failure to the endpoint copy.
   if ('layer' in key && key.layer === 'endpoint') {
     return surface.code === 'timeout'
-      ? { primary: 'retry', secondary: 'open_setup_guide_local' }
-      : { primary: 'open_setup_guide_local' }
+      ? { primary: 'retry', secondary: 'open_model_settings' }
+      : { primary: 'open_model_settings', secondary: 'retry' }
   }
 
   return null
@@ -661,11 +642,6 @@ function rawErrorCardActions(surface: ErrorSurface | null | undefined): ErrorCar
   }
 
   const byCode = 'code' in key ? CODE_ACTIONS[key.code] : undefined
-
-  // A provider without a known settings page: choosing another model is the fix left.
-  if (surface.code === 'provider_policy_blocked' && !providerSettingsUrl(surface)) {
-    return { primary: 'choose_model' }
-  }
 
   if (surface.code === 'data_policy_denied' && surface.freeModel) {
     return { primary: 'upgrade_plan', secondary: 'start_new_session' }

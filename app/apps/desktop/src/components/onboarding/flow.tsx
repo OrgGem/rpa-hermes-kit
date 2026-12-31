@@ -148,13 +148,7 @@ export function FlowPanel({
         </p>
         <RunOnMachine ctx={ctx} />
         <CodeBlock copied={flow.copied} onCopy={() => void copyExternalCommand()} text={flow.provider.cli_command} />
-        <FlowFooter
-          left={
-            flow.provider.docs_url ? (
-              <DocsLink href={flow.provider.docs_url}>{t.onboarding.docs(title)}</DocsLink>
-            ) : null
-          }
-        >
+        <FlowFooter>
           <CancelBtn />
           <Button onClick={() => void recheckExternalSignin(ctx)}>{t.onboarding.signedIn}</Button>
         </FlowFooter>
@@ -227,13 +221,7 @@ function cliSignInStep(
             </Button>
           </div>
         </details>
-        <FlowFooter
-          left={
-            flow.provider.docs_url ? (
-              <DocsLink href={flow.provider.docs_url}>{t.onboarding.docs(title)}</DocsLink>
-            ) : null
-          }
-        >
+        <FlowFooter>
           <CancelBtn />
           <Button data-slot="cli-sign-in-start" onClick={() => void startCliSignIn(flow.provider, ctx)}>
             {c.startButton}
@@ -575,28 +563,9 @@ function SignedInLines({ leaving, signedIn: { email, handoff } }: { leaving: boo
   )
 }
 
-/** Optional plan notice and links a provider plugin declares for its account card. */
+/** Optional plan notice a provider plugin declares for its account card. */
 function ProviderAccountNotice({ provider }: { provider: OAuthProvider }) {
-  const links = provider.links?.filter(link => link.url && link.label) ?? []
-
-  if (!provider.plan_notice && links.length === 0) {
-    return null
-  }
-
-  return (
-    <div className="grid gap-1 text-xs text-muted-foreground">
-      {provider.plan_notice ? <p>{provider.plan_notice}</p> : null}
-      {links.length > 0 ? (
-        <div className="flex flex-wrap gap-x-2">
-          {links.map(link => (
-            <DocsLink href={link.url} key={link.url}>
-              {link.label}
-            </DocsLink>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
+  return provider.plan_notice ? <p className="text-xs text-muted-foreground">{provider.plan_notice}</p> : null
 }
 
 export function DocsLink({ children, href }: { children: React.ReactNode; href: string }) {

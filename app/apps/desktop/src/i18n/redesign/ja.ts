@@ -844,7 +844,7 @@ export const jaRedesign: RedesignOverlay = {
       controlUnavailable: msg => `チャットの制御を利用できません: ${msg}`
     },
     coding: {
-      agentShip: 'エージェントにコミットと PR を任せる'
+      agentShip: 'エージェントにコミットとプッシュを任せる'
     }
   },
   onboarding: {
