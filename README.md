@@ -22,7 +22,8 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 
 - **Nhà cung cấp LLM:** ChatGPT (đăng nhập) và OpenAI API, Claude (API key hoặc đăng nhập), Gemini (API key hoặc tài khoản Google AI Ultra), Kiro (qua Kiro CLI), LLM nội bộ (đăng nhập OIDC) và một endpoint tương thích OpenAI bất kỳ ("custom endpoint").
 - **Không cần API key để cài và mở app:** gateway tự khởi động, Desktop kết nối được. Lần mở đầu chọn "I'll choose a provider later", rồi thêm nhà cung cấp trong Settings → Providers khi cần chat.
-- **Đã bỏ:** Telegram, Discord, Slack, WhatsApp và mọi kênh nhắn tin khác, skill mạng xã hội, các nhà cung cấp LLM còn lại, tự kiểm tra cập nhật.
+- **Skill từ NocoBase:** Hermes Market liệt kê và cài skill từ Skill Registry của tổ chức, thay cho các kho công cộng trên internet.
+- **Đã bỏ:** Telegram, Discord, Slack, WhatsApp và mọi kênh nhắn tin khác, skill mạng xã hội, các nhà cung cấp LLM còn lại, tự kiểm tra cập nhật, danh mục skill/plugin công cộng trong Desktop.
 - **Có sẵn trong zip:** toàn bộ tool, 178 skill và plugin Gemini của Hermes. Khi cài chỉ tải runtime (Python, Node, Chromium...) và gói từ PyPI/npm.
 
 ## LLM nội bộ (NocoBase `plugin-ai-api`)
@@ -78,6 +79,25 @@ internal_llm:
 Phiên đăng nhập kéo dài tới đâu do chính sách token của NocoBase quyết định; hết hạn thì đăng nhập lại. Trình duyệt chỉ cho tab tự đóng khi trong tab chưa mở trang nào khác, nên nếu đăng nhập qua một trang SSO khác thì tab có thể còn mở; đóng tay là được, token vẫn đã lưu.
 
 Máy không có trình duyệt: thêm `--no-browser`, mở URL ở máy khác rồi dán lại địa chỉ callback.
+
+## Skill từ NocoBase (`plugin-skill-registry`)
+
+Desktop → Hermes Market → Skills có mục **NocoBase Skill Registry**: tìm, xem trước, cài, cập nhật và gỡ skill. Địa chỉ và phiên đăng nhập lấy từ mục LLM nội bộ ở trên, không phải khai báo thêm.
+
+**Trên NocoBase:** bật truy cập công khai (public access) trong phần cài đặt của Skill Registry, hoặc đặt `SKILL_REGISTRY_PUBLIC_ENABLED=true`. Khi tắt, máy chủ từ chối cả người đã đăng nhập. "Công khai" ở đây là mở API đọc, quyền xem từng skill vẫn giữ nguyên:
+
+| Người dùng | Thấy |
+|---|---|
+| Chưa đăng nhập | Skill công khai |
+| Đã đăng nhập Internal LLM | Thêm skill của chính mình và skill được chia sẻ cho mình |
+
+- Chỉ cài bản mới nhất của kênh `stable`. Skill nằm ở `~/.hermes/skills/nocobase/`, dùng được từ cuộc chat mới.
+- Trước khi cài, Hermes kiểm SHA-256, quét bảo mật và liệt kê từng tệp. Cảnh báo mức cao phải tick đồng ý; mức nghiêm trọng (ví dụ `curl ... | bash`) thì bị chặn.
+- Skill Python/Node.js của Skill Hub chạy trên máy người dùng với quyền của họ, **không** có sandbox như trên NocoBase, nên luôn phải tick đồng ý. Máy cần có `python3` (hoặc `node`) và các gói mà skill khai báo; Hermes không tự cài các gói này.
+- Sửa skill đã cài rồi cập nhật hoặc gỡ: Hermes báo trước là phần sửa sẽ mất.
+- Tắt mục này: `cli plugins disable nocobase-skills`.
+
+Lệnh `cli skills search/install` vẫn dùng các kho công cộng, chưa đọc Skill Registry.
 
 ## Kiro
 

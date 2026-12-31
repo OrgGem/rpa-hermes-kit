@@ -1642,6 +1642,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "launcher": [],
         },
         "mcp_tools": {},  # per-server include/exclude overrides for plugin MCP servers
+        # Per-plugin settings. This kit ships nocobase-skills, so its capability needs no separate consent;
+        # turn it off with `hermes plugins disable nocobase-skills`.
+        "entries": {"nocobase-skills": {"granted_capabilities": ["skills.catalog"]}},
     },
     # Shell-script hooks: event name (pre_tool_call, post_tool_call, pre_llm_call, subagent_stop,
     # ...) -> list of {matcher, command, timeout}. First run of a new command prompts for consent;

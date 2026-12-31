@@ -1,0 +1,7 @@
+name: nocobase-skills
+version: 1.0.0
+description: "Install skills from your organization's NocoBase Skill Registry (plugin-skill-registry), using the Internal LLM sign-in."
+author: rpa-hermes-kit
+kind: backend
+capabilities:
+  - skills.catalog
