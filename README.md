@@ -11,7 +11,7 @@ Giải nén, cài một lần, rồi chạy. Không cần cài sẵn Python hay 
 | Tự chạy gateway khi đăng nhập | `./hermes-start.sh cli gateway install` | `hermes-start.cmd cli gateway install` |
 | Nhập API key, chọn model | `./hermes-start.sh cli setup` | `hermes-start.cmd cli setup` |
 
-- Cần internet, hoặc [kho gói nội bộ](#kho-gói-nội-bộ-npm-pypi-nodejs), ở lần cài đầu và khoảng 5 GB trống. macOS cần Xcode Command Line Tools.
+- Cần internet, hoặc [kho gói nội bộ](#kho-gói-nội-bộ-npm-pypi-nodejs), ở lần cài đầu và khoảng 5 GB trống. Mạng phải qua proxy: xem [Proxy HTTP](#proxy-http-để-ra-internet). macOS cần Xcode Command Line Tools.
 - Desktop tự khởi động gateway, nên không cần chạy riêng khi dùng Desktop. Xem trạng thái: `cli gateway status`; dừng: `cli gateway stop`.
 - `--minimal` (Windows: `-Minimal`) bỏ Chromium và cua-driver.
 - Cấu hình và lịch sử chat nằm ở `~/.hermes` (Windows: `%LOCALAPPDATA%\hermes`), không nằm trong thư mục này.
@@ -165,6 +165,26 @@ chromium_mirror = https://nexus.example.com/repository/playwright
 - **Đăng nhập:** đừng ghi mật khẩu vào `registries.conf` vì tệp này đi theo zip. npm đọc `~/.npmrc` (`//nexus.example.com/repository/npm/:_authToken=...`), PyPI đọc `~/.netrc` (`machine nexus.example.com login ... password ...`). Ba kho raw phải cho đọc không cần đăng nhập.
 - Chứng chỉ do tổ chức tự ký: cài vào kho chứng chỉ của hệ điều hành, npm và uv tự dùng.
 - macOS lấy ffmpeg từ `ffmpeg.martin-riedl.de`, địa chỉ này chưa có dòng cấu hình nên cần mở riêng.
+
+## Proxy HTTP để ra internet
+
+Bình thường Hermes dùng proxy trong biến môi trường (`HTTPS_PROXY`, `HTTP_PROXY`). Nếu máy không cho lấy proxy hoặc tài khoản proxy (dùng PAC, proxy đòi đăng nhập...), ghi vào `proxy.conf`. Hermes tự đưa vào môi trường của phần cài đặt, backend Python và mọi lệnh nó gọi (uv, npm, git, terminal, MCP), không đổi cài đặt của máy.
+
+1. **Dùng chung cho mọi máy:** điền `proxy` và `no_proxy` vào `proxy.conf` cạnh tệp cài trước khi chạy `make-zip.sh`.
+2. **Riêng từng máy, kể cả tài khoản:** tạo `~/.hermes/proxy.conf` (Windows: `%LOCALAPPDATA%\hermes\proxy.conf`) trước khi cài, chỉ cần các dòng muốn đổi:
+
+```ini
+proxy    = http://proxy.example.com:8080
+username = ten.dang.nhap
+password = mat-khau
+no_proxy = .example.local, nocobase.example.com
+```
+
+- **Mật khẩu:** ghi nguyên văn, không cần mã hóa ký tự đặc biệt (`@`, `:`, `%`...). Tài khoản có dấu tiếng Việt thì một số tính năng không gửi được. `proxy.conf` cạnh tệp cài đi theo zip nên không nhận `username`, `password`: Hermes báo lỗi, `make-zip.sh` dừng. Tệp của từng máy là văn bản thường, trên Linux/macOS nên chạy `chmod 600 ~/.hermes/proxy.conf`. Lệnh do agent chạy cũng nhận proxy này nên đọc được mật khẩu; nên dùng tài khoản chỉ có quyền ra proxy.
+- **`no_proxy`:** `localhost` và dải IP nội bộ có sẵn. Ghi thêm tên miền của NocoBase và kho gói nội bộ. Kho npm gọi bằng IP thì ghi đúng IP đó, vì npm không hiểu dải IP.
+- **Thứ tự ưu tiên:** proxy trong biến môi trường hoặc trong `~/.hermes/.env` thắng `proxy.conf`; tệp của máy thắng tệp trong zip, theo từng dòng.
+- **Sau khi sửa:** đóng hẳn ứng dụng (và `hermes gateway` nếu đang chạy) rồi mở lại.
+- **Giới hạn:** chỉ hỗ trợ proxy HTTP không đăng nhập hoặc đăng nhập kiểu Basic. Proxy chỉ nhận NTLM/Kerberos cần một proxy trung gian trên máy (Px, CNTLM), rồi ghi địa chỉ của nó, ví dụ `http://127.0.0.1:3128`. Trang web hiện ngay trong cửa sổ Desktop (khung xem trước, trang đăng nhập) do Chromium tải, vẫn theo proxy của hệ điều hành.
 
 ## Kiro
 

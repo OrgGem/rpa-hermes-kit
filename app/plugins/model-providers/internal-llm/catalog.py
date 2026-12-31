@@ -6,6 +6,7 @@ import logging
 import time
 from typing import Any
 
+from agent.proxy_bypass import should_bypass_proxy
 from hermes_cli.auth_constants import AuthError
 
 from .settings import PROVIDER, is_configured, load_settings
@@ -36,7 +37,8 @@ def _fetch(api_key: str, base_url: str, timeout: float) -> list[dict[str, Any]]:
     from hermes_cli.auth_constants import httpx
 
     headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json", **(role_headers(base_url) or {})}
-    response = httpx.get(f"{base_url}/models", headers=headers, timeout=timeout, verify=_default_verify())
+    response = httpx.get(f"{base_url}/models", headers=headers, timeout=timeout, verify=_default_verify(),
+                         trust_env=not should_bypass_proxy(base_url))
     response.raise_for_status()
     data = response.json().get("data")
     return [row for row in data or [] if isinstance(row, dict) and row.get("id")]

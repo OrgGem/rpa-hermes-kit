@@ -11,7 +11,7 @@ Stdlib only, and light: the bootstrap reads this at every start, before any depe
 """
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, MutableMapping
+from collections.abc import Collection, Iterator, Mapping, MutableMapping
 from pathlib import Path
 import urllib.parse
 
@@ -33,24 +33,30 @@ class RegistriesError(ValueError):
     """registries.conf holds a line Hermes cannot use."""
 
 
-def config_files() -> tuple[Path, ...]:
+def config_files(name: str = FILE_NAME) -> tuple[Path, Path]:
     """Lowest precedence first: the kit's own file, then this machine's."""
     from hermes_constants import get_default_hermes_root
 
-    return Path(__file__).resolve().parents[2] / FILE_NAME, get_default_hermes_root() / FILE_NAME
+    return Path(__file__).resolve().parents[2] / name, get_default_hermes_root() / name
 
 
-def parse(text: str, source: str) -> dict[str, str]:
-    settings = {}
+def assignments(text: str, source: str, keys: Collection[str], error: type[ValueError]) -> Iterator[tuple[int, str, str]]:
+    """``(line number, key, value)`` for each line that sets something."""
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         key, separator, value = (part.strip() for part in line.partition("="))
-        if not separator or key not in PUBLIC:
-            raise RegistriesError(f"{source}:{number}: unknown setting {key!r}; use {', '.join(PUBLIC)}")
-        if not value:
-            continue
+        if not separator or key not in keys:
+            # The line itself is not repeated: a mistyped one can hold a password.
+            raise error(f"{source}:{number}: unknown setting; use {', '.join(keys)}")
+        if value:
+            yield number, key, value
+
+
+def parse(text: str, source: str) -> dict[str, str]:
+    settings = {}
+    for number, key, value in assignments(text, source, PUBLIC, RegistriesError):
         url = urllib.parse.urlsplit(value)
         if url.scheme not in ("http", "https") or not url.hostname:
             raise RegistriesError(f"{source}:{number}: {key} must be an http(s) address")

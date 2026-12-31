@@ -8,6 +8,11 @@ set -euo pipefail
 
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 command -v zip >/dev/null || { printf 'make-zip: the zip command is required\n' >&2; exit 1; }
+# proxy.conf goes to every machine; a login belongs in that machine's own copy.
+if grep -Eq '^[[:space:]]*((username|password)[[:space:]]*=[[:space:]]*[^[:space:]]|proxy[[:space:]]*=.*@)' "$kit/proxy.conf" 2>/dev/null; then
+    printf 'make-zip: move the username and password out of %s into ~/.hermes/proxy.conf first\n' "$kit/proxy.conf" >&2
+    exit 1
+fi
 out="${1:-$kit/dist/hermes.zip}"
 mkdir -p "$(dirname "$out")"
 out="$(cd "$(dirname "$out")" && pwd -P)/$(basename "$out")"

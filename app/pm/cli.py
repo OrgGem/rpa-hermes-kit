@@ -12,7 +12,7 @@ import time
 import urllib.error
 from pathlib import Path
 
-from pm import registries, termux_libs
+from pm import proxy, registries, termux_libs
 from pm.install import _facts, _lockfile, _reclaim_set_aside, _store, ensure, stage_only
 from pm.operations import lock_project
 from pm.package import InstallError
@@ -1055,8 +1055,10 @@ def main(argv=None) -> int:
         except (OSError, ValueError):
             pass
     try:
-        registries.apply(os.environ)  # setup runs this before any Hermes process has a bootstrap
-    except registries.RegistriesError as exc:
+        # setup runs this before any Hermes process has a bootstrap
+        proxy.apply(os.environ)
+        registries.apply(os.environ)
+    except (proxy.ProxyError, registries.RegistriesError) as exc:
         print(f"✗ {exc}", file=sys.stderr)
         return 1
     parser = argparse.ArgumentParser(prog="hermes pm")

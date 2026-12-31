@@ -753,18 +753,19 @@ def _pin_launcher_home() -> None:
 _pin_launcher_home()
 
 
-def _apply_private_registries() -> None:
-    """registries.conf reaches this process and everything it starts (builds, the terminal, npx).
-    A bad line is reported and leaves the public registries in place, so Hermes still opens."""
-    from pm.registries import RegistriesError, apply
+def _apply_network_files() -> None:
+    """registries.conf and proxy.conf reach this process and everything it starts (builds, the
+    terminal, npx). A bad line is reported and leaves that file out, so Hermes still opens."""
+    from pm import proxy, registries
 
-    try:
-        apply(os.environ)
-    except (RegistriesError, OSError) as exc:
-        print(f"hermes: ignoring private registries: {exc}", file=sys.stderr)
+    for name, module in (("private registries", registries), ("proxy", proxy)):
+        try:
+            module.apply(os.environ)
+        except (ValueError, OSError) as exc:
+            print(f"hermes: ignoring {name}: {exc}", file=sys.stderr)
 
 
-_apply_private_registries()
+_apply_network_files()
 
 _legacy_post_swap = _legacy_post_swap_invocation(sys.argv[1:])
 if _legacy_post_swap is not None:

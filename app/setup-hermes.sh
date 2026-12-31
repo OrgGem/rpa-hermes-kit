@@ -121,25 +121,40 @@ mirror_url_for() { # $1 = lowercase sha256
 }
 
 # Private registries (registries.conf, read by pm/registries.py once Python exists): this
-# machine's file wins over the kit's, line by line.
-registry_setting() { # $1 = key
+# machine's file wins over the kit's, line by line. proxy.conf (pm/proxy.py) works the same way.
+conf_setting() { # $1 = file name, $2 = key
   local file files=()
-  for file in "$SCRIPT_DIR/../registries.conf" "${HERMES_HOME:-$HOME/.hermes}/registries.conf"; do
+  for file in "$SCRIPT_DIR/../$1" "${HERMES_HOME:-$HOME/.hermes}/$1"; do
     if [ -f "$file" ]; then files+=("$file"); fi
   done
   [ "${#files[@]}" -gt 0 ] || return 0
-  awk -v key="$1" '
+  awk -v key="$2" '
     { line = $0; sub(/^\357\273\277/, "", line); sub(/\r$/, "", line) }
     line ~ "^[[:space:]]*" key "[[:space:]]*=" {
-      sub(/^[^=]*=[[:space:]]*/, "", line); sub(/[[:space:]\/]+$/, "", line)
+      sub(/^[^=]*=[[:space:]]*/, "", line); sub(/[[:space:]]+$/, "", line)
       if (line != "") value = line
     }
     END { print value }' "${files[@]}"
 }
-github_mirror="$(registry_setting github_mirror)"
+github_mirror="$(conf_setting registries.conf github_mirror)"
+github_mirror="${github_mirror%"${github_mirror##*[!/]}"}"
 if [ -n "$github_mirror" ]; then
   export UV_PYTHON_INSTALL_MIRROR="${UV_PYTHON_INSTALL_MIRROR:-$github_mirror/astral-sh/python-build-standalone/releases/download}"
   export UV_SYSTEM_CERTS="${UV_SYSTEM_CERTS:-true}"
+fi
+
+percent_encode() { printf %s "$1" | od -An -v -tx1 | tr -d ' \n' | sed 's/../%&/g'; }
+proxy="$(conf_setting proxy.conf proxy)"
+if [ -n "$proxy" ] && [ -z "${HTTPS_PROXY:-}${https_proxy:-}${HTTP_PROXY:-}${http_proxy:-}${ALL_PROXY:-}${all_proxy:-}" ]; then
+  proxy_login="$(percent_encode "$(conf_setting proxy.conf username)")"
+  proxy_password="$(percent_encode "$(conf_setting proxy.conf password)")"
+  proxy="http://${proxy_login:+$proxy_login${proxy_password:+:$proxy_password}@}${proxy#http://}"
+  proxy_bypass="localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,.local"
+  own_bypass="$(conf_setting proxy.conf no_proxy | tr -s '[:space:],' ',' | sed 's/^,//; s/,$//; s/\*\././g')"
+  own_bypass="${NO_PROXY:-${no_proxy:-}}${own_bypass:+,$own_bypass}"
+  export HTTPS_PROXY="$proxy" https_proxy="$proxy" HTTP_PROXY="$proxy" http_proxy="$proxy"
+  export NO_PROXY="$proxy_bypass${own_bypass:+,${own_bypass#,}}"
+  export no_proxy="$NO_PROXY"
 fi
 
 case "$(uname -s)" in

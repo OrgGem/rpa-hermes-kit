@@ -14,6 +14,8 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
+from agent.proxy_bypass import should_bypass_proxy
+
 from .manual import PATH_PARAM, Operation, UtcpError, check_address, fill
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -41,10 +43,11 @@ class Limits:
     timeout: float = 120.0
 
 
-def _client(limits: Limits) -> httpx.Client:
+def _client(url: str, limits: Limits) -> httpx.Client:
     from hermes_cli.auth import _default_verify
 
-    return httpx.Client(timeout=limits.timeout, verify=_default_verify(), follow_redirects=False)
+    return httpx.Client(timeout=limits.timeout, verify=_default_verify(), follow_redirects=False,
+                        trust_env=not should_bypass_proxy(url))
 
 
 def request(method: str, url: str, limits: Limits, **kwargs: Any) -> Response:
@@ -53,7 +56,7 @@ def request(method: str, url: str, limits: Limits, **kwargs: Any) -> Response:
     origin = urlsplit(url)
     host = origin.hostname
     try:
-        with _client(limits) as client:
+        with _client(url, limits) as client:
             pending = client.build_request(method, url, **kwargs)
             for _ in range(_MAX_REDIRECTS + 1):
                 response = client.send(pending, stream=True)

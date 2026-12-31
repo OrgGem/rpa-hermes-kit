@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from agent.proxy_bypass import should_bypass_proxy
 from hermes_cli.skill_catalog.validation import CatalogError
 
 MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
@@ -157,7 +158,8 @@ class Registry:
         try:
             # Redirects stay off: the token belongs to this server only.
             with httpx.stream("GET", url, params=params, headers=headers, timeout=remaining,
-                              verify=_default_verify(), follow_redirects=False) as response:
+                              verify=_default_verify(), follow_redirects=False,
+                              trust_env=not should_bypass_proxy(url)) as response:
                 for chunk in response.iter_bytes():
                     size += len(chunk)
                     if size > maximum:

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from agent.proxy_bypass import should_bypass_proxy
+
 from .settings import Settings, error, require_secure_url
 
 _TIMEOUT = 20.0
@@ -35,7 +37,8 @@ def _http(method: str, url: str, **kwargs: Any):
     from hermes_cli.auth_constants import httpx
 
     try:
-        return httpx.request(method, url, timeout=_TIMEOUT, verify=_default_verify(), **kwargs)
+        return httpx.request(method, url, timeout=_TIMEOUT, verify=_default_verify(),
+                             trust_env=not should_bypass_proxy(url), **kwargs)
     except httpx.HTTPError as exc:
         raise error(f"Could not reach {url}: {type(exc).__name__}", "internal_llm_unreachable") from exc
 

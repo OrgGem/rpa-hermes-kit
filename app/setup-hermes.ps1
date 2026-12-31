@@ -43,19 +43,46 @@ $pyVersion = if ($pyPin) { ($pyPin.version -split '\+')[0] -replace '^(\d+\.\d+)
 
 # Private registries (registries.conf, read by pm/registries.py once Python exists): this
 # machine's file wins over the kit's, line by line.
-$githubMirror = ''
+# proxy.conf (pm/proxy.py) works the same way.
 $hermesRoot = if ($env:HERMES_HOME) { $env:HERMES_HOME } else { Join-Path $env:LOCALAPPDATA 'hermes' }
-foreach ($file in @((Join-Path (Split-Path $repo) 'registries.conf'), (Join-Path $hermesRoot 'registries.conf'))) {
-    if (-not (Test-Path $file)) { continue }
-    foreach ($line in (Get-Content -Encoding UTF8 $file)) {
-        if ($line -match '^\s*github_mirror\s*=\s*(\S+)\s*$') { $githubMirror = $Matches[1].TrimEnd('/') }
+function Get-ConfSetting([string]$Name, [string]$Key) {
+    $value = ''
+    foreach ($file in @((Join-Path (Split-Path $repo) $Name), (Join-Path $hermesRoot $Name))) {
+        if (-not (Test-Path $file)) { continue }
+        foreach ($line in (Get-Content -Encoding UTF8 $file)) {
+            if ($line -match "^\s*$Key\s*=\s*(\S.*?)\s*$") { $value = $Matches[1] }
+        }
     }
+    return $value
 }
+$githubMirror = (Get-ConfSetting 'registries.conf' 'github_mirror').TrimEnd('/')
 if ($githubMirror) {
     if (-not $env:UV_PYTHON_INSTALL_MIRROR) {
         $env:UV_PYTHON_INSTALL_MIRROR = "$githubMirror/astral-sh/python-build-standalone/releases/download"
     }
     if (-not $env:UV_SYSTEM_CERTS) { $env:UV_SYSTEM_CERTS = 'true' }
+}
+$proxy = (Get-ConfSetting 'proxy.conf' 'proxy') -replace '^http://', ''
+if ($proxy -and -not ($env:HTTPS_PROXY -or $env:HTTP_PROXY -or $env:ALL_PROXY)) {
+    $proxyUser = Get-ConfSetting 'proxy.conf' 'username'
+    $proxyPassword = Get-ConfSetting 'proxy.conf' 'password'
+    $own = @("$env:NO_PROXY,$(Get-ConfSetting 'proxy.conf' 'no_proxy')" -split '[\s,]+' | Where-Object { $_ } | ForEach-Object { $_ -replace '^\*\.', '.' })
+    $bypass = @('localhost', '127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '.local') + $own
+    # Windows PowerShell's own downloads ignore the variables: they take the proxy from here, and the
+    # addresses that skip it as patterns over scheme://host:port.
+    $webProxy = New-Object System.Net.WebProxy("http://$proxy", $true)
+    $webProxy.BypassList = @('//10\.', '//192\.168\.', '//172\.(1[6-9]|2\d|3[01])\.', '\.local(:\d+)?$') + @(
+        $own | Where-Object { $_ -notmatch '[/*]' } | ForEach-Object { '[/.]' + [regex]::Escape($_.TrimStart('.')) + '(:\d+)?$' })
+    $login = ''
+    if ($proxyUser) {
+        $webProxy.Credentials = New-Object System.Net.NetworkCredential($proxyUser, $proxyPassword)
+        $login = [uri]::EscapeDataString($proxyUser)
+        if ($proxyPassword) { $login += ':' + [uri]::EscapeDataString($proxyPassword) }
+        $login += '@'
+    }
+    [System.Net.WebRequest]::DefaultWebProxy = $webProxy
+    $env:HTTPS_PROXY = $env:HTTP_PROXY = "http://$login$proxy"
+    $env:NO_PROXY = $bypass -join ','
 }
 
 $store = if ($env:HERMES_RUNTIME_DIR) { $env:HERMES_RUNTIME_DIR } else { Join-Path $HOME '.hermes/tools' }
