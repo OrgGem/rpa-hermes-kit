@@ -2,7 +2,7 @@ import './ui/page.css'
 
 import { useStore } from '@nanostores/react'
 import type * as React from 'react'
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { PageLoader } from '@/components/page-loader'
@@ -24,7 +24,7 @@ import { useRouteEnumParam } from '../hooks/use-route-enum-param'
 import { PanelEmpty } from '../overlays/panel'
 import { PageSearchShell, type PageShellTab } from '../page-search-shell'
 import { SETTINGS_ROUTE } from '../routes'
-import { SettingsOwnerContext, useSettingsOwner } from '../settings/profile-scope'
+import { useSettingsOwner } from '../settings/profile-scope'
 import type { SetStatusbarItemGroup } from '../shell/statusbar-controls'
 
 import { type CapabilityCount, useConnectorsCount, usePluginsCount } from './capability-counts'

@@ -1,8 +1,8 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { $pluginRecords } from '@/contrib/plugins-store'
-import { getMessagingPlatforms, type ProfileScope, profileScopeKey } from '@/hermes'
+import type { ProfileScope } from '@/hermes'
 import { getServers, serverEnabled } from '@/lib/mcp-servers'
 import {
   $agentPlugins,
@@ -12,7 +12,6 @@ import {
   isDesktopRelevantPlugin,
   loadAgentPlugins
 } from '@/store/agent-plugins'
-import { $platformsChangeTick } from '@/store/live-sync'
 import { $gatewayState } from '@/store/session'
 
 import { useHermesConfigRecord } from '../hooks/use-config-record'
