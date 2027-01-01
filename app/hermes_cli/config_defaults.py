@@ -1095,6 +1095,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "cloud_trim_silence": True,
         "cloud_trim_threshold_db": -40,  # quieter than this counts as silence
         "cloud_trim_keep_ms": 300,  # how much of each pause survives (natural pacing)
+        # Folder with the TinyASR models, named after their languages (vi.tzf.gz, en-es-it-pt.tzf.gz);
+        # blank = <Hermes root>/cache/tinyasr.
+        "tinyasr": {"model_path": ""},
         "local": {
             "model": "base",  # tiny, base, small, medium, large-v3, turbo
             "language": "",  # blank = inherit stt.language; set "en", "es", ... to force

@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ Iniciando atualização..."
     voice:
       unknown_subcommand: "Subcomando de voz desconhecido: {subcommand}"
-      usage: "Uso: /voice [on|off|tts|status]"
+      usage: "Uso: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "Subcomando de wake desconhecido: {subcommand}"
       usage: "Uso: /wake [on|off|status]"

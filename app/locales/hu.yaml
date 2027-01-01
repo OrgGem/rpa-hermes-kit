@@ -3325,7 +3325,7 @@ cli:
       launching: "☤ Frissítés indítása..."
     voice:
       unknown_subcommand: "Ismeretlen voice alparancs: {subcommand}"
-      usage: "Használat: /voice [on|off|tts|status]"
+      usage: "Használat: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "Ismeretlen wake alparancs: {subcommand}"
       usage: "Használat: /wake [on|off|status]"

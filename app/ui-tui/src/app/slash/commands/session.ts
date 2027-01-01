@@ -398,10 +398,20 @@ export const sessionCommands: SlashCommand[] = [
   },
 
   {
-    help: 'voice mode: [on|off|tts|status]',
+    help: 'voice mode: [on|off|tts|vi|en|status]',
     name: 'voice',
     run: (arg, ctx) => {
       const normalized = (arg ?? '').trim().toLowerCase()
+
+      if (normalized === 'vi' || normalized === 'en') {
+        ctx.gateway
+          .rpc<ConfigSetResponse>('config.set', { key: 'stt.language', session_id: ctx.sid, value: normalized })
+          .then(
+            ctx.guarded<ConfigSetResponse>(() => ctx.transcript.sys(t('slashCmd.session.voice.language', normalized)))
+          )
+
+        return
+      }
 
       const action =
         normalized === 'on' || normalized === 'off' || normalized === 'tts' || normalized === 'status'

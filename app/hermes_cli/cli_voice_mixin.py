@@ -864,6 +864,7 @@ class CLIVoiceMixin:
     def _show_voice_status(self):
         """Show current voice mode status."""
         from cli import _BOLD, _RST, _cprint
+        from hermes_cli.config import load_config
         from speech.voice.mode import check_voice_requirements
 
         reqs = check_voice_requirements(list_devices=True)
@@ -871,6 +872,7 @@ class CLIVoiceMixin:
         _cprint(f"\n{_BOLD}{t('cli.voice.status_title')}{_RST}")
         _cprint(t("cli.voice.label_mode", value=_on if self._voice_mode else _off))
         _cprint(t("cli.voice.label_tts", value=_on if self._voice_tts else _off))
+        _cprint(t("cli.voice.label_language", value=load_config()["stt"]["language"] or "auto"))
         _cprint(t("cli.voice.label_recording",
                   value=t("cli.voice.state_yes") if self._voice_recording else t("cli.shared.label_no")))
         _rt_line = self._voice_realtime_status_line()  # ty: ignore[missing-attribute]

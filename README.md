@@ -269,10 +269,30 @@ Mẫu UTCP manual:
 
 ## Nhận dạng giọng nói tại máy
 
-Mặc định Hermes chuyển giọng nói tiếng Việt thành chữ ngay trên máy bằng TinyASR. Model và thư viện có sẵn trong zip, không cần mạng, không gửi âm thanh đi đâu. Dùng cho nút micro và Voice Chat của Desktop, và `/voice` của CLI.
+Mặc định Hermes chuyển giọng nói thành chữ ngay trên máy bằng TinyASR, ngôn ngữ mặc định là tiếng Việt. Không gửi âm thanh đi đâu. Dùng cho nút micro và Voice Chat của Desktop, và `/voice` của CLI.
 
-- **Câu tiếng Việt chen từ tiếng Anh:** ghi các từ hay dùng vào Settings → Voice → Speech to text → **Words to Listen For** (hoặc `cli config set stt.prompt "deploy, dashboard, NocoBase"`), Hermes sẽ nhận đúng các từ này nhiều hơn.
-- **Cả câu tiếng Anh:** model tiếng Việt nhận kém hoặc bỏ mất. Muốn nói tiếng Anh thì chép `en-es-it-pt.tzf.gz` (thư mục `models` của [TinyASR](https://github.com/dkaraush/tinyasr)) vào `~/.hermes/cache/tinyasr/` (Windows: `%LOCALAPPDATA%\hermes\cache\tinyasr\`) rồi đổi `stt.language` thành `en`. Ngôn ngữ khác cũng vậy.
+**Chép model một lần trước khi dùng.** Model không nằm trong zip, Hermes cũng không tự tải. Lấy file trong thư mục `models` của [TinyASR](https://github.com/dkaraush/tinyasr), để nguyên tên và không cần giải nén:
+
+| Ngôn ngữ | File |
+|---|---|
+| Tiếng Việt | `vi.tzf.gz` (37 MB) |
+| Tiếng Anh | `en-es-it-pt.tzf.gz` (32 MB) |
+
+Nơi chép vào:
+
+- Mặc định: `~/.hermes/cache/tinyasr/` (Windows: `%LOCALAPPDATA%\hermes\cache\tinyasr\`). Chưa có thư mục thì tạo mới.
+- Thư mục khác: đặt `stt.tinyasr.model_path`, bằng `cli config set stt.tinyasr.model_path "D:\models\tinyasr"`, hoặc trong Desktop ở Settings → Voice → Speech to text → **TinyASR Model Folder**.
+
+Chép xong dùng được ngay, không cần khởi động lại. Thiếu file thì Hermes báo tên file và thư mục cần chép.
+
+**Đổi tiếng Việt / tiếng Anh:**
+
+- Desktop: bấm nút **VI** / **EN** cạnh micro, hoặc trên thanh Voice Chat đang mở.
+- CLI: `/voice vi` hoặc `/voice en`.
+
+Ngôn ngữ mới áp dụng từ câu nói kế tiếp và được lưu lại (`stt.language`).
+
+- **Câu tiếng Việt chen từ tiếng Anh:** cứ để **VI**, rồi ghi các từ hay dùng vào Settings → Voice → Speech to text → **Words to Listen For** (hoặc `cli config set stt.prompt "deploy, dashboard, NocoBase"`), Hermes sẽ nhận đúng các từ này nhiều hơn. Nói cả câu tiếng Anh thì chuyển sang **EN**, vì model tiếng Việt nhận kém hoặc bỏ mất.
 - **Máy hỗ trợ:** Windows và Linux 64-bit (x64). Máy Mac và máy ARM chưa có thư viện TinyASR, cần chọn bộ máy khác.
 - **Đọc trả lời thành tiếng** vẫn mặc định dùng Edge TTS qua mạng.
 

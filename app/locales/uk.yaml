@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ Запуск оновлення..."
     voice:
       unknown_subcommand: "Невідома підкоманда voice: {subcommand}"
-      usage: "Використання: /voice [on|off|tts|status]"
+      usage: "Використання: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "Невідома підкоманда wake: {subcommand}"
       usage: "Використання: /wake [on|off|status]"

@@ -1765,12 +1765,15 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
         return True
 
     def _handle_voice_command(self, command: str):
-        """Handle /voice [on|off|tts|status] command."""
+        """Handle /voice [on|off|tts|vi|en|status] command."""
         subcommand = _command_arg(command, lower=True) or ("off" if self._voice_mode else "on")
         actions = {"on": self._enable_voice_mode, "off": self._disable_voice_mode,
                    "tts": self._toggle_voice_tts, "status": self._show_voice_status}
         if subcommand in actions:
             actions[subcommand]()
+        elif subcommand in ("vi", "en"):
+            if _save("stt.language", subcommand):  # read on every recording
+                _cp(_dim(_t("voice.language", language=subcommand)))
         else:
             _cp(_t("voice.unknown_subcommand", subcommand=subcommand), _t("voice.usage"))
 

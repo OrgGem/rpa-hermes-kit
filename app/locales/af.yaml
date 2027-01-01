@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ Begin opdatering..."
     voice:
       unknown_subcommand: "Onbekende voice-subopdrag: {subcommand}"
-      usage: "Gebruik: /voice [on|off|tts|status]"
+      usage: "Gebruik: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "Onbekende wake-subopdrag: {subcommand}"
       usage: "Gebruik: /wake [on|off|status]"

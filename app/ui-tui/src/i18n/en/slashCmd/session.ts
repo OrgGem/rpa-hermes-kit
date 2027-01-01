@@ -105,6 +105,7 @@ export const slashCmdSessionEn = {
       disabled: 'Voice mode disabled.',
       enabled: 'Voice mode enabled',
       enabledWithTts: 'Voice mode enabled (TTS enabled)',
+      language: (language: string) => `Voice input language: ${language}`,
       off: 'OFF',
       offHint: '  /voice off  to disable voice mode',
       on: 'ON',

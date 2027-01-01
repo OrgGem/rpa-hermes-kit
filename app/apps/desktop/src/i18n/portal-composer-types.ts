@@ -21,6 +21,8 @@ export interface PortalComposerCopy {
   hermesMuted: (agent: string) => string
   voiceConversationEnded: string
   fileAdded: (name: string) => string
+  /** The language switch beside the mic; `language` is the one a click moves to. */
+  speakLanguage: (language: string) => string
   voiceOptions: string
   voiceSettings: string
   wakeWordLabel: string

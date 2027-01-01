@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ 업데이트를 시작해요..."
     voice:
       unknown_subcommand: "알 수 없는 voice 하위 명령이에요: {subcommand}"
-      usage: "사용법: /voice [on|off|tts|status]"
+      usage: "사용법: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "알 수 없는 wake 하위 명령이에요: {subcommand}"
       usage: "사용법: /wake [on|off|status]"

@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ جارٍ بدء التحديث..."
     voice:
       unknown_subcommand: "أمر فرعي غير معروف لـ voice: {subcommand}"
-      usage: "الاستخدام: /voice [on|off|tts|status]"
+      usage: "الاستخدام: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "أمر فرعي غير معروف لـ wake: {subcommand}"
       usage: "الاستخدام: /wake [on|off|status]"

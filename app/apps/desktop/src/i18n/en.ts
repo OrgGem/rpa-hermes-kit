@@ -3857,6 +3857,7 @@ export const en: Translations = {
     hermesMuted: agent => `${agent} is muted`,
     voiceConversationEnded: 'Voice conversation ended',
     fileAdded: name => `${name} added`,
+    speakLanguage: language => `Switch voice input to ${language}`,
     voiceOptions: 'Voice options',
     voiceSettings: 'Voice settings',
     addFilesOrLinks: 'Add files or links',

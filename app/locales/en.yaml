@@ -2454,6 +2454,7 @@ cli:
     status_title: "Voice Mode Status"
     label_mode: "  Mode:      {value}"
     label_tts: "  TTS:       {value}"
+    label_language: "  Language:  {value}"
     label_recording: "  Recording: {value}"
     label_record_key: "  Record key: {shortcut}"
     label_requirements: "Requirements:"
@@ -3404,7 +3405,8 @@ cli:
       launching: "☤ Launching update..."
     voice:
       unknown_subcommand: "Unknown voice subcommand: {subcommand}"
-      usage: "Usage: /voice [on|off|tts|status]"
+      usage: "Usage: /voice [on|off|tts|vi|en|status]"
+      language: "Voice input language: {language}"
     wake:
       unknown_subcommand: "Unknown wake subcommand: {subcommand}"
       usage: "Usage: /wake [on|off|status]"

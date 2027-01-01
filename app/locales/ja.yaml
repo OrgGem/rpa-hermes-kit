@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ 更新を開始しています..."
     voice:
       unknown_subcommand: "不明な voice サブコマンド: {subcommand}"
-      usage: "使い方: /voice [on|off|tts|status]"
+      usage: "使い方: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "不明な wake サブコマンド: {subcommand}"
       usage: "使い方: /wake [on|off|status]"

@@ -3308,7 +3308,7 @@ cli:
       launching: "☤ Ag lainseáil an nuashonraithe..."
     voice:
       unknown_subcommand: "Fo-ordú gutha anaithnid: {subcommand}"
-      usage: "Úsáid: /voice [on|off|tts|status]"
+      usage: "Úsáid: /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "Fo-ordú múscailte anaithnid: {subcommand}"
       usage: "Úsáid: /wake [on|off|status]"

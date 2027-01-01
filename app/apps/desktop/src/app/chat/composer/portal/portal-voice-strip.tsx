@@ -19,6 +19,7 @@ import type { ProfileInfo } from '@/types/hermes'
 
 import { GHOST_ICON_BTN } from '../control-classes'
 import type { ConversationStatus } from '../hooks/use-voice-conversation'
+import { VoiceLanguageButton } from '../voice-language-button'
 import { VoiceSpeechFailureNotice } from '../voice-speech-failure-notice'
 
 import { PortalMicWaveform } from './portal-mic-waveform'
@@ -197,6 +198,7 @@ export function PortalVoiceStrip({ connectionId, conversation, disabled, profile
       </span>
       <VoiceSpeechFailureNotice />
       <PortalMicWaveform levelStore={conversation.micLevelStore} muted={conversation.muted} />
+      <VoiceLanguageButton disabled={disabled} />
       <Tip delayDuration={PORTAL_TIP_DELAY} hoverable label={conversation.muted ? c.unmuteMic : c.muteMic} placement="control">
         <Button
           aria-label={conversation.muted ? c.unmuteMic : c.muteMic}

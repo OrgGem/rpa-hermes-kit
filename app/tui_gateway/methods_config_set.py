@@ -444,6 +444,9 @@ def _word_setters() -> dict:
         # _raw_word: 0/False/[] keep their text so the error names what was sent.
         "indicator": (_raw_word, INDICATOR_STYLES, "unknown indicator: {raw!r}; pick one of " + "|".join(INDICATOR_STYLES),
                       lambda w: _write_config_key("display.tui_status_indicator", w)),
+        # ``/voice vi|en``: read on every recording.
+        "stt.language": (_word, {"vi", "en"}, "unknown voice language: {value}; pick vi or en",
+                         lambda w: _write_config_key("stt.language", w)),
         # Which engine the desktop voice button mounts; applies to the NEXT conversation.
         "voice.voice_chat_mode": (_word, set(VOICE_CHAT_MODES),
                                   "unknown voice chat mode: {value}; pick " + "|".join(VOICE_CHAT_MODES),
@@ -575,6 +578,7 @@ _CONFIG_SETTERS = {
     "reasoning": _set_reasoning, "details_mode": _set_word, "thinking_mode": _set_word,
     "density": _set_toggle, "battery": _set_toggle, "timestamps": _set_toggle, "theme": _set_word,
     "statusbar": _set_toggle, "mouse": _set_toggle, "indicator": _set_word, "voice.voice_chat_mode": _set_word,
+    "stt.language": _set_word,
     "cwd": _set_cwd, "terminal.cwd": _set_cwd, "workdir": _set_cwd,
     "prompt": _set_prompt, "personality": _set_personality, "skin": _set_skin, "daybreak": _set_daybreak}
 

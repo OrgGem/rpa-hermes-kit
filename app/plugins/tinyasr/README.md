@@ -1,8 +1,8 @@
 # TinyASR
 
 - Engine: <https://github.com/dkaraush/tinyasr>, commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`, Apache-2.0 (`LICENSE`).
-- `models/vi.tzf.gz`, `models/silero_vad.onnx.gz`: copied from `models/` of that commit. TinyASR models are Apache-2.0, trained
-  mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0). Silero VAD is MIT (`LICENSE-SILERO`).
+- `silero_vad.onnx.gz` (finds where speech starts and ends): copied from `models/` of that commit, MIT (`LICENSE-SILERO`).
+- Speech models are not in the kit: see "Nhận dạng giọng nói tại máy" in the kit's `README.md`.
 - `lib/`: that commit, built without changes and stripped:
 
 ```bash

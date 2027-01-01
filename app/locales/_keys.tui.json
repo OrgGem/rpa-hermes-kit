@@ -1180,6 +1180,7 @@
   "slashCmd.session.voice.disabled",
   "slashCmd.session.voice.enabled",
   "slashCmd.session.voice.enabledWithTts",
+  "slashCmd.session.voice.language",
   "slashCmd.session.voice.off",
   "slashCmd.session.voice.offHint",
   "slashCmd.session.voice.on",

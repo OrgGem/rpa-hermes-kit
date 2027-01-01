@@ -207,7 +207,7 @@ async def config_set(connection, ref, params):
         if _word(value):  # a write, not the bare read: every open chat of the profile repaints now
             _publish_approval_mode(connection, result['value'])
         return result
-    if key in _DISPLAY_TOGGLE_KEYS or key == 'voice.voice_chat_mode':
+    if key in _DISPLAY_TOGGLE_KEYS or key in ('voice.voice_chat_mode', 'stt.language'):
         return {'key': key, **await asyncio.to_thread(_write_profile_config, connection,
                                                       lambda cfg: _set_profile_leaf(cfg, key, value))}
     if key == 'daybreak':
@@ -342,6 +342,10 @@ def _set_profile_leaf(cfg, key, value):
     if key == 'voice.voice_chat_mode':
         new = normalize_voice_chat_mode(value)
         if new is None:
+            raise AuthorityRefusal('invalid_params')
+    elif key == 'stt.language':  # /voice vi|en
+        new = _word(value)
+        if new not in ('vi', 'en'):
             raise AuthorityRefusal('invalid_params')
     else:
         new = {**_BOOL_WORDS, '1': True, '0': False}.get(_word(value))

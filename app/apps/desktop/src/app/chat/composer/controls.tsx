@@ -31,6 +31,7 @@ import { StartVoiceButton } from './start-voice-button'
 import { useTouchSendTap } from './touch-send-tap'
 import type { ChatBarState, VoiceStatus } from './types'
 import { VoiceFan } from './voice-fan'
+import { VoiceLanguageButton } from './voice-language-button'
 import { VoiceMenu } from './voice-menu'
 import { VoiceSpeechFailureNotice } from './voice-speech-failure-notice'
 import { ComposerWorkspaceControls } from './workspace-controls'
@@ -168,6 +169,7 @@ export function ComposerControls({
               {compactModelPill ? null : <ReasoningPill disabled={disabled} model={state.model} />}
             </>
           )}
+          <VoiceLanguageButton disabled={disabled} />
           {voiceControls}
           {redesigned && <span className="min-w-0 flex-1" />}
         </>
@@ -483,6 +485,7 @@ function ConversationPill({
       {/* Keep the ear visible during voice chat — shown paused, since the
           conversation holds the mic (the one time wake must not listen). */}
       <VoiceSpeechFailureNotice className="max-w-64" />
+      <VoiceLanguageButton disabled={disabled} />
       <WakeWordButton disabled={disabled} pausedForVoice />
       <Tip label={muted ? c.unmuteMic : c.muteMic} placement="control">
         <Button

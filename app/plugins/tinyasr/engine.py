@@ -52,8 +52,10 @@ def _model(path: Path) -> tuple[ctypes.CDLL, int]:
         if _library is None:
             _library = _load_library()
         if path not in _models:
-            recognizer = gzip.decompress(path.read_bytes())
-            voice_activity = gzip.decompress((_HERE / "models" / "silero_vad.onnx.gz").read_bytes())
+            recognizer = path.read_bytes()
+            if path.suffix == ".gz":
+                recognizer = gzip.decompress(recognizer)
+            voice_activity = gzip.decompress((_HERE / "silero_vad.onnx.gz").read_bytes())
             error = ctypes.create_string_buffer(_ERROR_BYTES)
             handle = _library.tinyasr_load(
                 recognizer, len(recognizer), voice_activity, len(voice_activity), error, _ERROR_BYTES)

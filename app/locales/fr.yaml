@@ -3603,7 +3603,7 @@ cli:
       launching: "☤ Lancement de la mise à jour..."
     voice:
       unknown_subcommand: "Sous-commande voice inconnue : {subcommand}"
-      usage: "Usage : /voice [on|off|tts|status]"
+      usage: "Usage : /voice [on|off|tts|vi|en|status]"
     wake:
       unknown_subcommand: "Sous-commande wake inconnue : {subcommand}"
       usage: "Usage : /wake [on|off|status]"

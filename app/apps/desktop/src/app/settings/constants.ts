@@ -493,6 +493,9 @@ export const FIELD_LABELS: Record<string, string> = defineFieldCopy({
     echoTranscripts: 'Echo Transcripts',
     provider: 'Speech-To-Text Provider',
     streaming: 'Live Transcription',
+    tinyasr: {
+      modelPath: 'TinyASR Model Folder'
+    },
     local: {
       model: 'Local Transcription Model',
       language: 'Transcription Language'
@@ -730,6 +733,10 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = defineFieldCopy({
       'The language you speak, sent to every transcription provider as a hint (en, es, …). Leave blank to let the provider auto-detect.',
     prompt:
       'Names and terms you often say, separated by commas (deploy, dashboard, NocoBase). The provider prefers them when they sound right.',
+    tinyasr: {
+      modelPath:
+        'Folder holding the TinyASR model files, named after their languages (vi.tzf.gz, en-es-it-pt.tzf.gz). Blank uses cache/tinyasr in the Hermes folder.'
+    },
     echoTranscripts: 'Post the raw 🎙️ transcript of voice messages back to the chat.',
     streaming: 'Show text while you speak (OpenAI, xAI, ElevenLabs). Falls back to the recording on any failure.',
     elevenlabs: {
@@ -854,6 +861,7 @@ export const SECTIONS: DesktopConfigSection[] = [
       'stt.provider',
       'stt.language',
       'stt.prompt',
+      'stt.tinyasr.model_path',
       'stt.streaming',
       'voice.auto_tts',
       'tts.edge.voice',
